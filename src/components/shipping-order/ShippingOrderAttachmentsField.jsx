@@ -22,6 +22,9 @@ import {
   resolveShippingOrderDownloadFilename,
 } from "../../utils/shippingOrderAttachments";
 
+// Invoices are uploaded in the Master Ledger only
+const SO_EXCLUDED_TYPES = ["invoice"];
+
 /**
  * Files section for shipping order create/edit forms.
  * Expects formData: { attachments, existingAttachments, attachment_to_delete, id? }
@@ -175,6 +178,7 @@ export default function ShippingOrderAttachmentsField({
         w="150px"
         flexShrink={0}
         ariaLabel={`Type of ${att.filename || att.name || "file"}`}
+        excludeTypes={SO_EXCLUDED_TYPES}
       />
       <Text isTruncated flex={1} px={3} title={att.filename || att.name}>
         {att.filename || att.name || "File"}
@@ -224,6 +228,7 @@ export default function ShippingOrderAttachmentsField({
               w="150px"
               flexShrink={0}
               ariaLabel="Type for new files"
+              excludeTypes={SO_EXCLUDED_TYPES}
             />
             <label htmlFor="shipping-order-file-upload" style={{ flex: 1 }}>
               <Button
@@ -239,6 +244,10 @@ export default function ShippingOrderAttachmentsField({
               </Button>
             </label>
           </HStack>
+          <Text fontSize="xs" color="gray.500">
+            Invoice files are uploaded once in the Master Ledger (Invoice DB) and appear here and in the client portal
+            automatically.
+          </Text>
           {existing.map((att) =>
             renderFileRow(att, `existing-${att.id}`, {
               onRemove: () => handleDeleteExisting(att.id),

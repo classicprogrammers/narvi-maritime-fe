@@ -3,6 +3,7 @@ import {
   documentTypeLabel,
   fileTypeLabel,
   normalizeDocumentTypes,
+  selectableDocumentTypes,
   withFileDocumentType,
 } from "./documentTypes";
 
@@ -27,6 +28,14 @@ describe("documentTypes", () => {
     expect(fileTypeLabel({ document_type: "cipl" })).toBe("CIPL");
     expect(fileTypeLabel({ document_type: "weird" })).toBe("weird");
     expect(fileTypeLabel({})).toBe("");
+  });
+
+  test("selectableDocumentTypes drops excluded types but keeps the one a file already has", () => {
+    const values = (list) => list.map((t) => t.value);
+    expect(values(selectableDocumentTypes(DEFAULT_DOCUMENT_TYPES, ["invoice"], "other"))).not.toContain("invoice");
+    expect(values(selectableDocumentTypes(DEFAULT_DOCUMENT_TYPES, ["invoice"], "invoice"))).toContain("invoice");
+    expect(selectableDocumentTypes(DEFAULT_DOCUMENT_TYPES)).toEqual(DEFAULT_DOCUMENT_TYPES);
+    expect(selectableDocumentTypes(null, ["invoice"])).toEqual([]);
   });
 
   test("withFileDocumentType changes only the matching file", () => {
