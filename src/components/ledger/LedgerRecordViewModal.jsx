@@ -17,7 +17,8 @@ import {
 import { isLedgerCancelled, ledgerCancelledText, ledgerViewValue } from "utils/ledgerDisplay";
 
 // Read-only look at one Cost / Invoice list row. columns: COST_COLUMNS / INVOICE_COLUMNS.
-const LedgerRecordViewModal = ({ isOpen, onClose, title, record, columns = [], onEdit }) => {
+// children: extra read-only content shown under the fields (e.g. the invoice files).
+const LedgerRecordViewModal = ({ isOpen, onClose, title, record, columns = [], onEdit, children }) => {
   const labelColor = useColorModeValue("gray.500", "gray.400");
   const borderColor = useColorModeValue("gray.200", "gray.700");
 
@@ -58,6 +59,7 @@ const LedgerRecordViewModal = ({ isOpen, onClose, title, record, columns = [], o
               })}
             </SimpleGrid>
           ) : null}
+          {record && children ? <div style={{ marginTop: 16 }}>{children}</div> : null}
         </ModalBody>
         <ModalFooter gap={2}>
           <Button size="sm" variant="outline" onClick={onClose}>
