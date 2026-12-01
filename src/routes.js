@@ -33,6 +33,7 @@ import {
   MdAccountBalance,
   MdCategory,
   MdDrafts,
+  MdInsertChart,
 } from "react-icons/md";
 
 // Admin Imports
@@ -114,10 +115,14 @@ import CarbonCalculator from "views/admin/carbon-calculator";
 // Master Ledger
 import LedgerCost from "views/admin/ledger/cost";
 import CostFormPage from "views/admin/ledger/cost/CostFormPage";
+import CostEditTablePage from "views/admin/ledger/cost/CostEditTablePage";
 import LedgerInvoice from "views/admin/ledger/invoice";
 import InvoiceFormPage from "views/admin/ledger/invoice/InvoiceFormPage";
+import InvoiceEditTablePage from "views/admin/ledger/invoice/InvoiceEditTablePage";
 import LedgerSo from "views/admin/ledger/so";
 import SoLedgerFormPage from "views/admin/ledger/so/SoLedgerFormPage";
+import LedgerDashboards from "views/admin/ledger/dashboards";
+import LedgerSoa from "views/admin/ledger/soa";
 
 const routes = [
   {
@@ -249,6 +254,15 @@ const routes = [
     ),
     submenu: [
       {
+        name: "Dashboards",
+        path: "/ledger/dashboards",
+        icon: (
+          <Icon as={MdInsertChart} width="20px" height="20px" color="inherit" />
+        ),
+        component: LedgerDashboards,
+        exact: true,
+      },
+      {
         name: "Cost DB",
         path: "/ledger/cost",
         icon: (
@@ -264,6 +278,15 @@ const routes = [
           <Icon as={MdDescription} width="20px" height="20px" color="inherit" />
         ),
         component: LedgerInvoice,
+        exact: true,
+      },
+      {
+        name: "SOA",
+        path: "/ledger/soa",
+        icon: (
+          <Icon as={MdReceipt} width="20px" height="20px" color="inherit" />
+        ),
+        component: LedgerSoa,
         exact: true,
       },
       {
@@ -660,10 +683,22 @@ const hiddenRoutes = [
     component: CostFormPage,
   },
   {
+    name: "Cost Edit Table",
+    layout: "/admin",
+    path: "/ledger/cost/edit",
+    component: CostEditTablePage,
+  },
+  {
     name: "Invoice Form",
     layout: "/admin",
     path: "/ledger/invoice/form/:id?",
     component: InvoiceFormPage,
+  },
+  {
+    name: "Invoice Edit Table",
+    layout: "/admin",
+    path: "/ledger/invoice/edit",
+    component: InvoiceEditTablePage,
   },
   {
     name: "SO Ledger Form",

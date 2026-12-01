@@ -1,5 +1,6 @@
 import api from "./axios";
 import {
+  downloadClientShippingOrderEconomyFileApi,
   getClientShippingOrders,
   markClientShippingOrderSeenApi,
   updateClientShippingOrderApi,
@@ -72,5 +73,24 @@ describe("clientShippingOrders two-way updates", () => {
       }),
     });
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  test("invoice file download uses the file's download_url, else the economy route", async () => {
+    api.get.mockResolvedValue({ data: new Blob(["x"], { type: "application/pdf" }), headers: {} });
+
+    await downloadClientShippingOrderEconomyFileApi(12, {
+      id: 5,
+      download_url: "/api/client/shipping/order/12/economy/5/download",
+    });
+    expect(api.get.mock.calls[0][0]).toContain("/api/client/shipping/order/12/economy/5/download");
+
+    api.get.mockClear();
+    await downloadClientShippingOrderEconomyFileApi(12, { id: 6 });
+    expect(api.get.mock.calls[0][0]).toContain("/api/client/shipping/order/12/economy/6/download");
+  });
+
+  test("invoice file download needs an order id and a file id", async () => {
+    await expect(downloadClientShippingOrderEconomyFileApi(null, { id: 1 })).rejects.toThrow("required");
+    await expect(downloadClientShippingOrderEconomyFileApi(12, {})).rejects.toThrow("required");
   });
 });

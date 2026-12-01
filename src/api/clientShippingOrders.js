@@ -426,6 +426,31 @@ export const downloadClientShippingOrderAttachmentApi = async (
 };
 
 /**
+ * GET /api/client/shipping/order/<order_id>/economy/<attachment_id>/download
+ * Invoice files of the order's economy (uploaded in the Master Ledger). Uses the file's download_url as given.
+ */
+export const downloadClientShippingOrderEconomyFileApi = async (
+  orderId,
+  fileOrId,
+  forceDownload = true
+) => {
+  const fileId = typeof fileOrId === "object" && fileOrId != null ? fileOrId.id : fileOrId;
+  if (orderId == null || orderId === "" || fileId == null || fileId === "") {
+    throw new Error("Order id and file id are required.");
+  }
+
+  const query = forceDownload ? "?download=true" : "";
+  const downloadPath = toRelativeApiPath(typeof fileOrId === "object" ? fileOrId?.download_url : null);
+  const urls = [
+    downloadPath
+      ? withDownloadQuery(downloadPath, forceDownload)
+      : `${CLIENT_SHIPPING_ORDER_BASE}/${orderId}/economy/${fileId}/download${query}`,
+  ];
+
+  return downloadFromCandidateUrls(urls, "invoice file", "Failed to download invoice file");
+};
+
+/**
  * GET /api/client/shipping/order/<order_id>/cipl/<attachment_id>/download
  */
 export const downloadClientShippingOrderCiplApi = async (
@@ -489,6 +514,7 @@ const clientShippingOrdersApi = {
   getClientShippingOrderStockApi,
   getClientShippingOrderAttachmentsApi,
   downloadClientShippingOrderAttachmentApi,
+  downloadClientShippingOrderEconomyFileApi,
   downloadClientShippingOrderCiplApi,
   downloadClientShippingOrderPackageApi,
 };

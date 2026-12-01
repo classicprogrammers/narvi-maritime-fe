@@ -1376,7 +1376,7 @@ function ClientShippingOrders() {
                   economy={modalEconomy}
                   title="Invoices"
                   onDownloadFile={(file) =>
-                    clientShippingOrdersApi.downloadClientShippingOrderAttachmentApi(
+                    clientShippingOrdersApi.downloadClientShippingOrderEconomyFileApi(
                       stockModal.order.id,
                       file,
                       true

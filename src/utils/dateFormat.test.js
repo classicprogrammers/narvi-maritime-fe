@@ -1,4 +1,4 @@
-import { formatDateDMY, formatDateTimeDMYFull, maskDmyTyping, dmyToIsoStrict } from "./dateFormat";
+import { formatDateDMY, formatDateTimeDMYFull, maskDmyTyping, dmyToIsoStrict, toPickerDate } from "./dateFormat";
 
 describe("formatDateDMY", () => {
   it("formats ISO dates as DD/MM/YYYY without timezone shift", () => {
@@ -63,5 +63,20 @@ describe("dmyToIsoStrict", () => {
     expect(dmyToIsoStrict("31/02/2026")).toBeNull();
     expect(dmyToIsoStrict("15/06/1800")).toBeNull();
     expect(dmyToIsoStrict("15/06")).toBeNull();
+  });
+});
+
+describe("toPickerDate (date or free text fields)", () => {
+  test("real dates give YYYY-MM-DD", () => {
+    expect(toPickerDate("2026-06-15")).toBe("2026-06-15");
+    expect(toPickerDate("5/3/2026")).toBe("2026-03-05");
+    expect(toPickerDate("05.03.2026")).toBe("2026-03-05");
+  });
+  test("free text and empty leave the calendar empty", () => {
+    expect(toPickerDate("TBC")).toBe("");
+    expect(toPickerDate("End of June 2026")).toBe("");
+    expect(toPickerDate("")).toBe("");
+    expect(toPickerDate(null)).toBe("");
+    expect(toPickerDate(false)).toBe("");
   });
 });

@@ -84,3 +84,15 @@ export const dmyToIsoStrict = (text) => {
   const real = d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
   return real && year >= 1900 ? `${yyyy}-${mm}-${dd}` : null;
 };
+
+/**
+ * Value for a calendar picker next to a date-or-free-text field: "2026-06-15" or "15/6/2026" -> "2026-06-15",
+ * anything else (free text such as "TBC", empty) -> "" so the calendar stays empty.
+ */
+export const toPickerDate = (value) => {
+  if (isEmpty(value)) return "";
+  const text = String(value).trim();
+  if (ISO_DATE.test(text)) return text;
+  const dmy = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  return dmy ? `${dmy[3]}-${pad(dmy[2])}-${pad(dmy[1])}` : "";
+};

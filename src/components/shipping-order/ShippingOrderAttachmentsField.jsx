@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   Box,
   Button,
-  Flex,
   FormControl,
   FormLabel,
   HStack,
@@ -22,6 +21,9 @@ import {
   filesToShippingAttachments,
   resolveShippingOrderDownloadFilename,
 } from "../../utils/shippingOrderAttachments";
+
+// Invoices are uploaded in the Master Ledger only
+const SO_EXCLUDED_TYPES = ["invoice"];
 
 /**
  * Files section for shipping order create/edit forms.
@@ -169,18 +171,19 @@ export default function ShippingOrderAttachmentsField({
   };
 
   const renderFileRow = (att, key, { onRemove, onTypeChange }) => (
-    <Flex key={key} align="center" justify="space-between" fontSize="sm" gap={1}>
-      <Text isTruncated flex={1} title={att.filename || att.name}>
-        {att.filename || att.name || "File"}
-      </Text>
+    <HStack key={key} spacing={2} fontSize="sm">
       <DocumentTypeSelect
         value={att.document_type}
         onChange={onTypeChange}
-        w="130px"
+        w="150px"
         flexShrink={0}
         ariaLabel={`Type of ${att.filename || att.name || "file"}`}
+        excludeTypes={SO_EXCLUDED_TYPES}
       />
-      <HStack spacing={0}>
+      <Text isTruncated flex={1} px={3} title={att.filename || att.name}>
+        {att.filename || att.name || "File"}
+      </Text>
+      <HStack spacing={0} flexShrink={0}>
         <IconButton
           aria-label="Download file"
           icon={<Icon as={MdDownload} />}
@@ -199,7 +202,7 @@ export default function ShippingOrderAttachmentsField({
           onClick={onRemove}
         />
       </HStack>
-    </Flex>
+    </HStack>
   );
 
   return (
@@ -225,6 +228,7 @@ export default function ShippingOrderAttachmentsField({
               w="150px"
               flexShrink={0}
               ariaLabel="Type for new files"
+              excludeTypes={SO_EXCLUDED_TYPES}
             />
             <label htmlFor="shipping-order-file-upload" style={{ flex: 1 }}>
               <Button
@@ -240,6 +244,10 @@ export default function ShippingOrderAttachmentsField({
               </Button>
             </label>
           </HStack>
+          <Text fontSize="xs" color="gray.500">
+            Invoice files are uploaded once in the Master Ledger (Invoice DB) and appear here and in the client portal
+            automatically.
+          </Text>
           {existing.map((att) =>
             renderFileRow(att, `existing-${att.id}`, {
               onRemove: () => handleDeleteExisting(att.id),

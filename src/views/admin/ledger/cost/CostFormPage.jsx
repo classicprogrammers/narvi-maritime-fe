@@ -15,27 +15,39 @@ import {
   Select,
   SimpleGrid,
   Spinner,
+  IconButton,
   Text,
   Textarea,
+  Tooltip,
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
 import {
   MdArrowBack,
   MdCheckCircle,
+  MdChevronLeft,
+  MdChevronRight,
   MdCloudQueue,
   MdInfoOutline,
 } from "react-icons/md";
-import { useHistory, useParams } from "react-router-dom";
+import { useHistory, useLocation, useParams } from "react-router-dom";
 import SearchableSelect from "components/forms/SearchableSelect";
 import LedgerDuplicateInvoiceModal from "components/ledger/LedgerDuplicateInvoiceModal";
+import LedgerCostInvoiceFileField from "components/ledger/LedgerCostInvoiceFileField";
+import LedgerEditViewToggle from "components/ledger/LedgerEditViewToggle";
+import { buildLedgerEditPath, parseEditIds, writeLedgerEditView } from "utils/ledgerEditNav";
+import { saveDownloadedFile } from "utils/ledgerEconomy";
+import { readCostInvoiceFile, validateCostInvoiceFile } from "utils/ledgerCostInvoiceFile";
 import { getShippingOrders } from "api/shippingOrders";
 import {
   checkLedgerCostInvoices,
   createLedgerCost,
+  deleteLedgerCostInvoiceFile,
+  downloadLedgerCostInvoiceFile,
   findCostInvoicesUnderOtherAgents,
   getLedgerCostById,
   updateLedgerCost,
+  uploadLedgerCostInvoiceFile,
 } from "api/ledgerCost";
 import { useMasterData } from "hooks/useMasterData";
 import useLedgerAgentOptions from "hooks/useLedgerAgentOptions";
@@ -162,6 +174,7 @@ function CostAutosaveBadge({ mode, savedCaption, pulse, blockedCaption }) {
 export default function CostFormPage() {
   const { id } = useParams();
   const history = useHistory();
+  const location = useLocation();
   const toast = useToast();
   const isEditRoute = Boolean(id);
 
@@ -206,7 +219,11 @@ export default function CostFormPage() {
   // The table view is switched off in the Master Ledger; only the form view is offered
   const isTableView = false;
 
-  const pageBg = useColorModeValue("gray.50", "gray.900");
+  const { ids: editIds } = useMemo(() => parseEditIds(location.search), [location.search]);
+  const editIndex = id ? editIds.indexOf(Number(id)) : -1;
+  const showNavigator = isEditRoute && editIds.length > 1 && editIndex >= 0;
+
+  const pageBg =useColorModeValue("gray.50", "gray.900");
   const cardBg = useColorModeValue("white", "gray.800");
   const borderColor = useColorModeValue("gray.200", "gray.700");
   const inputBg = useColorModeValue("white", "gray.700");
@@ -351,6 +368,17 @@ export default function CostFormPage() {
       setIsLoadingRecord(false);
       return;
     }
+
+    // New record: drop per-record check state so a warning accepted elsewhere cannot skip it
+    setDuplicateKey("");
+    setOtherAgentPendingKey("");
+    setPrecheckFailed(false);
+    otherAgentCheckedKeyRef.current = "";
+    checkedOkKeyRef.current = "";
+    lastValidationErrorRef.current = null;
+    pinnedSoRef.current = null;
+    setShippingOrders([]);
+    setEditingRecord(null);
 
     let cancelled = false;
     setIsLoadingRecord(true);
@@ -567,6 +595,50 @@ export default function CostFormPage() {
     [toast]
   );
 
+  // Agent invoice file: sent on its own once the cost exists; the record is reloaded to show it
+  const reloadCostRecord = useCallback(async () => {
+    const record = await getLedgerCostById(recordIdRef.current);
+    setEditingRecord(record);
+  }, []);
+
+  const handleInvoiceFileUpload = useCallback(
+    async (file) => {
+      if (!recordIdRef.current) return;
+      const problem = validateCostInvoiceFile(file);
+      if (problem) {
+        showError(problem);
+        return;
+      }
+      try {
+        await uploadLedgerCostInvoiceFile(recordIdRef.current, file);
+        await reloadCostRecord();
+      } catch (error) {
+        showError(extractApiMessage(error, "Failed to upload the invoice file."));
+      }
+    },
+    [reloadCostRecord, showError]
+  );
+
+  const handleInvoiceFileDelete = useCallback(async () => {
+    try {
+      await deleteLedgerCostInvoiceFile(recordIdRef.current);
+      await reloadCostRecord();
+    } catch (error) {
+      showError(extractApiMessage(error, "Failed to remove the invoice file."));
+    }
+  }, [reloadCostRecord, showError]);
+
+  const handleInvoiceFileDownload = useCallback(
+    async (file) => {
+      try {
+        saveDownloadedFile(await downloadLedgerCostInvoiceFile(file, recordIdRef.current), file);
+      } catch (error) {
+        showError(extractApiMessage(error, "Failed to download the invoice file."));
+      }
+    },
+    [showError]
+  );
+
   useEffect(() => {
     if (isLoadingRecord || skipAutosaveRef.current || isTableView) return;
     // Blocked by a duplicate invoice number until invoices or agent change
@@ -697,6 +769,24 @@ export default function CostFormPage() {
             : "idle";
 
   const mutedColor = useColorModeValue("gray.500", "gray.400");
+  const navBarBg = useColorModeValue("gray.50", "gray.800");
+  const isSaveLocked = isSaving || saveMode === "saving" || saveMode === "pending";
+  const isNavBlocked = saveMode === "blocked";
+  const isNavLocked = isSaveLocked || isNavBlocked;
+  const navLockLabel = isNavBlocked && !isSaveLocked ? "Fix the highlighted fields first" : "Saving...";
+
+  const goToEditView = (view, targetId) => {
+    if (view === "table") writeLedgerEditView("cost", "table");
+    history.push(buildLedgerEditPath({ base: LIST_PATH, view, ids: editIds, id: targetId }));
+  };
+  const handleViewToggle = (view) => {
+    if (view === "form") {
+      // Already on the form: remember the choice, do not push the same URL
+      writeLedgerEditView("cost", "form");
+      return;
+    }
+    goToEditView(view, id);
+  };
   const destinationInfo = destinationParts(form);
   const soStatusText = soDoneStatusLabel(form);
   const selectedCurrencyLabel =
@@ -744,6 +834,17 @@ export default function CostFormPage() {
               </Text>
             </Box>
           </Flex>
+          {isEditRoute && (
+            <Tooltip label={navLockLabel} isDisabled={!isNavLocked} hasArrow>
+              <Box>
+                <LedgerEditViewToggle
+                  view="form"
+                  onChange={handleViewToggle}
+                  isDisabled={isNavLocked}
+                />
+              </Box>
+            </Tooltip>
+          )}
           {!isLoadingRecord && !isTableView && (
             <CostAutosaveBadge
               mode={saveMode}
@@ -760,6 +861,56 @@ export default function CostFormPage() {
           )}
         </Flex>
 
+        {showNavigator && (
+          <Flex
+            align="center"
+            wrap="wrap"
+            gap={3}
+            mb={4}
+            px={4}
+            py={2}
+            bg={navBarBg}
+            border="1px"
+            borderColor={borderColor}
+            borderRadius="lg"
+          >
+            <HStack spacing={2}>
+              <Tooltip label={navLockLabel} isDisabled={!isNavLocked} hasArrow>
+                <Box>
+                  <IconButton
+                    size="sm"
+                    variant="outline"
+                    icon={<Icon as={MdChevronLeft} />}
+                    aria-label="Previous record"
+                    isDisabled={isNavLocked || editIndex <= 0}
+                    onClick={() => goToEditView("form", editIds[editIndex - 1])}
+                  />
+                </Box>
+              </Tooltip>
+              <Text fontWeight="600">
+                Record {editIndex + 1} of {editIds.length}
+              </Text>
+              <Tooltip label={navLockLabel} isDisabled={!isNavLocked} hasArrow>
+                <Box>
+                  <IconButton
+                    size="sm"
+                    variant="outline"
+                    icon={<Icon as={MdChevronRight} />}
+                    aria-label="Next record"
+                    isDisabled={isNavLocked || editIndex >= editIds.length - 1}
+                    onClick={() => goToEditView("form", editIds[editIndex + 1])}
+                  />
+                </Box>
+              </Tooltip>
+            </HStack>
+            {editingRecord?.so_number ? (
+              <Text fontSize="sm" color={mutedColor}>
+                SO {editingRecord.so_number}
+              </Text>
+            ) : null}
+          </Flex>
+        )}
+
         {isTableView ? (
           <CostEntryTableView currencies={currencies} />
         ) : (
@@ -771,12 +922,12 @@ export default function CostFormPage() {
           ) : (
             <>
               <SimpleGrid
-                columns={{ base: 1, md: 2 }}
+                columns={{ base: 1, md: 2, xl: 12 }}
                 columnGap={{ base: 0, md: 5 }}
                 rowGap={3}
                 alignItems="start"
               >
-                <FormControl>
+                <FormControl gridColumn={{ xl: "span 4" }}>
                   <FormLabel {...fieldLabelProps}>Invoice Number</FormLabel>
                   <Input
                     ref={invoicesRef}
@@ -805,32 +956,7 @@ export default function CostFormPage() {
                   ) : null}
                 </FormControl>
 
-                <FormControl gridColumn={{ md: "span 2" }}>
-                  <FormLabel {...fieldLabelProps}>Internal Remarks</FormLabel>
-                  <Textarea
-                    value={form.internal_remarks}
-                    onChange={(e) => setField("internal_remarks", e.target.value)}
-                    bg={inputBg}
-                    minH="120px"
-                    rows={5}
-                  />
-                </FormControl>
-
-                <FormControl isRequired>
-                  <FormLabel {...fieldLabelProps}>SO Number</FormLabel>
-                  <SearchableSelect
-                    value={form.sale_order_id === "" ? "" : String(form.sale_order_id)}
-                    onChange={handleSoChange}
-                    options={soOptions}
-                    placeholder="Select shipping order..."
-                    onSearchChange={handleSoSearchChange}
-                    isLoading={isLoadingSo}
-                    fallbackDisplay={selectedSoFallback}
-                    {...selectControlProps}
-                  />
-                </FormControl>
-
-                <FormControl isRequired>
+                <FormControl gridColumn={{ xl: "span 4" }} isRequired>
                   <FormLabel {...fieldLabelProps}>Agent</FormLabel>
                   <SearchableSelect
                     value={form.agent_id === "" ? "" : String(form.agent_id)}
@@ -869,110 +995,21 @@ export default function CostFormPage() {
                   ) : null}
                 </FormControl>
 
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>Currency</FormLabel>
+                <FormControl gridColumn={{ xl: "span 4" }} isRequired>
+                  <FormLabel {...fieldLabelProps}>SO Number</FormLabel>
                   <SearchableSelect
-                    value={form.currency_id === "" ? "" : String(form.currency_id)}
-                    onChange={handleCurrencyChange}
-                    options={currencies}
-                    placeholder="Select currency..."
-                    fallbackDisplay={selectedCurrencyFallback}
+                    value={form.sale_order_id === "" ? "" : String(form.sale_order_id)}
+                    onChange={handleSoChange}
+                    options={soOptions}
+                    placeholder="Select shipping order..."
+                    onSearchChange={handleSoSearchChange}
+                    isLoading={isLoadingSo}
+                    fallbackDisplay={selectedSoFallback}
                     {...selectControlProps}
                   />
                 </FormControl>
 
-                <FormControl isRequired>
-                  <FormLabel {...fieldLabelProps}>Currency Amount</FormLabel>
-                  <Input
-                    type="number"
-                    step="any"
-                    value={form.currency_amount}
-                    onChange={(e) => setField("currency_amount", e.target.value)}
-                    {...controlProps}
-                  />
-                </FormControl>
-
-                <FormControl>
-                  <CostRoeField
-                    values={form}
-                    onPatch={patchForm}
-                    currencyLabel={selectedCurrencyLabel}
-                    label="Rate of Exchange on Invoice Date"
-                    labelProps={fieldLabelProps}
-                    controlProps={controlProps}
-                  />
-                </FormControl>
-
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>USD Cost</FormLabel>
-                  <Input
-                    isReadOnly
-                    value={form.usd_cost === "" ? "" : formatCostNumber(form.usd_cost, 4)}
-                    placeholder="Filled by server"
-                    {...controlProps}
-                    bg={readonlyBg}
-                  />
-                </FormControl>
-
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>Client</FormLabel>
-                  <Input
-                    isReadOnly
-                    value={form.client}
-                    placeholder="Filled by server"
-                    {...controlProps}
-                    bg={readonlyBg}
-                  />
-                </FormControl>
-
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>Vessel</FormLabel>
-                  <Input
-                    isReadOnly
-                    value={form.vessel_name}
-                    placeholder="Filled by server"
-                    {...controlProps}
-                    bg={readonlyBg}
-                  />
-                </FormControl>
-
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>Destination Type</FormLabel>
-                  <Input
-                    isReadOnly
-                    value={destinationInfo.type}
-                    placeholder="-"
-                    title={destinationInfo.type}
-                    {...controlProps}
-                    bg={readonlyBg}
-                  />
-                </FormControl>
-
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>Destination</FormLabel>
-                  <Input
-                    isReadOnly
-                    value={destinationInfo.name || form.destination}
-                    placeholder="Filled by server"
-                    title={destinationInfo.name || form.destination}
-                    {...controlProps}
-                    bg={readonlyBg}
-                  />
-                </FormControl>
-
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>Country</FormLabel>
-                  <Input
-                    isReadOnly
-                    value={destinationInfo.country}
-                    placeholder="-"
-                    title={destinationInfo.country}
-                    {...controlProps}
-                    bg={readonlyBg}
-                  />
-                </FormControl>
-
-                <FormControl>
+                <FormControl gridColumn={{ xl: "span 4" }}>
                   <FormLabel {...fieldLabelProps}>SO Create Date</FormLabel>
                   <Input
                     isReadOnly
@@ -983,7 +1020,7 @@ export default function CostFormPage() {
                   />
                 </FormControl>
 
-                <FormControl>
+                <FormControl gridColumn={{ xl: "span 4" }}>
                   <FormLabel {...fieldLabelProps}>SO Status</FormLabel>
                   <Flex align="center" h="40px">
                     {soStatusText === "-" ? (
@@ -996,70 +1033,65 @@ export default function CostFormPage() {
                   </Flex>
                 </FormControl>
 
-                <FormControl gridColumn={{ md: "span 2" }}>
-                  <FormLabel {...fieldLabelProps}>Client Case / Invoice Ref</FormLabel>
+                <FormControl gridColumn={{ xl: "span 4" }}>
+                  <FormLabel {...fieldLabelProps}>Client</FormLabel>
                   <Input
                     isReadOnly
-                    value={form.client_case_invoice_ref}
-                    placeholder="Filled by server"
-                    title={form.client_case_invoice_ref}
-                    {...controlProps}
-                    bg={readonlyBg}
-                  />
-                </FormControl>
-
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>Currency Code</FormLabel>
-                  <Input
-                    isReadOnly
-                    value={form.currency_code}
+                    value={form.client}
                     placeholder="Filled by server"
                     {...controlProps}
                     bg={readonlyBg}
                   />
                 </FormControl>
 
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>GST in Amount</FormLabel>
+                <FormControl gridColumn={{ xl: "span 3" }}>
+                  <FormLabel {...fieldLabelProps}>Vessel</FormLabel>
                   <Input
-                    type="number"
-                    step="any"
-                    value={form.gst_in_amount}
-                    onChange={(e) => setField("gst_in_amount", e.target.value)}
-                    placeholder="Only if applicable"
+                    isReadOnly
+                    value={form.vessel_name}
+                    placeholder="Filled by server"
                     {...controlProps}
+                    bg={readonlyBg}
                   />
                 </FormControl>
 
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>Date Agent Invoice</FormLabel>
-                  <DateField
-                    value={form.date_agent_invoice}
-                    onChange={(e) => setField("date_agent_invoice", e.target.value)}
+                <FormControl gridColumn={{ xl: "span 3" }}>
+                  <FormLabel {...fieldLabelProps}>Destination Type</FormLabel>
+                  <Input
+                    isReadOnly
+                    value={destinationInfo.type}
+                    placeholder="-"
+                    title={destinationInfo.type}
                     {...controlProps}
+                    bg={readonlyBg}
                   />
                 </FormControl>
 
-                <FormControl>
-                  <CostDueField
-                    values={form}
-                    onPatch={patchForm}
-                    label="Date Due Agent"
-                    labelProps={fieldLabelProps}
-                    controlProps={controlProps}
-                  />
-                </FormControl>
-
-                <FormControl>
-                  <FormLabel {...fieldLabelProps}>Date Agent Paid</FormLabel>
-                  <DateField
-                    value={form.date_agent_paid}
-                    onChange={(e) => setField("date_agent_paid", e.target.value)}
+                <FormControl gridColumn={{ xl: "span 3" }}>
+                  <FormLabel {...fieldLabelProps}>Destination</FormLabel>
+                  <Input
+                    isReadOnly
+                    value={destinationInfo.name || form.destination}
+                    placeholder="Filled by server"
+                    title={destinationInfo.name || form.destination}
                     {...controlProps}
+                    bg={readonlyBg}
                   />
                 </FormControl>
 
-                <FormControl>
+                <FormControl gridColumn={{ xl: "span 3" }}>
+                  <FormLabel {...fieldLabelProps}>Country</FormLabel>
+                  <Input
+                    isReadOnly
+                    value={destinationInfo.country}
+                    placeholder="-"
+                    title={destinationInfo.country}
+                    {...controlProps}
+                    bg={readonlyBg}
+                  />
+                </FormControl>
+
+                <FormControl gridColumn={{ xl: "span 3" }}>
                   <FormLabel {...fieldLabelProps}>Biz Category</FormLabel>
                   <Select
                     value={form.biz_category}
@@ -1075,7 +1107,118 @@ export default function CostFormPage() {
                   </Select>
                 </FormControl>
 
-                <FormControl gridColumn={{ md: "span 2" }}>
+                <FormControl gridColumn={{ xl: "span 3" }}>
+                  <FormLabel {...fieldLabelProps}>Currency</FormLabel>
+                  <SearchableSelect
+                    value={form.currency_id === "" ? "" : String(form.currency_id)}
+                    onChange={handleCurrencyChange}
+                    options={currencies}
+                    placeholder="Select currency..."
+                    fallbackDisplay={selectedCurrencyFallback}
+                    {...selectControlProps}
+                  />
+                </FormControl>
+
+                <FormControl gridColumn={{ xl: "span 3" }}>
+                  <FormLabel {...fieldLabelProps}>Currency Code</FormLabel>
+                  <Input
+                    isReadOnly
+                    value={form.currency_code}
+                    placeholder="Filled by server"
+                    {...controlProps}
+                    bg={readonlyBg}
+                  />
+                </FormControl>
+
+                <FormControl gridColumn={{ xl: "span 3" }} isRequired>
+                  <FormLabel {...fieldLabelProps}>Currency Amount</FormLabel>
+                  <Input
+                    type="number"
+                    step="any"
+                    value={form.currency_amount}
+                    onChange={(e) => setField("currency_amount", e.target.value)}
+                    {...controlProps}
+                  />
+                </FormControl>
+
+                <FormControl gridColumn={{ xl: "span 3" }}>
+                  <FormLabel {...fieldLabelProps}>GST in Amount</FormLabel>
+                  <Input
+                    type="number"
+                    step="any"
+                    value={form.gst_in_amount}
+                    onChange={(e) => setField("gst_in_amount", e.target.value)}
+                    placeholder="Only if applicable"
+                    {...controlProps}
+                  />
+                </FormControl>
+
+                <FormControl gridColumn={{ xl: "span 3" }}>
+                  <CostRoeField
+                    values={form}
+                    onPatch={patchForm}
+                    currencyLabel={selectedCurrencyLabel}
+                    label="Rate of Exchange on Invoice Date"
+                    labelProps={fieldLabelProps}
+                    controlProps={controlProps}
+                  />
+                </FormControl>
+
+                <FormControl gridColumn={{ xl: "span 3" }}>
+                  <FormLabel {...fieldLabelProps}>USD Cost</FormLabel>
+                  <Input
+                    isReadOnly
+                    value={form.usd_cost === "" ? "" : formatCostNumber(form.usd_cost, 4)}
+                    placeholder="Filled by server"
+                    {...controlProps}
+                    bg={readonlyBg}
+                  />
+                </FormControl>
+
+                <FormControl gridColumn={{ xl: "span 3" }}>
+                  <FormLabel {...fieldLabelProps}>Date Agent Invoice</FormLabel>
+                  <DateField
+                    value={form.date_agent_invoice}
+                    onChange={(e) => setField("date_agent_invoice", e.target.value)}
+                    {...controlProps}
+                  />
+                </FormControl>
+
+                <FormControl gridColumn={{ xl: "span 4" }}>
+                  <CostDueField
+                    values={form}
+                    onPatch={patchForm}
+                    label="Date Due Agent"
+                    labelProps={fieldLabelProps}
+                    controlProps={controlProps}
+                  />
+                </FormControl>
+
+                <FormControl gridColumn={{ xl: "span 4" }}>
+                  <FormLabel {...fieldLabelProps}>Date Agent Paid</FormLabel>
+                  <DateField
+                    value={form.date_agent_paid}
+                    onChange={(e) => setField("date_agent_paid", e.target.value)}
+                    {...controlProps}
+                  />
+                </FormControl>
+
+                <LedgerCostInvoiceFileField
+                  gridColumn={{ md: "span 2", xl: "span 8" }}
+                  labelProps={fieldLabelProps}
+                  file={readCostInvoiceFile(editingRecord)}
+                  canUpload={hasSavedRecord && !isLedgerCancelled(editingRecord)}
+                  hint={
+                    hasSavedRecord
+                      ? undefined
+                      : "The cost saves automatically once the required fields are filled. Then you can add the file."
+                  }
+                  onUpload={handleInvoiceFileUpload}
+                  onDelete={handleInvoiceFileDelete}
+                  onDownload={handleInvoiceFileDownload}
+                />
+
+                <FormControl gridColumn={{ md: "span 2", xl: "span 8" }}>
                   <FormLabel {...fieldLabelProps}>Invoice Link</FormLabel>
                   <Flex gap={2} align="center">
                     <Input
@@ -1090,6 +1233,17 @@ export default function CostFormPage() {
                       </Link>
                     )}
                   </Flex>
+                </FormControl>
+
+                <FormControl gridColumn={{ md: "span 2", xl: "span 12" }}>
+                  <FormLabel {...fieldLabelProps}>Internal Remarks</FormLabel>
+                  <Textarea
+                    value={form.internal_remarks}
+                    onChange={(e) => setField("internal_remarks", e.target.value)}
+                    bg={inputBg}
+                    minH="120px"
+                    rows={5}
+                  />
                 </FormControl>
               </SimpleGrid>
 

@@ -6,6 +6,7 @@ export const DEFAULT_DOCUMENT_TYPES = [
   { value: "stock_report", label: "Stock report" },
   { value: "msds", label: "MSDS" },
   { value: "supplier_doc", label: "Supplier document" },
+  { value: "shipping_docs", label: "Shipping docs" },
   { value: "other", label: "Other" },
 ];
 
@@ -19,6 +20,11 @@ export const normalizeDocumentTypes = (data) => {
     .filter((t) => t && t.value != null && t.value !== "")
     .map((t) => ({ value: String(t.value), label: String(t.label || t.value) }));
 };
+
+// Types that cannot be chosen for a file (e.g. "invoice" on a Shipping Order: invoices are uploaded in the Master Ledger).
+// The type already on a file stays in the list so that file still shows its label.
+export const selectableDocumentTypes = (types, excluded = [], current = "") =>
+  (types || []).filter((t) => !excluded.includes(t.value) || t.value === current);
 
 export const documentTypeLabel = (types, value) => {
   const key = String(value ?? "");
