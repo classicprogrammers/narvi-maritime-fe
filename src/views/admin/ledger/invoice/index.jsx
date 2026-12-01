@@ -65,6 +65,7 @@ import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import SearchableSelect from "components/forms/SearchableSelect";
 import LedgerBulkEditModal from "components/ledger/LedgerBulkEditModal";
 import LedgerRecordViewModal from "components/ledger/LedgerRecordViewModal";
+import LedgerInvoiceViewFiles from "components/ledger/LedgerInvoiceViewFiles";
 import LedgerDateRangeFilterModal from "components/ledger/LedgerDateRangeFilterModal";
 import LedgerSortableHeader from "components/ledger/LedgerSortableHeader";
 import { buildBulkUpdatePayload, validateBulkSelection } from "utils/ledgerBulkEdit";
@@ -1402,7 +1403,9 @@ export default function LedgerInvoice() {
           setViewRow(null);
           handleOpenEdit(row);
         }}
-      />
+      >
+        {viewRow ? <LedgerInvoiceViewFiles invoiceId={viewRow.id} /> : null}
+      </LedgerRecordViewModal>
     </Box>
   );
 }
