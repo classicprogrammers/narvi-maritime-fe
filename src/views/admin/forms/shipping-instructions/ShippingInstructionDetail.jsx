@@ -38,7 +38,8 @@ import {
 import { MdPrint, MdSettings, MdHelpOutline, MdPictureAsPdf, MdDownload } from "react-icons/md";
 import SearchableSelect from "../../../../components/forms/SearchableSelect";
 import MasterOptionPicker from "../../../../components/forms/MasterOptionPicker";
-import DmyDateInput, { formatIsoToDisplayDate, formatDateForApi } from "../../../../components/forms/DmyDateInput";
+import { formatIsoToDisplayDate, formatDateForApi } from "../../../../components/forms/DmyDateInput";
+import DmyFreeDateInput from "../../../../components/forms/DmyFreeDateInput";
 import { showFormSaveError } from "../../../../utils/formApiErrors";
 import {
   buildMasterOptionFormSaveFields,
@@ -3048,7 +3049,7 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
                         >
                           ETA:
                         </FormLabel>
-                        <DmyDateInput
+                        <DmyFreeDateInput
                           id="deadline-text"
                           value={formData.deadline}
                           onChange={(nextValue) => {
@@ -3202,7 +3203,7 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
                           >
                             DEADLINE:
                           </FormLabel>
-                          <DmyDateInput
+                          <DmyFreeDateInput
                             id="deadline-text"
                             value={formData.deadline}
                             onChange={(nextValue) => {
@@ -3268,7 +3269,7 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
                       >
                         DATE:
                       </FormLabel>
-                      <DmyDateInput
+                      <DmyFreeDateInput
                         id="date"
                         value={formData.date}
                         onChange={(nextValue) => {
@@ -3418,7 +3419,7 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
                         <FormLabel htmlFor="date-delivery" fontWeight="bold" textTransform="uppercase" m={0}>
                           DATE :
                         </FormLabel>
-                        <DmyDateInput
+                        <DmyFreeDateInput
                           id="date-delivery"
                           value={formData.date}
                           onChange={(nextValue) => {
@@ -3436,7 +3437,7 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
                         <FormLabel htmlFor="deadline-delivery" fontWeight="bold" textTransform="uppercase" m={0}>
                           {isDeliveryConfirmation ? "DELIVERY DATE :" : "DEADLINE :"}
                         </FormLabel>
-                        <DmyDateInput
+                        <DmyFreeDateInput
                           id="deadline-delivery"
                           value={formData.deadline}
                           onChange={(nextValue) => {

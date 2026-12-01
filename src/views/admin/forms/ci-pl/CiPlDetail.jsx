@@ -40,7 +40,8 @@ import {
 } from "@chakra-ui/react";
 import { MdPrint, MdSettings, MdHelpOutline, MdPictureAsPdf, MdDownload, MdArchive, MdAdd, MdDelete } from "react-icons/md";
 import SearchableSelect from "../../../../components/forms/SearchableSelect";
-import DmyDateInput, { formatIsoToDisplayDate, formatDateForApi } from "../../../../components/forms/DmyDateInput";
+import { formatIsoToDisplayDate, formatDateForApi } from "../../../../components/forms/DmyDateInput";
+import DmyFreeDateInput from "../../../../components/forms/DmyFreeDateInput";
 import { showFormSaveError } from "../../../../utils/formApiErrors";
 import { buildHeaderMasterOptionFields } from "../../../../utils/masterOptionFormSave";
 import useFormOptionDelete from "../../../../hooks/useFormOptionDelete";
@@ -4013,7 +4014,7 @@ export default function ShippingInstructionDetail({ formType = "instruction", ar
                         >
                           DATE:
                         </FormLabel>
-                        <DmyDateInput
+                        <DmyFreeDateInput
                           id="date"
                           value={formData.date}
                           onChange={(nextValue) => {
@@ -4177,7 +4178,7 @@ export default function ShippingInstructionDetail({ formType = "instruction", ar
                           <FormLabel htmlFor="date-delivery" fontWeight="bold" textTransform="uppercase" m={0}>
                             DATE :
                           </FormLabel>
-                          <DmyDateInput
+                          <DmyFreeDateInput
                             id="date-delivery"
                             value={formData.date}
                             onChange={(nextValue) => {
@@ -4195,7 +4196,7 @@ export default function ShippingInstructionDetail({ formType = "instruction", ar
                           <FormLabel htmlFor="deadline-delivery" fontWeight="bold" textTransform="uppercase" m={0}>
                             {isDeliveryConfirmation ? "DELIVERY DATE :" : "DEADLINE :"}
                           </FormLabel>
-                          <DmyDateInput
+                          <DmyFreeDateInput
                             id="deadline-delivery"
                             value={formData.deadline}
                             onChange={(nextValue) => {
