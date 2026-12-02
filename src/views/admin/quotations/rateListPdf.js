@@ -22,6 +22,10 @@ const PDF_TABLE_BODY_STYLES = {
   lineWidth: PDF_TABLE_BORDER_WIDTH,
 };
 
+/** Contractual notice printed in small type at the bottom of the Client Tariffs PDFs. */
+export const GENERAL_TERMS_NOTICE =
+  "All business conducted by Narvi Maritime Pte. Ltd. is on the basis that the GENERAL TERMS AND CONDITIONS OF NARVI MARITIME PTE. LTD. apply. A copy of the GENERAL TERMS AND CONDITIONS OF NARVI MARITIME PTE. LTD. can be found at https://narvimaritime.com and can be provided upon request.";
+
 function displayPdfValue(value) {
   if (value === false || value == null || String(value).trim() === "") return "-";
   return String(value);
@@ -76,6 +80,7 @@ export function buildPdfModel({
   scopeLabel = "",
   sections,
   footerBlocks = [],
+  legalNote = "",
   filenameSuffix = "report",
   currencyLabel = "",
   tariffHeader = false,
@@ -85,6 +90,7 @@ export function buildPdfModel({
     scopeLabel,
     sections,
     footerBlocks: footerBlocks.filter((block) => String(block || "").trim()),
+    legalNote,
     filenameSuffix,
     currencyLabel,
     tariffHeader,
@@ -280,6 +286,20 @@ export async function buildRateListPdf(model) {
     else doc.text(lines, CONTENT_LEFT, nextY);
     nextY += blockHeight;
   });
+
+  // Small-print legal notice, last on the final page.
+  if (model.legalNote) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    const noteLines = doc.splitTextToSize(String(model.legalNote), tableWidth);
+    const noteHeight = noteLines.length * 9 + 4;
+    if (nextY + noteHeight > pageHeight - 40) {
+      doc.addPage();
+      drawLetterhead();
+      nextY = tableStartY;
+    }
+    doc.text(noteLines, CONTENT_LEFT, nextY);
+  }
 
   return doc;
 }

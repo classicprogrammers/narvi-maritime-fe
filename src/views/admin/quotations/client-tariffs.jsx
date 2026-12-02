@@ -60,7 +60,7 @@ import TariffTable from "./TariffTable";
 import { LAST_UPDATED_COLUMN } from "./TariffLastUpdated";
 import TariffStaleBanner from "./TariffStaleBanner";
 import useTariffOptions from "./useTariffOptions";
-import { buildPdfModel } from "./rateListPdf";
+import { buildPdfModel, GENERAL_TERMS_NOTICE } from "./rateListPdf";
 import usePdfPreview from "./usePdfPreview";
 import { downloadSheetAsExcel } from "./rateListExcel";
 import {
@@ -447,6 +447,7 @@ export default function ClientTariffs() {
           ],
         }),
         footerBlocks: [consignee, remarks.trim() ? `Remarks:\n${remarks.trim()}` : ""],
+        legalNote: GENERAL_TERMS_NOTICE,
         filenameSuffix: `client-tariff-${shipmentType.replace("_", "-")}`,
       });
       await openPdf(model);
