@@ -21,6 +21,7 @@ import { useHistory } from "react-router-dom";
 import ReactApexChart from "react-apexcharts";
 import { MdRefresh } from "react-icons/md";
 import LineChart from "components/charts/LineChart";
+import ChristmasBanner from "components/seasonal/ChristmasBanner";
 import { getStockRowStatusStyle } from "components/stock-list/StockStatusBadge";
 import clientDashboardApi from "api/clientDashboard";
 import clientStockApi from "api/clientStock";
@@ -249,6 +250,8 @@ function ClientDashboard() {
           Refresh
         </Button>
       </Flex>
+
+      <ChristmasBanner />
 
       {error ? (
         <Alert status="error" borderRadius="12px" mb={4}>

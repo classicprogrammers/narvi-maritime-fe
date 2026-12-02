@@ -82,4 +82,14 @@ describe("authStorage", () => {
     expect(localStorage.getItem("mydrafts:1")).toBeNull();
     expect(getStoredAuth(AUTH_CONTEXTS.ADMIN).token).toBe("admin-token");
   });
+
+  test("keeps prefs:* keys on boot and still clears other keys", () => {
+    localStorage.setItem("prefs:christmasTheme", "off");
+    localStorage.setItem("unrelated", "drop-me");
+
+    persistScopedAuthOnBoot();
+
+    expect(localStorage.getItem("prefs:christmasTheme")).toBe("off");
+    expect(localStorage.getItem("unrelated")).toBeNull();
+  });
 });

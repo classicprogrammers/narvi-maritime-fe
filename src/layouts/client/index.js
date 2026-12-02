@@ -35,9 +35,16 @@ import {
   MdLocalShipping,
   MdLocationOn,
   MdLogout,
+  MdStar,
 } from "react-icons/md";
 import { useUser } from "redux/hooks/useUser";
 import { isStagingEnvironment, STAGING_BANNER_HEIGHT } from "components/StagingBanner";
+import ChristmasToggle from "components/seasonal/ChristmasToggle";
+import LightString from "components/seasonal/LightString";
+import SantaHat from "components/seasonal/SantaHat";
+import SnowFall from "components/seasonal/SnowFall";
+import ChristmasTree from "components/seasonal/ChristmasTree";
+import useChristmasTheme from "hooks/useChristmasTheme";
 import { PortalClientProvider, usePortalClient } from "views/client/PortalClientContext";
 import { clearSelectedPortalClientId } from "utils/portalClientSelection";
 
@@ -229,6 +236,7 @@ function ClientMenuSlider({
   activeTabBg,
   activeTabText,
   tabIconBg,
+  themed = false,
 }) {
   const scrollerRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -331,6 +339,7 @@ function ClientMenuSlider({
             return (
               <Tab
                 key={tab.label}
+                position="relative"
                 flexShrink={0}
                 px={4}
                 py={2.5}
@@ -365,6 +374,18 @@ function ClientMenuSlider({
                     {tab.label}
                   </Text>
                 </HStack>
+                {themed && isActive ? (
+                  <Icon
+                    as={MdStar}
+                    aria-hidden="true"
+                    position="absolute"
+                    top="-4px"
+                    right="-3px"
+                    boxSize="14px"
+                    color="#f5d77a"
+                    pointerEvents="none"
+                  />
+                ) : null}
               </Tab>
             );
           })}
@@ -390,6 +411,7 @@ function ClientLayoutShell() {
   const location = useLocation();
   const { user, logout } = useUser();
   const { selectedClientId, loading, error } = usePortalClient();
+  const { enabled: themed } = useChristmasTheme();
 
   const bg = useColorModeValue("gray.50", "navy.900");
   const navBg = useColorModeValue("white", "navy.800");
@@ -416,6 +438,9 @@ function ClientLayoutShell() {
 
   return (
     <Box minH="100vh" bg={bg}>
+      {themed ? <SnowFall count={14} zIndex={1} /> : null}
+      {themed ? <ChristmasTree /> : null}
+      <ChristmasToggle />
       <Box
         bg={navBg}
         borderBottom="1px solid"
@@ -428,7 +453,10 @@ function ClientLayoutShell() {
       >
         <Flex align="center" justify="space-between" mb={3} gap={3} wrap="wrap">
           <HStack spacing={3} minW={0} flex={{ base: "1", lg: "0 1 auto" }} order={1}>
-            <Avatar name={displayName} size="sm" bg="#174693" color="white" flexShrink={0} />
+            <Box position="relative" flexShrink={0}>
+              <Avatar name={displayName} size="md" bg="#174693" color="white" />
+              {themed ? <SantaHat position="absolute" top="-19px" left="-13px" w="44px" zIndex={1} /> : null}
+            </Box>
             <Box minW={0}>
               <Text fontSize="xs" color={muted}>
                 Logged in as
@@ -488,8 +516,10 @@ function ClientLayoutShell() {
             activeTabBg={activeTabBg}
             activeTabText={activeTabText}
             tabIconBg={tabIconBg}
+            themed={themed}
           />
         </Tabs>
+        {themed ? <LightString /> : null}
       </Box>
 
       <Box px={{ base: 3, sm: 4, md: 6 }} py={{ base: 4, md: 6 }} minW={0} maxW="100%">
@@ -512,8 +542,8 @@ function ClientLayoutShell() {
             <Redirect from="/Client/Jobs" to="/Client/Stock" />
             <Route exact path="/Client/Vessels" component={ClientVessels} />
             <Route exact path="/Client/Hub-Locations" component={ClientHubLocations} />
-            <Redirect exact from="/Client" to="/Client/Vessels" />
-            <Redirect to="/Client/Vessels" />
+            <Redirect exact from="/Client" to="/Client/Dashboard" />
+            <Redirect to="/Client/Dashboard" />
           </Switch>
         )}
       </Box>
