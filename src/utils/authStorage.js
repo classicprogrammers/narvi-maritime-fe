@@ -21,6 +21,7 @@ const LEGACY_USER_KEY = "user";
 const DRAFT_KEY_PREFIX = "drafts:";
 const CHAT_KEY_PREFIX = "chat:";
 export const FILTERS_KEY_PREFIX = "filters:";
+export const PREFS_KEY_PREFIX = "prefs:";
 
 export const getAuthContextFromPath = (pathname) => {
   const path = String(
@@ -134,7 +135,8 @@ export const persistScopedAuthOnBoot = () => {
       key &&
       (key.startsWith(DRAFT_KEY_PREFIX) ||
         key.startsWith(CHAT_KEY_PREFIX) ||
-        key.startsWith(FILTERS_KEY_PREFIX))
+        key.startsWith(FILTERS_KEY_PREFIX) ||
+        key.startsWith(PREFS_KEY_PREFIX))
     ) {
       preserved[key] = localStorage.getItem(key);
     }

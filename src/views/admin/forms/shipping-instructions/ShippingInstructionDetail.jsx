@@ -66,6 +66,8 @@ import {
 } from "../../../../api/deliveryConfirmation";
 import { jsPDF } from "jspdf";
 import { autoTableCjk as autoTable, textCjk } from "utils/pdfCjkText"; // autoTable that can print Chinese/Japanese/Korean text
+import { normalizePdfText } from "utils/pdfSafeText";
+import PdfSafeTextarea from "components/forms/PdfSafeTextarea";
 import {
   snapshotValue,
   pickChangedFields,
@@ -2250,7 +2252,7 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
     doc.setFontSize(9);
     doc.text(`Date: ${formatDateTimeDMYFull(new Date())}`, contentLeft, contentTop + 14);
 
-    const consignLines = String(formData.consignBlock || "")
+    const consignLines = normalizePdfText(formData.consignBlock)
       .split("\n")
       .map((line) => line.trim())
       .filter((line) => line !== "");
@@ -2489,7 +2491,7 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
     if (isDeliveryLike && clientCaseInvoiceRefText) {
       // Stand-out line above the POD / DELIVERY NOTE text (which starts with the AWB).
       const refLines = doc.splitTextToSize(
-        `CLIENT'S CASE / INVOICE REF: ${clientCaseInvoiceRefText}`,
+        normalizePdfText(`CLIENT'S CASE / INVOICE REF: ${clientCaseInvoiceRefText}`),
         pageWidth - (contentLeft + 24)
       );
       doc.setFontSize(10);
@@ -2501,7 +2503,7 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
       deliveryFooterStartY += refLines.length * 12 + 10;
     }
     if (isDeliveryLike && formData.showPodDeliveryNote) {
-      const podDeliveryLines = String(formData.podDeliveryNote || "")
+      const podDeliveryLines = normalizePdfText(formData.podDeliveryNote)
         .split("\n")
         .map((line) => line.trim())
         .filter((line) => line !== "");
@@ -2695,7 +2697,7 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
                   </Flex>
                 )}
                 {(!isDeliveryLike || formData.includeInLiasonWith) && (
-                  <Textarea
+                  <PdfSafeTextarea
                     value={formData.consignBlock || ""}
                     onChange={(e) => {
                       consignBlockUserEditedRef.current = true;
@@ -3823,7 +3825,7 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
                   </HStack>
                 </Flex>
                 {formData.showPodDeliveryNote && (
-                  <Textarea
+                  <PdfSafeTextarea
                     value={formData.podDeliveryNote || ""}
                     onChange={(e) => {
                       podDeliveryNoteUserEditedRef.current = true;

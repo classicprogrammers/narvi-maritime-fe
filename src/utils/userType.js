@@ -21,4 +21,4 @@ export const resolveStoredUserType = (userType, fallback) => {
 };
 
 export const getHomePathForUserType = (userType) =>
-  isClientUserType(userType) ? "/Client/Vessels" : "/admin/default";
+  isClientUserType(userType) ? "/Client/Dashboard" : "/admin/default";
