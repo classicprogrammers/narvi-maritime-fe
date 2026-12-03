@@ -23,15 +23,30 @@ import {
 import { Scrollbars } from "react-custom-scrollbars-2";
 import PropTypes from "prop-types";
 import { SidebarContext } from "contexts/SidebarContext";
+import useChristmasTheme from "hooks/useChristmasTheme";
+import sidebarTree from "assets/img/christmas/tree-frost.png";
 
 // Assets
 import { IoMenuOutline } from "react-icons/io5";
 import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 
+const TREE_HEIGHT = "min(300px, 33vh)";
+
+// The menu only scrolls vertically: no horizontal bar.
+const renderHiddenTrack = ({ style, ...props }) => <div {...props} style={{ ...style, display: "none" }} />;
+const renderViewNoX = ({ style, ...props }) => (
+  <Box
+    me={{ base: "0px !important", lg: "-16px !important" }}
+    style={{ ...style, marginBottom: -22, overflowX: "hidden" }}
+    {...props}
+  />
+);
+
 function Sidebar(props) {
   const { routes, onHoverChange } = props;
   const { toggleSidebar, setToggleSidebar } = useContext(SidebarContext);
   const [isHovered, setIsHovered] = useState(false);
+  const { enabled: themed } = useChristmasTheme();
   const [hoverTimeout, setHoverTimeout] = useState(null);
 
   let variantChange = "0.2s linear";
@@ -48,6 +63,8 @@ function Sidebar(props) {
 
   // Determine if sidebar should be expanded (either by toggle or hover)
   const isExpanded = toggleSidebar || isHovered;
+  // The tree gets its own space at the bottom, so menu items scroll above it instead of under it.
+  const showTree = themed && isExpanded;
 
   const handleMouseEnter = () => {
     if (hoverTimeout) {
@@ -102,19 +119,41 @@ function Sidebar(props) {
         m={sidebarMargins}
         minH="100%"
         overflowX="hidden"
+        position="relative"
         boxShadow={shadow}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         _hover={{ cursor: "default" }}
       >
-        <Scrollbars
-          autoHide
-          renderTrackVertical={renderTrack}
-          renderThumbVertical={renderThumb}
-          renderView={renderView}
-        >
-          <Content routes={routes} collapsed={!isExpanded} />
-        </Scrollbars>
+        {showTree ? (
+          <Box
+            as="img"
+            src={sidebarTree}
+            alt=""
+            aria-hidden="true"
+            position="absolute"
+            left="50%"
+            transform="translateX(-50%)"
+            bottom="25px"
+            h={TREE_HEIGHT}
+            w="auto"
+            maxW="280px"
+            pointerEvents="none"
+            userSelect="none"
+            sx={{ "@media print": { display: "none" } }}
+          />
+        ) : null}
+        <Box h={showTree ? `calc(100% - ${TREE_HEIGHT} - 25px)` : "100%"}>
+          <Scrollbars
+            autoHide
+            renderTrackVertical={renderTrack}
+            renderThumbVertical={renderThumb}
+            renderTrackHorizontal={renderHiddenTrack}
+            renderView={renderViewNoX}
+          >
+            <Content routes={routes} collapsed={!isExpanded} />
+          </Scrollbars>
+        </Box>
       </Box>
       </Box>
     </Box>

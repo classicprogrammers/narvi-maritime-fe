@@ -21,6 +21,7 @@ import loginBackground from "assets/img/christmas/dark-bg.jpg";
 import ChristmasToggle from "components/seasonal/ChristmasToggle";
 import SantaHat from "components/seasonal/SantaHat";
 import SnowFall from "components/seasonal/SnowFall";
+import LoginGreeting from "components/seasonal/LoginGreeting";
 import useChristmasTheme from "hooks/useChristmasTheme";
 import { loginSuccess } from "redux/slices/userSlice";
 import api from "api/axios";
@@ -276,6 +277,7 @@ function ClientLogin() {
             Login to Client Portal
           </Button>
         </form>
+        {themed ? <LoginGreeting mt={6} /> : null}
       </Box>
     </Flex>
   );

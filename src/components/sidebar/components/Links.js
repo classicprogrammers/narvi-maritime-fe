@@ -16,6 +16,9 @@ import { useSelector } from "react-redux";
 import { selectDraftCount } from "redux/slices/draftsSlice";
 import { ChevronDownIcon, ChevronRightIcon } from "@chakra-ui/icons";
 
+// DOM id of a menu's sub item list (used to scroll it into view when opened).
+const submenuDomId = (name) => `sidebar-submenu-${String(name).replace(/[ 	]+/g, "-").toLowerCase()}`;
+
 export function SidebarLinks(props) {
   //   Chakra color mode
   let location = useLocation();
@@ -214,10 +217,18 @@ export function SidebarLinks(props) {
 
   // Toggle submenu open/closed state
   const toggleSubmenu = (routeName) => {
+    const opening = !openSubmenus[routeName];
     setOpenSubmenus((prev) => ({
       ...prev,
       [routeName]: !prev[routeName],
     }));
+    if (opening) {
+      // After the expand animation, scroll the sidebar so the new sub items are fully visible.
+      setTimeout(() => {
+        const el = document.getElementById(submenuDomId(routeName));
+        if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }, 320);
+    }
   };
 
   // this function creates the links from the secondary accordions (for example auth -> sign-in -> default)
@@ -312,7 +323,7 @@ export function SidebarLinks(props) {
 
                 {!collapsed && (
                   <Collapse in={isSubmenuOpen} animateOpacity>
-                    <Box pl="20px">
+                    <Box pl="20px" id={submenuDomId(route.name)}>
                       {route.submenu.map((subItem, subIndex) => (
                         <SidebarNavLink
                           key={subIndex}

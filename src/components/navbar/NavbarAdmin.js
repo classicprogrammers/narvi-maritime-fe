@@ -3,9 +3,12 @@ import { Box, Breadcrumb, BreadcrumbItem, Flex, Link, Text, useColorModeValue } 
 import PropTypes from 'prop-types';
 import React, { useState, useEffect } from 'react';
 import AdminNavbarLinks from 'components/navbar/NavbarLinksAdmin';
+import LightString from 'components/seasonal/LightString';
+import useChristmasTheme from 'hooks/useChristmasTheme';
 
 export default function AdminNavbar(props) {
 	const [scrolled, setScrolled] = useState(false);
+	const { enabled: themed } = useChristmasTheme();
 
 	useEffect(() => {
 		window.addEventListener('scroll', changeNavbar);
@@ -141,6 +144,7 @@ export default function AdminNavbar(props) {
 				</Box>
 			</Flex>
 			{secondary ? <Text color='white'>{message}</Text> : null}
+			{themed ? <LightString left='16px' right='16px' /> : null}
 		</Box>
 	);
 }
