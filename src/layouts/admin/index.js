@@ -15,6 +15,10 @@ import { getCurrentStoredToken } from "utils/authStorage";
 import ApiModal from "components/ApiModal";
 import { preloadAll, getCached, MASTER_KEYS } from "utils/masterDataCache";
 import { useDraftsSync } from "hooks/useDraftsSync";
+import ChristmasToggle from "components/seasonal/ChristmasToggle";
+import ChristmasTree from "components/seasonal/ChristmasTree";
+import SnowFall from "components/seasonal/SnowFall";
+import useChristmasTheme from "hooks/useChristmasTheme";
 
 // Custom Chakra theme
 export default function Dashboard(props) {
@@ -27,6 +31,7 @@ export default function Dashboard(props) {
   const location = useLocation();
   const { user, checkAuth } = useUser();
   useDraftsSync();
+  const { enabled: themed } = useChristmasTheme();
 
   // Check auth on mount to ensure user data is loaded from localStorage
   // Run this ONLY once on mount to avoid update loops
@@ -251,6 +256,9 @@ export default function Dashboard(props) {
   document.documentElement.dir = "ltr";
   return (
     <Box>
+      {themed ? <SnowFall count={14} zIndex={1100} /> : null}
+      {themed ? <ChristmasTree /> : null}
+      <ChristmasToggle />
       <Box>
         <SidebarContext.Provider
           value={{

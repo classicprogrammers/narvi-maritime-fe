@@ -17,10 +17,13 @@ import routes from "routes.js";
 import NavbarChat from "components/navbar/NavbarChat";
 import { useUser } from "redux/hooks/useUser";
 import { clearMasterData } from "utils/masterDataCache";
+import SantaHat from "components/seasonal/SantaHat";
+import useChristmasTheme from "hooks/useChristmasTheme";
 
 export default function HeaderLinks(props) {
   const { secondary } = props;
   const history = useHistory();
+  const { enabled: themed } = useChristmasTheme();
   const { logout, user } = useUser();
 
   const menuBg = useColorModeValue("white", "navy.800");
@@ -60,7 +63,8 @@ export default function HeaderLinks(props) {
       <NavbarChat />
 
       <Menu>
-        <MenuButton p="0px">
+        <MenuButton p="0px" position="relative">
+          {themed ? <SantaHat position="absolute" top="-15px" left="-10px" w="34px" zIndex={1} /> : null}
           <Avatar
             _hover={{ cursor: "pointer" }}
             color="white"

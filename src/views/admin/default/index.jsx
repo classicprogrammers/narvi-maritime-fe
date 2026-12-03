@@ -24,6 +24,7 @@ import {
   MdRefresh,
 } from "react-icons/md";
 import Card from "components/card/Card";
+import ChristmasBanner from "components/seasonal/ChristmasBanner";
 import IconBox from "components/icons/IconBox";
 import MiniStatistics from "components/card/MiniStatistics";
 import { getNarviDashboard, normalizeNarviDashboard } from "../../../api/narviDashboard";
@@ -556,6 +557,8 @@ export default function MainDashboard() {
           Refresh
         </Button>
       </Flex>
+
+      <ChristmasBanner />
 
       {error ? (
         <Alert status="error" mb={5} borderRadius="12px">

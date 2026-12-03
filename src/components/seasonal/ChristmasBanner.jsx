@@ -9,7 +9,7 @@ import {
 } from "utils/christmasTheme";
 import nightScene from "assets/img/christmas/card-bg-2.jpg";
 
-const SCRIPT_FONT = "'Dancing Script', 'Brush Script MT', cursive";
+export const SCRIPT_FONT = "'Dancing Script', 'Brush Script MT', cursive";
 // The scene sits in the middle at a fixed width (so less of it is cropped) and
 // blends into the white card on both sides.
 const NIGHT_FADE =
@@ -17,7 +17,7 @@ const NIGHT_FADE =
 const FONT_LINK_ID = "christmas-script-font";
 
 // Loads the script font once, only when the greeting is actually shown.
-const useScriptFont = (active) => {
+export const useScriptFont = (active) => {
   useEffect(() => {
     if (!active || document.getElementById(FONT_LINK_ID)) return;
     const link = document.createElement("link");

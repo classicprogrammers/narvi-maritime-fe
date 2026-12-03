@@ -19,10 +19,10 @@ import {
 } from "@chakra-ui/react";
 // Custom components
 import DefaultAuth from "layouts/auth/Default";
-import { SuccessModal, FailureModal } from "components/modals";
+import { FailureModal } from "components/modals";
 // Assets
 import illustration from "assets/img/auth/auth.png";
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdEmail, MdLock, MdOutlineRemoveRedEye } from "react-icons/md";
 import { RiEyeCloseLine } from "react-icons/ri";
 // Redux
 import { useUser } from "redux/hooks/useUser";
@@ -32,6 +32,13 @@ import { loginSuccess } from "../../../redux/slices/userSlice";
 import { getApiEndpoint } from "../../../config/api";
 import api from "../../../api/axios";
 import { consumeSessionExpired } from "../../../utils/sessionExpiredNotice";
+import { isStagingEnvironment, STAGING_BANNER_HEIGHT } from "components/StagingBanner";
+import loginBackground from "assets/img/christmas/dark-bg.jpg";
+import ChristmasToggle from "components/seasonal/ChristmasToggle";
+import SantaHat from "components/seasonal/SantaHat";
+import SnowFall from "components/seasonal/SnowFall";
+import LoginGreeting from "components/seasonal/LoginGreeting";
+import useChristmasTheme from "hooks/useChristmasTheme";
 import { getHomePathForUserType, isClientUserType, resolveStoredUserType } from "../../../utils/userType";
 
 function SignIn() {
@@ -43,16 +50,29 @@ function SignIn() {
   const toast = useToast();
 
   // Modal states
-  const [isSuccessModalOpen, setIsSuccessModalOpen] = React.useState(false);
   const [isFailureModalOpen, setIsFailureModalOpen] = React.useState(false);
   const [modalMessage, setModalMessage] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
+  // Christmas theme ON: night scene, glass card, light text. OFF: the original sign-in.
+  const { enabled: themed } = useChristmasTheme();
+  const themedInputProps = themed
+    ? {
+        bg: "rgba(255, 255, 255, 0.12)",
+        borderColor: "whiteAlpha.400",
+        color: "white",
+        _placeholder: { color: "whiteAlpha.700" },
+        _hover: { borderColor: "whiteAlpha.600" },
+        _focus: { borderColor: "white", boxShadow: "0 0 0 1px rgba(255, 255, 255, 0.8)" },
+      }
+    : {};
+  const cardBg = useColorModeValue("white", "navy.800");
+
   // Chakra color mode
-  const textColor = useColorModeValue("navy.700", "white");
-  const textColorSecondary = "gray.400";
-  const textColorBrand = useColorModeValue("#174693", "white");
-  const brandStars = useColorModeValue("#174693", "#174693");
+  const baseTextColor = useColorModeValue("navy.700", "white");
+  const textColor = themed ? "white" : baseTextColor;
+  const muted = themed ? "whiteAlpha.800" : "secondaryGray.700";
+  const iconColor = themed ? "whiteAlpha.800" : "secondaryGray.600";
 
   // Form state
   const [show, setShow] = React.useState(false);
@@ -140,17 +160,19 @@ function SignIn() {
         // Master data is preloaded by admin layout when user lands on dashboard (avoids duplicate API calls)
 
         const homePath = getHomePathForUserType(apiResult.user.user_type);
-        setModalMessage(
-          isClientUserType(apiResult.user.user_type)
-            ? "Login successful! Redirecting to client portal..."
-            : "Login successful! Redirecting to dashboard..."
-        );
-        setIsSuccessModalOpen(true);
+        toast({
+          title: "Login successful",
+          description: isClientUserType(apiResult.user.user_type)
+            ? "Redirecting to the client portal..."
+            : "Redirecting to the dashboard...",
+          status: "success",
+          position: "top",
+          duration: 3000,
+          isClosable: true,
+        });
         succeeded = true;
 
-        setTimeout(() => {
-          history.push(homePath);
-        }, 1000);
+        history.push(homePath);
         return;
       } else {
         setModalMessage("Login failed. Please check your credentials.");
@@ -200,198 +222,145 @@ function SignIn() {
 
   return (
     <DefaultAuth illustrationBackground={illustration} image={illustration}>
+      {themed ? (
+        <Box
+          aria-hidden="true"
+          position="fixed"
+          top={isStagingEnvironment ? STAGING_BANNER_HEIGHT : 0}
+          right={0}
+          bottom={0}
+          left={0}
+          bg="#0b1630"
+          bgImage={`linear-gradient(rgba(6, 12, 30, 0.35), rgba(6, 12, 30, 0.35)), url(${loginBackground})`}
+          bgSize="cover"
+          bgPosition="center"
+          bgRepeat="no-repeat"
+          pointerEvents="none"
+          zIndex={0}
+        />
+      ) : null}
+      {themed ? <SnowFall /> : null}
+      <ChristmasToggle />
       <Flex
-        maxW="100%"
-        w='100%'
-        mx="auto"
-        me='auto'
-        h='100%'
-        alignItems='center'
-        justifyContent='center'
-        mb="30px"
-        px="25px"
-        mt="40px"
-        flexDirection='column'>
+        position="fixed"
+        top={isStagingEnvironment ? STAGING_BANNER_HEIGHT : 0}
+        right={0}
+        bottom={0}
+        left={0}
+        align="center"
+        justify="center"
+        overflowY="auto"
+        px={{ base: 4, md: 8 }}
+        py={{ base: 6, md: 12 }}
+        zIndex={1}
+      >
         <Box
           w="100%"
-          maxW='450px'
-          mx="auto"
-          bg={useColorModeValue("white", "navy.800")}
-          borderRadius='20px'
-          boxShadow={useColorModeValue(
-            "0px 4px 20px rgba(0, 0, 0, 0.1)",
-            "0px 4px 20px rgba(0, 0, 0, 0.3)"
-          )}
-          border={useColorModeValue("1px solid", "1px solid")}
-          borderColor={useColorModeValue("gray.200", "whiteAlpha.100")}
-          p="40px">
-          <Box textAlign="center" mb="30px">
-            <Heading color={textColor} fontSize='32px' mb='10px'>
-              Sign In
+          maxW="460px"
+          m="auto"
+          bg={themed ? "rgba(10, 18, 40, 0.38)" : cardBg}
+          sx={themed ? { backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" } : undefined}
+          borderRadius="2xl"
+          border="1px solid"
+          borderColor={themed ? "whiteAlpha.300" : "secondaryGray.200"}
+          boxShadow={themed ? "0 20px 60px rgba(0, 0, 0, 0.45)" : "0 20px 60px rgba(23, 70, 147, 0.14)"}
+          p={{ base: 6, md: 10 }}
+          position="relative"
+        >
+          {themed ? (
+            <SantaHat
+              position="absolute"
+              top={{ base: "-46px", md: "-70px" }}
+              left={{ base: "-10px", md: "-52px" }}
+              w={{ base: "104px", md: "170px" }}
+              transform="rotate(4deg)"
+              zIndex={2}
+            />
+          ) : null}
+          <Box textAlign="center" mb={7}>
+            <Text fontSize="sm" color={muted} fontWeight="600">
+              Admin Access Portal
+            </Text>
+            <Heading mt={1} color={textColor} fontSize={{ base: "26px", md: "32px" }} lineHeight={{ base: "34px", md: "40px" }}>
+              Welcome back
             </Heading>
-            <Text
-              color={textColorSecondary}
-              fontWeight='400'
-              fontSize='md'>
-              Enter your email and password to sign in!
+            <Text mt={3} color={muted} fontSize="sm">
+              Your fleet, stock and shipments, all in one place.
             </Text>
           </Box>
-          <Flex
-            zIndex='2'
-            direction='column'
-            w="100%"
-            background='transparent'
-            borderRadius='15px'
-            mx="auto"
-            mb="20px">
-            {/* Google Sign In Button - Commented Out */}
-            {/* <Button
-            fontSize='sm'
-            me='0px'
-            mb='26px'
-            py='15px'
-            h='50px'
-            borderRadius='16px'
-            bg={googleBg}
-            color={googleText}
-            fontWeight='500'
-            _hover={googleHover}
-            _active={googleActive}
-            _focus={googleActive}>
-            <Icon as={FcGoogle} w='20px' h='20px' me='10px' />
-            Sign in with Google
-          </Button>
-          <Flex align='center' mb='25px'>
-            <HSeparator />
-            <Text color='gray.400' mx='14px'>
-              or
-            </Text>
-            <HSeparator />
-          </Flex> */}
-            <form onSubmit={handleSubmit}>
-              <FormControl>
-                <FormLabel
-                  ms='4px'
-                  fontSize='sm'
-                  fontWeight='500'
-                  color={textColor}
-                  display='flex'>
-                  Email<Text color={brandStars}>*</Text>
-                </FormLabel>
+
+          <form onSubmit={handleSubmit}>
+            <FormControl mb={4} isRequired>
+              <FormLabel fontSize="sm" fontWeight="500" color={textColor}>
+                Email
+              </FormLabel>
+              <InputGroup>
                 <Input
-                  isRequired={true}
-                  variant='auth'
-                  fontSize='sm'
-                  ms='0px'
-                  type='text'
                   name="email"
+                  type="text"
                   value={formData.email}
                   onChange={handleInputChange}
-                  placeholder='mail@simmmple.com'
-                  mb='24px'
-                  fontWeight='500'
-                  size='lg'
+                  placeholder="name@company.com"
+                  h="48px"
+                  borderRadius="12px"
+                  fontSize="sm"
+                  fontWeight="500"
+                  {...themedInputProps}
                 />
-                <FormLabel
-                  ms='4px'
-                  fontSize='sm'
-                  fontWeight='500'
-                  color={textColor}
-                  display='flex'>
-                  Password<Text color={brandStars}>*</Text>
-                </FormLabel>
-                <InputGroup size='md'>
-                  <Input
-                    isRequired={true}
-                    fontSize='sm'
-                    name="password"
-                    value={formData.password}
-                    onChange={handleInputChange}
-                    placeholder='Enter your password'
-                    mb='24px'
-                    size='lg'
-                    type={show ? 'text' : 'password'}
-                    variant='auth'
+                <InputRightElement h="48px">
+                  <Icon as={MdEmail} color={iconColor} />
+                </InputRightElement>
+              </InputGroup>
+            </FormControl>
+
+            <FormControl mb={2} isRequired>
+              <FormLabel fontSize="sm" fontWeight="500" color={textColor}>
+                Password
+              </FormLabel>
+              <InputGroup>
+                <Input
+                  name="password"
+                  type={show ? "text" : "password"}
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  placeholder="Enter your password"
+                  h="48px"
+                  borderRadius="12px"
+                  pr="44px"
+                  fontSize="sm"
+                  fontWeight="500"
+                  {...themedInputProps}
+                />
+                <InputRightElement h="48px" pr="1">
+                  <Icon
+                    as={show ? RiEyeCloseLine : MdOutlineRemoveRedEye}
+                    color={iconColor}
+                    cursor="pointer"
+                    onClick={handleClick}
                   />
-                  <InputRightElement display='flex' alignItems='center' mt='4px'>
-                    <Icon
-                      color={textColorSecondary}
-                      _hover={{ cursor: 'pointer' }}
-                      as={show ? RiEyeCloseLine : MdOutlineRemoveRedEye}
-                      onClick={handleClick}
-                    />
-                  </InputRightElement>
-                </InputGroup>
-                <Flex justifyContent='space-between' align='center' mb='24px'>
-                  {/* <FormControl display='flex' alignItems='center'>
-                    <Checkbox
-                      id='remember-login'
-                      name="rememberMe"
-                      checked={formData.rememberMe}
-                      onChange={handleInputChange}
-                      colorScheme='brandScheme'
-                      me='10px'
-                    />
-                    <FormLabel
-                      htmlFor='remember-login'
-                      mb='0'
-                      fontWeight='normal'
-                      color={textColor}
-                      fontSize='sm'>
-                      Keep me logged in
-                    </FormLabel>
-                  </FormControl> */}
-                  {/* <NavLink to='/auth/forgot-password'>
-                    <Text
-                      color={textColorBrand}
-                      fontSize='sm'
-                      w='124px'
-                      fontWeight='500'>
-                      Forgot password?
-                    </Text>
-                  </NavLink> */}
-                </Flex>
-                <Button
-                  type="submit"
-                  fontSize='sm'
-                  variant='brand'
-                  fontWeight='500'
-                  w='100%'
-                  h='50'
-                  mb='24px'
-                  isLoading={isSubmitting}
-                  loadingText="Signing In...">
-                  Sign In
-                </Button>
-              </FormControl>
-            </form>
-            {/* Footer Section - Commented Out */}
-            {/* <Flex
-            flexDirection='column'
-            justifyContent='center'
-            alignItems='start'
-            maxW='100%'
-            mt='0px'>
-            <Text color={textColorDetails} fontWeight='400' fontSize='14px'>
-              Not registered yet?
-              <NavLink to='/auth/sign-up'>
-                <Text color={textColorBrand} as='span' ms='5px' fontWeight='500'>
-                  Create an Account
-                </Text>
-              </NavLink>
-            </Text>
-          </Flex> */}
-          </Flex>
+                </InputRightElement>
+              </InputGroup>
+            </FormControl>
+
+            <Button
+              mt={5}
+              w="100%"
+              h="50px"
+              type="submit"
+              borderRadius="12px"
+              variant="brand"
+              leftIcon={<Icon as={MdLock} />}
+              isLoading={isSubmitting}
+              loadingText="Signing In"
+              fontSize="sm"
+              fontWeight="500"
+            >
+              Login
+            </Button>
+          </form>
+          {themed ? <LoginGreeting mt={6} /> : null}
         </Box>
       </Flex>
-
-      {/* Success Modal */}
-      <SuccessModal
-        isOpen={isSuccessModalOpen}
-        onClose={() => setIsSuccessModalOpen(false)}
-        title="Login Successful!"
-        message={modalMessage}
-      />
 
       {/* Failure Modal */}
       <FailureModal

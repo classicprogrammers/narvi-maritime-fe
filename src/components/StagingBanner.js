@@ -1,6 +1,5 @@
 import React from "react";
 import { Box, Flex, Icon, Text } from "@chakra-ui/react";
-import { useLocation } from "react-router-dom";
 import { MdAcUnit } from "react-icons/md";
 import useChristmasTheme from "hooks/useChristmasTheme";
 
@@ -9,8 +8,7 @@ export const isStagingEnvironment =
 
 export const STAGING_BANNER_HEIGHT = "25px";
 
-// Snowy-night look on the client portal only (admin keeps the plain orange bar).
-const CLIENT_PATH = /^\/client(\/|$)/i;
+// Snowy-night look while the Christmas theme is on (admin and client portals).
 const SNOW_DOTS = [
   { left: "8%", top: "5px", size: 3, opacity: 0.8 },
   { left: "22%", top: "14px", size: 2, opacity: 0.7 },
@@ -21,11 +19,10 @@ const SNOW_DOTS = [
 ];
 
 export default function StagingBanner() {
-  const { pathname } = useLocation();
   const { enabled: themeOn } = useChristmasTheme();
   if (!isStagingEnvironment) return null;
 
-  const festive = themeOn && CLIENT_PATH.test(pathname);
+  const festive = themeOn;
 
   return (
     <Box
