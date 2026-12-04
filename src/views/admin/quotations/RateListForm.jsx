@@ -105,7 +105,6 @@ const FORM_SORT_COLUMNS = [
   { label: "Rate Cost", sortKey: "rate_float", type: "number" },
   { label: "Rate Fixed", sortKey: "fixed_sales_rate", type: "number" },
   { label: "Rate Calculation", sortKey: "rate_calculation", type: "text" },
-  { label: "Valid Until", sortKey: "valid_until", type: "date" },
   { label: "Last Update", sortKey: "last_update", type: "date" },
   { label: "Sort Order", sortKey: "sort_order", type: "number" },
   { label: "Group Name", sortKey: "import_group", type: "text" },
@@ -1475,18 +1474,6 @@ export default function RateListForm() {
                           onChange={(e) => updateRow(index, "rate_calculation", e.target.value)}
                           {...cellInputProps}
                           htmlSize={getAutoHtmlSize(row.rate_calculation, "Rate Calculation")}
-                        />
-                      )}
-                    </Td>
-                    <Td {...tdProps}>
-                      {assignCell(
-                        index,
-                        "valid_until",
-                        <DateField
-                          value={toDateInputValue(row.valid_until)}
-                          onChange={(e) => updateRow(index, "valid_until", e.target.value)}
-                          {...cellInputProps}
-                          htmlSize={12}
                         />
                       )}
                     </Td>

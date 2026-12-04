@@ -21,7 +21,6 @@ const FIELD_LABELS = {
   rate_float: "Rate Cost",
   fixed_sales_rate: "Sales",
   currency_id: "Currency",
-  valid_until: "Valid Until",
   last_update: "Last Update",
   incl_in_tariff: "In Tariff",
   active: "Active",
@@ -29,11 +28,11 @@ const FIELD_LABELS = {
 };
 
 const RATE_TYPE_LABELS = { general: "General", client_specific: "Client Specific" };
-const DATE_FIELDS = new Set(["valid_until", "last_update"]);
+const DATE_FIELDS = new Set(["last_update"]);
 const BOOLEAN_FIELDS = new Set(["incl_in_tariff", "active"]);
 
 // Same field shown twice when the API returns both a code and its label.
-const SKIPPED_FIELDS = new Set(["charge_category", "charge_category_id", "shipment_type"]);
+const SKIPPED_FIELDS = new Set(["charge_category", "charge_category_id", "shipment_type", "valid_until"]);
 
 function humanizeKey(key) {
   return key
