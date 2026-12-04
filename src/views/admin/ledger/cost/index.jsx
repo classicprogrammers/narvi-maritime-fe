@@ -134,6 +134,7 @@ const defaultCostListState = {
   agentLabel: "",
   clientId: "",
   vesselId: "",
+  currencyId: "",
   destination: "",
   bizCategory: "",
   soDoneStatus: "",
@@ -235,6 +236,7 @@ export default function LedgerCost() {
   const [agentLabel, setAgentLabel] = useState(savedState.agentLabel);
   const [clientId, setClientId] = useState(savedState.clientId);
   const [vesselId, setVesselId] = useState(savedState.vesselId);
+  const [currencyId, setCurrencyId] = useState(savedState.currencyId);
   const [destination, setDestination] = useState(savedState.destination);
   const [destinationQuery, setDestinationQuery] = useState(String(savedState.destination || "").trim());
   const [bizCategory, setBizCategory] = useState(savedState.bizCategory);
@@ -295,6 +297,7 @@ export default function LedgerCost() {
         agent_id: agentId,
         client_id: clientId,
         vessel_id: vesselId,
+        currency_id: currencyId,
         destination: destinationQuery,
         so_done_status: soDoneStatus,
         client_case_invoice_ref: clientCaseRefQuery,
@@ -355,6 +358,7 @@ export default function LedgerCost() {
     agentId,
     clientId,
     vesselId,
+    currencyId,
     destinationQuery,
     soDoneStatus,
     clientCaseRefQuery,
@@ -406,6 +410,7 @@ export default function LedgerCost() {
       agentLabel,
       clientId,
       vesselId,
+      currencyId,
       destination,
       bizCategory,
       soDoneStatus,
@@ -424,6 +429,7 @@ export default function LedgerCost() {
     agentLabel,
     clientId,
     vesselId,
+    currencyId,
     destination,
     bizCategory,
     soDoneStatus,
@@ -463,6 +469,7 @@ export default function LedgerCost() {
     agentId,
     clientId,
     vesselId,
+    currencyId,
     bizCategory,
     soDoneStatus,
     dateRanges,
@@ -484,6 +491,7 @@ export default function LedgerCost() {
     setAgentLabel("");
     setClientId("");
     setVesselId("");
+    setCurrencyId("");
     setDestination("");
     setDestinationQuery("");
     setBizCategory("");
@@ -689,6 +697,10 @@ export default function LedgerCost() {
     ...vessel,
     name: vessel.name || vessel.vessel_name || `Vessel ${vessel.id}`,
   }));
+  const currencyFilterOptions = (Array.isArray(currencies) ? currencies : []).map((c) => ({
+    ...c,
+    name: c.name || c.code || `Currency ${c.id}`,
+  }));
   const destinationOptions = (Array.isArray(destinations) ? destinations : []).map((item) => ({
     ...item,
     name: item.name || item.destination || `Destination ${item.id}`,
@@ -696,7 +708,7 @@ export default function LedgerCost() {
 
   const activeDateCount = countActiveDateRanges(dateRanges, COST_DATE_FILTER_FIELDS);
   const advancedFilterCount =
-    [soNumber, agentId, clientId, vesselId, destination, bizCategory, soDoneStatus, clientCaseRef].filter(
+    [soNumber, agentId, clientId, vesselId, currencyId, destination, bizCategory, soDoneStatus, clientCaseRef].filter(
       (value) => value != null && String(value).trim() !== ""
     ).length + activeDateCount;
   const hasAdvancedFilters = advancedFilterCount > 0;
@@ -1157,6 +1169,19 @@ export default function LedgerCost() {
                     }}
                     options={vesselOptions}
                     placeholder="All vessels"
+                    {...controlProps}
+                  />
+                </FormControl>
+                <FormControl>
+                  <FormLabel {...filterLabelProps}>Currency</FormLabel>
+                  <SearchableSelect
+                    value={currencyId}
+                    onChange={(value) => {
+                      setCurrencyId(value ? String(value) : "");
+                      setPage(1);
+                    }}
+                    options={currencyFilterOptions}
+                    placeholder="All currencies"
                     {...controlProps}
                   />
                 </FormControl>
