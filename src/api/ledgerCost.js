@@ -40,6 +40,7 @@ export const getLedgerCosts = async (params = {}) => {
     "client_id",
     "vessel_id",
     "currency_id",
+    "agent_paid_status",
     "biz_category",
     "destination",
     "search",
