@@ -82,7 +82,7 @@ function writePersistedSoLedgerListState(state) {
   }
 }
 
-function TruncatedText({ value, maxW = "160px", fontWeight, color, fontSize = "sm" }) {
+function TruncatedText({ value, maxW = "160px", fontWeight, color, fontSize = "sm", wrap = false }) {
   const text = readApiText(value);
   const isEmpty = !text;
   const display = isEmpty ? "—" : text;
@@ -93,7 +93,9 @@ function TruncatedText({ value, maxW = "160px", fontWeight, color, fontSize = "s
         fontWeight={fontWeight}
         color={isEmpty ? "gray.400" : color}
         maxW={maxW}
-        noOfLines={1}
+        noOfLines={wrap ? undefined : 1}
+        whiteSpace={wrap ? "normal" : undefined}
+        wordBreak={wrap ? "break-word" : undefined}
         cursor={!isEmpty && text.length >= 14 ? "help" : "default"}
       >
         {display}
@@ -587,19 +589,22 @@ export default function LedgerSo() {
                           <Td {...tdProps}>
                             <TruncatedText
                               value={readApiText(row.client) || getMany2oneName(row.client_id)}
-                              maxW="180px"
+                              maxW="260px"
+                              wrap
                             />
                           </Td>
                           <Td {...tdProps}>
                             <TruncatedText
                               value={readApiText(row.vessel_name) || getMany2oneName(row.vessel_id)}
-                              maxW="180px"
+                              maxW="240px"
+                              wrap
                             />
                           </Td>
                           <Td {...tdProps}>
                             <TruncatedText
                               value={readApiText(row.destination) || getMany2oneName(row.destination_id)}
-                              maxW="170px"
+                              maxW="260px"
+                              wrap
                             />
                           </Td>
                           <Td {...tdProps} whiteSpace="nowrap" color={eta ? "inherit" : "gray.400"}>

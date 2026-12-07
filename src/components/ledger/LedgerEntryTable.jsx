@@ -48,7 +48,7 @@ const EDIT_STATUS_BADGES = {
 // Minimum column widths (px) so inputs and pickers are never truncated, whatever the column config says
 const MIN_WIDTH_BY_TYPE = {
   so: 240,
-  agent: 240,
+  agent: 420,
   currency: 150,
   number: 140,
   roe: 190,

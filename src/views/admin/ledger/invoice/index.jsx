@@ -158,7 +158,7 @@ function prettyInvoiceDate(value) {
   return formatDateDMY(dt);
 }
 
-function TruncatedText({ value, maxW = "160px", fontWeight, color, fontSize = "sm" }) {
+function TruncatedText({ value, maxW = "160px", fontWeight, color, fontSize = "sm", wrap = false }) {
   const text = value == null || value === false || value === "" ? "" : String(value);
   const isEmpty = !text;
   const display = isEmpty ? "—" : text;
@@ -169,7 +169,9 @@ function TruncatedText({ value, maxW = "160px", fontWeight, color, fontSize = "s
         fontWeight={fontWeight}
         color={isEmpty ? "gray.400" : color}
         maxW={maxW}
-        noOfLines={1}
+        noOfLines={wrap ? undefined : 1}
+        whiteSpace={wrap ? "normal" : undefined}
+        wordBreak={wrap ? "break-word" : undefined}
         cursor={!isEmpty && text.length >= 14 ? "help" : "default"}
       >
         {display}
@@ -709,9 +711,9 @@ export default function LedgerInvoice() {
         );
       }
       case "client":
-        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="180px" />;
+        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="260px" wrap />;
       case "vessel_name":
-        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="150px" />;
+        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="240px" wrap />;
       case "biz_category":
         return <TruncatedText value={bizCategoryDisplay(row.biz_category, row.biz_category_label)} maxW="130px" />;
       case "issued_by":

@@ -191,7 +191,7 @@ function isDueOverdue(row) {
   return due < new Date().toISOString().slice(0, 10);
 }
 
-function TruncatedText({ value, maxW = "160px", fontWeight, color, fontSize = "sm" }) {
+function TruncatedText({ value, maxW = "160px", fontWeight, color, fontSize = "sm", wrap = false }) {
   const text = value == null || value === false || value === "" ? "" : String(value);
   const isEmpty = !text;
   const display = isEmpty ? "—" : text;
@@ -202,7 +202,9 @@ function TruncatedText({ value, maxW = "160px", fontWeight, color, fontSize = "s
         fontWeight={fontWeight}
         color={isEmpty ? "gray.400" : color}
         maxW={maxW}
-        noOfLines={1}
+        noOfLines={wrap ? undefined : 1}
+        whiteSpace={wrap ? "normal" : undefined}
+        wordBreak={wrap ? "break-word" : undefined}
         cursor={!isEmpty && text.length >= 14 ? "help" : "default"}
       >
         {display}
@@ -683,7 +685,7 @@ export default function LedgerCost() {
   function renderAgentOption(option) {
     return (
       <Box>
-        <Text fontSize="sm" fontWeight="600" color={labelColor} noOfLines={1}>
+        <Text fontSize="sm" fontWeight="600" color={labelColor}>
           {agentOptionLabel(option)}
         </Text>
         {agentOptionSecondary(option) ? (
@@ -846,9 +848,9 @@ export default function LedgerCost() {
         const second = agentOptionSecondary(row.agent_detail);
         return (
           <>
-            <TruncatedText value={name} maxW="180px" />
+            <TruncatedText value={name} maxW="280px" wrap />
             {second ? (
-              <Text fontSize="xs" color={mutedColor} noOfLines={1} maxW="180px" title={second}>
+              <Text fontSize="xs" color={mutedColor} maxW="280px" title={second}>
                 {second}
               </Text>
             ) : null}
@@ -856,11 +858,11 @@ export default function LedgerCost() {
         );
       }
       case "client":
-        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="180px" />;
+        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="260px" wrap />;
       case "vessel_name":
-        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="150px" />;
+        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="240px" wrap />;
       case "destination":
-        return <TruncatedText value={row.destination} maxW="170px" />;
+        return <TruncatedText value={row.destination} maxW="260px" wrap />;
       case "biz_category": {
         const bizKey = normalizeBizCategory(row.biz_category);
         const bizLabel = bizCategoryDisplay(row.biz_category, row.biz_category_label);

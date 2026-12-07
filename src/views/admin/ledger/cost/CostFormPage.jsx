@@ -969,7 +969,7 @@ export default function CostFormPage() {
                     formatOption={agentOptionLabel}
                     renderOption={(option) => (
                       <Box>
-                        <Text fontSize="sm" fontWeight="600" color={labelColor} noOfLines={1}>
+                        <Text fontSize="sm" fontWeight="600" color={labelColor}>
                           {agentOptionLabel(option)}
                         </Text>
                         {agentOptionSecondary(option) ? (

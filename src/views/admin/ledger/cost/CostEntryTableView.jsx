@@ -275,7 +275,7 @@ export default function CostEntryTableView({ currencies }) {
             formatOption={agentOptionLabel}
             renderOption={(opt) => (
               <Box>
-                <Text fontSize="sm" fontWeight="600" color={labelColor} noOfLines={1}>
+                <Text fontSize="sm" fontWeight="600" color={labelColor}>
                   {agentOptionLabel(opt)}
                 </Text>
                 {agentOptionSecondary(opt) ? (
