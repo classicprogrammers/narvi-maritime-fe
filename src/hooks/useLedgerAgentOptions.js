@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getLedgerAgentOptions } from "api/ledgerShared";
+import { rankAgentOptionsByPrefix } from "utils/ledgerDisplay";
 
-const DEBOUNCE_MS = 400;
+const DEBOUNCE_MS = 250;
 
 // Agent picker data for the ledger screens. Use with SearchableSelect serverSideSearch.
 // pin(option): keep the current value in the list even when a search does not return it.
@@ -21,7 +22,7 @@ export default function useLedgerAgentOptions({ limit = 30 } = {}) {
       try {
         const list = await getLedgerAgentOptions({ q: query.trim(), limit });
         if (requestId !== requestIdRef.current) return;
-        setFetched(list);
+        setFetched(rankAgentOptionsByPrefix(list, query));
         setError(null);
       } catch (e) {
         if (requestId !== requestIdRef.current) return;

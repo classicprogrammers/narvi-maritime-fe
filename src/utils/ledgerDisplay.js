@@ -40,6 +40,22 @@ export const agentOptionSecondary = (opt) => {
   return code && code !== agentOptionLabel(opt) ? code : "";
 };
 
+// Typed text first: options whose label or code starts with the query come before the rest (stable order)
+export const rankAgentOptionsByPrefix = (options, query) => {
+  const q = clean(query).toLowerCase();
+  const list = Array.isArray(options) ? options : [];
+  if (!q) return list;
+  const rank = (opt) => {
+    const label = agentOptionLabel(opt).toLowerCase();
+    const code = clean(opt?.agent_code).toLowerCase();
+    return label.startsWith(q) || code.startsWith(q) ? 0 : 1;
+  };
+  return list
+    .map((opt, index) => ({ opt, index, r: rank(opt) }))
+    .sort((a, b) => a.r - b.r || a.index - b.index)
+    .map((x) => x.opt);
+};
+
 // Agent shown for a Cost record: agent_label (Agent ID), falling back to the older name fields
 export const ledgerAgentLabel = (record) =>
   clean(record?.agent_label) ||

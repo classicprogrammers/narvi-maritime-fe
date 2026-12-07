@@ -219,7 +219,7 @@ export default function LedgerCost() {
   const history = useHistory();
   const { refreshClients, refreshVessels, refreshDestinations, refreshCurrencies } = useMasterData();
   const savedState = useRef(readPersistedCostListState()).current;
-  const agentPicker = useLedgerAgentOptions();
+  const agentPicker = useLedgerAgentOptions({ limit: 100 });
   const bulkAgentPicker = useLedgerAgentOptions();
   const [clients, setClients] = useState(() => getCached(MASTER_KEYS.CLIENTS) ?? []);
   const [vessels, setVessels] = useState(() => getCached(MASTER_KEYS.VESSELS) ?? []);

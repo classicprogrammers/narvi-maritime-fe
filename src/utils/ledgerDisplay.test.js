@@ -4,6 +4,7 @@ import {
   destinationParts,
   agentOptionLabel,
   agentOptionSecondary,
+  rankAgentOptionsByPrefix,
   ledgerAgentLabel,
   ledgerViewValue,
   isLedgerCancelled,
@@ -66,5 +67,22 @@ describe("ledgerDisplay", () => {
     ).toBe("Cancelled by Sam on 2026-11-04");
     expect(ledgerCancelledText({ is_cancelled: true, cancelled_by: null, cancelled_on: false })).toBe("Cancelled");
     expect(ledgerCancelledText({ is_cancelled: false })).toBe("");
+  });
+});
+
+describe("rankAgentOptionsByPrefix", () => {
+  const list = [
+    { id: 1, label: "Bay Marine" },
+    { id: 2, label: "Marine One" },
+    { id: 3, label: "Zed", agent_code: "MAR-9" },
+    { id: 4, label: "Maria Lines" },
+  ];
+
+  test("puts names or codes starting with the query first, keeping order", () => {
+    expect(rankAgentOptionsByPrefix(list, "mar").map((o) => o.id)).toEqual([2, 3, 4, 1]);
+  });
+
+  test("returns the list unchanged for an empty query", () => {
+    expect(rankAgentOptionsByPrefix(list, "  ")).toBe(list);
   });
 });
