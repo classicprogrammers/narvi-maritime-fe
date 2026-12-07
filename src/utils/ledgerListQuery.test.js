@@ -1,6 +1,8 @@
 import {
   DEFAULT_LEDGER_SORT,
   COST_DATE_FILTER_FIELDS,
+  periodToRange,
+  rangeToPeriod,
   isSortableKey,
   nextSortState,
   buildDateRangeParams,
@@ -64,5 +66,22 @@ describe("ledgerListQuery", () => {
       )
     ).toBe(2);
     expect(countActiveDateRanges({}, COST_DATE_FILTER_FIELDS)).toBe(0);
+  });
+});
+
+describe("periodToRange / rangeToPeriod", () => {
+
+  test("whole year and whole month ranges", () => {
+    expect(periodToRange("2026", "")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
+    expect(periodToRange("2026", "2")).toEqual({ from: "2026-02-01", to: "2026-02-28" });
+    expect(periodToRange(2024, 2)).toEqual({ from: "2024-02-01", to: "2024-02-29" });
+    expect(periodToRange("", "5")).toEqual({ from: "", to: "" });
+  });
+
+  test("reads a period back from a range, custom ranges give blanks", () => {
+    expect(rangeToPeriod("2026-01-01", "2026-12-31")).toEqual({ year: "2026", month: "" });
+    expect(rangeToPeriod("2026-03-01", "2026-03-31")).toEqual({ year: "2026", month: "3" });
+    expect(rangeToPeriod("2026-03-05", "2026-03-31")).toEqual({ year: "", month: "" });
+    expect(rangeToPeriod("", "")).toEqual({ year: "", month: "" });
   });
 });

@@ -81,3 +81,11 @@ export const shouldPrecheckInvoices = (form, original) => {
     String(agent) !== String(original.agent_id ?? "")
   );
 };
+
+// Agent + shipping order + normalised invoice numbers: a confirmation given for one set does not cover another
+export const invoiceWarningKey = (values) =>
+  `${values?.agent_id ?? ""}|${values?.sale_order_id ?? ""}|${norm(values?.invoices)}`;
+
+// Same agent + invoice number already booked on OTHER shipping orders (check-invoice `warnings`): one line for a table row
+export const formatOtherSoWarnings = (warnings, agentLabel) =>
+  `${(warnings || []).map((w) => formatDuplicateMessage(w, agentLabel)).join(" ")} This is allowed on a different SO. Save again to confirm.`;

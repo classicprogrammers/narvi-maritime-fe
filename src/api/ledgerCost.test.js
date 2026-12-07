@@ -81,11 +81,38 @@ describe("ledgerCost summary api", () => {
       },
     });
     const { getLedgerCostSummary } = require("./ledgerCost");
-    const res = await getLedgerCostSummary([12, 15]);
+    const res = await getLedgerCostSummary({ ids: [12, 15] });
     expect(api.post).toHaveBeenCalledWith("/api/ledger/cost/summary", { ids: [12, 15] });
     expect(res.total_usd_cost).toBe(1174.87);
     expect(res.by_currency).toHaveLength(1);
     expect(res.mixed_currencies).toBe(false);
+  });
+});
+
+describe("buildCostSummaryBody", () => {
+  const { buildCostSummaryBody } = require("./ledgerCost");
+
+  test("sends the list filters and leaves empty ones out", () => {
+    expect(
+      buildCostSummaryBody({
+        agent_id: 8,
+        client_id: "",
+        search: "  ",
+        state: "active",
+        date_agent_invoice_from: "2026-01-01",
+        date_agent_invoice_to: "2026-01-31",
+      })
+    ).toEqual({
+      agent_id: 8,
+      state: "active",
+      date_agent_invoice_from: "2026-01-01",
+      date_agent_invoice_to: "2026-01-31",
+    });
+  });
+
+  test("adds ids only when rows are ticked", () => {
+    expect(buildCostSummaryBody({ agent_id: 8 }, [])).toEqual({ agent_id: 8 });
+    expect(buildCostSummaryBody({ agent_id: 8 }, [3, 4])).toEqual({ agent_id: 8, ids: [3, 4] });
   });
 });
 
@@ -99,5 +126,31 @@ describe("ledgerCost ids filter", () => {
     expect(res.data).toHaveLength(2);
     await getLedgerCosts({ ids: "4, 5" });
     expect(api.get).toHaveBeenLastCalledWith("/api/ledger/cost", { params: { ids: "4,5", page: 1, page_size: 50 } });
+  });
+});
+
+describe("check-invoice with the shipping order", () => {
+  afterEach(() => jest.clearAllMocks());
+
+  test("sends sale_order_id and returns duplicates (same SO) and warnings (other SOs)", async () => {
+    api.post.mockResolvedValue({
+      data: {
+        result: {
+          status: "success",
+          has_duplicates: false,
+          duplicates: [],
+          warnings: [{ invoice: "INV-1", record_id: 7, so_number: "SO 4349", booked_by: "admin", booked_on: "2026-09-09" }],
+        },
+      },
+    });
+    const res = await checkLedgerCostInvoices({ agent_id: 8, sale_order_id: "55", invoices: "INV-1", exclude_id: 3 });
+    expect(api.post).toHaveBeenCalledWith("/api/ledger/cost/check-invoice", {
+      agent_id: 8,
+      sale_order_id: 55,
+      invoices: "INV-1",
+      exclude_id: 3,
+    });
+    expect(res.has_duplicates).toBe(false);
+    expect(res.warnings).toHaveLength(1);
   });
 });

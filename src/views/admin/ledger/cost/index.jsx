@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogBody,
@@ -110,6 +110,8 @@ import {
   countActiveDateRanges,
   DEFAULT_LEDGER_SORT,
   nextSortState,
+  periodToRange,
+  rangeToPeriod,
   sanitizeDateRanges,
 } from "utils/ledgerListQuery";
 import {
@@ -538,6 +540,22 @@ export default function LedgerCost() {
     setPage(1);
   };
 
+  // Year / month quick filter on the agent invoice date (whole year, or one month of it)
+  const periodNow = rangeToPeriod(dateRanges.date_agent_invoice_from, dateRanges.date_agent_invoice_to);
+  const periodYears = Array.from({ length: 8 }, (_, i) => String(new Date().getFullYear() + 1 - i));
+  const handlePeriodChange = (year, month) => {
+    const range = periodToRange(year, year ? month : "");
+    const next = { ...dateRanges };
+    delete next.date_agent_invoice_from;
+    delete next.date_agent_invoice_to;
+    if (range.from) {
+      next.date_agent_invoice_from = range.from;
+      next.date_agent_invoice_to = range.to;
+    }
+    setDateRanges(next);
+    setPage(1);
+  };
+
   const handleClearDates = () => {
     if (Object.keys(dateRanges).length === 0) {
       onDateClose();
@@ -729,6 +747,39 @@ export default function LedgerCost() {
       (value) => value != null && String(value).trim() !== ""
     ).length + activeDateCount;
   const hasAdvancedFilters = advancedFilterCount > 0;
+  // Same filter values the list sends; the summary endpoint takes them as its request body
+  const summaryFilters = useMemo(
+    () => ({
+      search: searchQuery,
+      so_number: soNumberQuery,
+      biz_category: normalizeBizCategory(bizCategory),
+      agent_id: agentId,
+      client_id: clientId,
+      vessel_id: vesselId,
+      currency_id: currencyId,
+      agent_paid_status: agentPaidStatus,
+      destination: destinationQuery,
+      so_done_status: soDoneStatus,
+      client_case_invoice_ref: clientCaseRefQuery,
+      state: showCancelled ? "all" : "active",
+      ...buildDateRangeParams(dateRanges, COST_DATE_FILTER_FIELDS),
+    }),
+    [
+      searchQuery,
+      soNumberQuery,
+      bizCategory,
+      agentId,
+      clientId,
+      vesselId,
+      currencyId,
+      agentPaidStatus,
+      destinationQuery,
+      soDoneStatus,
+      clientCaseRefQuery,
+      showCancelled,
+      dateRanges,
+    ]
+  );
   const isAdvancedPanelOpen = showAdvancedFilters || hasAdvancedFilters;
 
   const handleToggleAdvancedFilters = () => {
@@ -1214,6 +1265,37 @@ export default function LedgerCost() {
                   />
                 </FormControl>
                 <FormControl>
+                  <FormLabel {...filterLabelProps}>Agent Invoice Year</FormLabel>
+                  <Select
+                    value={periodNow.year}
+                    onChange={(e) => handlePeriodChange(e.target.value, periodNow.month)}
+                    {...controlProps}
+                  >
+                    <option value="">All years</option>
+                    {periodYears.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </Select>
+                </FormControl>
+                <FormControl>
+                  <FormLabel {...filterLabelProps}>Agent Invoice Month</FormLabel>
+                  <Select
+                    value={periodNow.month}
+                    isDisabled={!periodNow.year}
+                    onChange={(e) => handlePeriodChange(periodNow.year, e.target.value)}
+                    {...controlProps}
+                  >
+                    <option value="">{periodNow.year ? "Whole year" : "Pick a year first"}</option>
+                    {["January","February","March","April","May","June","July","August","September","October","November","December"].map((name, i) => (
+                      <option key={name} value={String(i + 1)}>
+                        {name}
+                      </option>
+                    ))}
+                  </Select>
+                </FormControl>
+                <FormControl>
                   <FormLabel {...filterLabelProps}>Date Agent Paid</FormLabel>
                   <Select
                     value={agentPaidStatus}
@@ -1343,7 +1425,12 @@ export default function LedgerCost() {
               )}
             </Flex>
           )}
-          <CostSelectionSummary ids={selectedIds} borderColor={tableBorderColor} />
+          <CostSelectionSummary
+            ids={selectedIds}
+            filters={summaryFilters}
+            hasFilters={hasAdvancedFilters || searchQuery !== ""}
+            borderColor={tableBorderColor}
+          />
           {isLoading && records.length === 0 ? (
             <Flex justify="center" align="center" py={16}>
               <Spinner />

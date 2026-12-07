@@ -15,7 +15,12 @@ import {
   soDoneStatusColor,
   soDoneStatusLabel,
 } from "utils/ledgerDisplay";
-import { formatDuplicateMessage, shouldPrecheckInvoices } from "utils/ledgerInvoiceNumbers";
+import {
+  formatDuplicateMessage,
+  formatOtherSoWarnings,
+  invoiceWarningKey,
+  shouldPrecheckInvoices,
+} from "utils/ledgerInvoiceNumbers";
 import {
   BIZ_CATEGORY_OPTIONS,
   buildCreatePayload,
@@ -355,6 +360,7 @@ export default function CostEntryTableView({ currencies }) {
           try {
             check = await checkLedgerCostInvoices({
               agent_id: row.values.agent_id,
+              sale_order_id: row.values.sale_order_id,
               invoices: row.values.invoices,
             });
           } catch {
@@ -365,6 +371,17 @@ export default function CostEntryTableView({ currencies }) {
             setRowState(row.key, {
               status: "duplicate",
               message: check.duplicates.map((d) => formatDuplicateMessage(d, agentLabel)).join(" "),
+            });
+            failed += 1;
+            continue;
+          }
+          // Same agent on other SOs is allowed: ask once, the next Save confirms
+          const warnKey = invoiceWarningKey(row.values);
+          if (check?.warnings?.length && row.confirmedKey !== warnKey) {
+            setRowState(row.key, {
+              status: "duplicate",
+              confirmedKey: warnKey,
+              message: formatOtherSoWarnings(check.warnings, agentLabelFor(row.values.agent_id)),
             });
             failed += 1;
             continue;

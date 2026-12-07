@@ -42,7 +42,12 @@ import {
   soDoneStatusColor,
   soDoneStatusLabel,
 } from "utils/ledgerDisplay";
-import { formatDuplicateMessage, shouldPrecheckInvoices } from "utils/ledgerInvoiceNumbers";
+import {
+  formatDuplicateMessage,
+  formatOtherSoWarnings,
+  invoiceWarningKey,
+  shouldPrecheckInvoices,
+} from "utils/ledgerInvoiceNumbers";
 import { saveDownloadedFile } from "utils/ledgerEconomy";
 import { readCostInvoiceFile, validateCostInvoiceFile } from "utils/ledgerCostInvoiceFile";
 import {
@@ -518,6 +523,7 @@ export default function CostEditTablePage() {
           try {
             check = await checkLedgerCostInvoices({
               agent_id: Number(row.values.agent_id),
+              sale_order_id: row.values.sale_order_id,
               invoices: row.values.invoices,
               exclude_id: row.id,
             });
@@ -529,6 +535,16 @@ export default function CostEditTablePage() {
             finish(row, {
               status: EDIT_ROW_STATUS.DUPLICATE,
               message: check.duplicates.map((d) => formatDuplicateMessage(d, agentLabel)).join(" "),
+            });
+            continue;
+          }
+          // Same agent on other SOs is allowed: ask once, the next Save confirms
+          const warnKey = invoiceWarningKey(row.values);
+          if (check?.warnings?.length && row.confirmedKey !== warnKey) {
+            finish(row, {
+              status: EDIT_ROW_STATUS.DUPLICATE,
+              confirmedKey: warnKey,
+              message: formatOtherSoWarnings(check.warnings, agentLabelFor(row)),
             });
             continue;
           }

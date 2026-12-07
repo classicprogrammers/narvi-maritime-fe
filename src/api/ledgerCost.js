@@ -183,20 +183,37 @@ export const bulkUpdateLedgerCosts = async ({ ids, values }) => {
   };
 };
 
-export const checkLedgerCostInvoices = async ({ agent_id, invoices, exclude_id }) => {
+// duplicates: same agent + same SO (blocks saving). warnings: same agent on other SOs (operator confirms).
+export const checkLedgerCostInvoices = async ({ agent_id, sale_order_id, invoices, exclude_id }) => {
   const body = { agent_id, invoices };
+  if (sale_order_id != null && sale_order_id !== "") body.sale_order_id = Number(sale_order_id);
   if (exclude_id != null && exclude_id !== "") body.exclude_id = exclude_id;
   const response = await api.post("/api/ledger/cost/check-invoice", body);
   const data = response.data || response;
   unwrapError(data, "Failed to check invoice numbers");
   const payload = data?.result && data.result.has_duplicates != null ? data.result : data;
   const duplicates = Array.isArray(payload.duplicates) ? payload.duplicates : [];
-  return { has_duplicates: Boolean(payload.has_duplicates) || duplicates.length > 0, duplicates };
+  const warnings = Array.isArray(payload.warnings) ? payload.warnings : [];
+  return { has_duplicates: Boolean(payload.has_duplicates) || duplicates.length > 0, duplicates, warnings };
 };
 
-// Totals for the ticked cost rows, one line per currency (cancelled rows are skipped by the server)
-export const getLedgerCostSummary = async (ids) => {
-  const response = await api.post("/api/ledger/cost/summary", { ids });
+// Body of POST /api/ledger/cost/summary: the same filter values the list uses (empty ones left out),
+// plus the ticked ids when there are any
+export const buildCostSummaryBody = (filters = {}, ids = []) => {
+  const body = {};
+  Object.entries(filters || {}).forEach(([key, value]) => {
+    if (value == null || String(value).trim() === "") return;
+    body[key] = typeof value === "string" ? value.trim() : value;
+  });
+  const idList = Array.isArray(ids) ? ids.filter((id) => id != null && id !== "") : [];
+  if (idList.length > 0) body.ids = idList;
+  return body;
+};
+
+// Totals for the filtered records (narrowed to the ticked rows when ids are sent), one line per currency
+// (cancelled rows are skipped by the server)
+export const getLedgerCostSummary = async ({ filters, ids } = {}) => {
+  const response = await api.post("/api/ledger/cost/summary", buildCostSummaryBody(filters, ids));
   const data = response.data || response;
   unwrapError(data, "Failed to load the selection totals");
   const payload = data?.result && data.result.by_currency != null ? data.result : data;

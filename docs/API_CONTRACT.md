@@ -60,3 +60,9 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 
 ## Open questions about the backend
 -
+
+### Cost DB selected totals (`src/api/ledgerCost.js`)
+- `POST /api/ledger/cost/summary` body = the same filter values the Cost DB list sends (`search`, `so_number`, `agent_id`, `client_id`, `vessel_id`, `currency_id`, `biz_category`, `agent_paid_status`, `destination`, `so_done_status`, `client_case_invoice_ref`, `state`, `date_*_from/to`; empty ones left out), plus `ids` only when rows are ticked. Response unchanged: `count`, `by_currency[]`, `total_usd_cost`, `mixed_currencies`. Shown above the table as "Totals for all matching records" (no ticked rows) or "Selected totals". Needs the backend to accept filters; confirm final parameter names.
+
+### Cost invoice numbers across shipping orders (`checkLedgerCostInvoices`)
+- `POST /api/ledger/cost/check-invoice` body `{agent_id, sale_order_id, invoices, exclude_id?}` (`exclude_id` only when editing). Response: `duplicates[]` = same agent + same SO -> saving is blocked and the error shown; `warnings[]` = same agent on OTHER SOs (`invoice, record_id, so_number, booked_by, booked_on`) -> listed and the operator confirms before saving. Server rule: same agent + invoice number is allowed on different SOs, blocked on the same SO. Form: modal with "Confirm and save"; entry/edit tables: the row asks once and the next Save confirms.

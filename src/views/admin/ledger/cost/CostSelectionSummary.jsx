@@ -3,16 +3,18 @@ import { Box, Flex, Spinner, Text } from "@chakra-ui/react";
 import { getLedgerCostSummary } from "api/ledgerCost";
 import { formatCostNumber } from "./ledgerCostUtils";
 
-// Totals of the ticked Cost DB rows: one line per currency (local amount for the agent SOA check)
-// plus the overall USD total. Reloads whenever the selection changes.
-export default function CostSelectionSummary({ ids, borderColor }) {
+// Totals for the Cost DB list filters (narrowed to the ticked rows when there are any): one line per
+// currency (local amount for the agent SOA check) plus the overall USD total.
+// Reloads whenever the filters or the selection change.
+export default function CostSelectionSummary({ ids, filters, hasFilters, borderColor }) {
   const [summary, setSummary] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const key = ids.join(",");
+  const key = JSON.stringify([ids, filters]);
+  const isActive = ids.length > 0 || Boolean(hasFilters);
 
   useEffect(() => {
-    if (ids.length === 0) {
+    if (!isActive) {
       setSummary(null);
       setError("");
       return undefined;
@@ -21,7 +23,7 @@ export default function CostSelectionSummary({ ids, borderColor }) {
     setIsLoading(true);
     setError("");
     const timer = setTimeout(() => {
-      getLedgerCostSummary(ids)
+      getLedgerCostSummary({ ids, filters })
         .then((result) => !cancelled && setSummary(result))
         .catch((err) => {
           if (cancelled) return;
@@ -37,12 +39,12 @@ export default function CostSelectionSummary({ ids, borderColor }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  if (ids.length === 0) return null;
+  if (!isActive) return null;
 
   return (
     <Box px={4} py={3} borderBottom="1px" borderColor={borderColor} fontSize="sm">
       <Flex align="center" gap={2} mb={1}>
-        <Text fontWeight="600">Selected totals</Text>
+        <Text fontWeight="600">{ids.length > 0 ? "Selected totals" : "Totals for all matching records"}</Text>
         {isLoading && <Spinner size="xs" />}
       </Flex>
       {error ? (

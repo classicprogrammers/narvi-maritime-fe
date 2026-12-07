@@ -25,6 +25,8 @@ const LedgerDuplicateInvoiceModal = ({
   isOpen,
   onClose,
   onUseAnyway,
+  // Same agent, other shipping orders: allowed, the operator confirms (needs onUseAnyway)
+  otherSo = false,
   duplicates = [],
   agentLabel = "",
   finalFocusRef,
@@ -46,13 +48,19 @@ const LedgerDuplicateInvoiceModal = ({
       <ModalContent>
         <ModalHeader display="flex" alignItems="center" gap="2">
           <Icon as={MdWarning} color="orange.400" />
-          {onUseAnyway ? "Invoice number already used" : "Duplicate invoice number"}
+          {otherSo
+            ? "Invoice number already booked on another SO"
+            : onUseAnyway
+              ? "Invoice number already used"
+              : "Duplicate invoice number"}
         </ModalHeader>
         <ModalBody>
           <Text fontSize="sm" color={muted} mb="3">
-            {onUseAnyway
+            {otherSo
+              ? "This agent already has these invoice numbers on other shipping orders. This is allowed on a different SO, so check the list below and confirm only if it is correct."
+              : onUseAnyway
               ? "These numbers are already booked under another agent. Agents can occasionally use the same number, so check the agent and continue only if this is correct."
-              : "These numbers are already booked for this agent. Saving is blocked until they are changed."}
+              : "These numbers are already booked for this agent on the same shipping order. Saving is blocked until they are changed."}
           </Text>
           <VStack align="stretch" spacing="2" maxH="50vh" overflowY="auto">
             {duplicates.map((dup, index) => (
@@ -68,7 +76,7 @@ const LedgerDuplicateInvoiceModal = ({
               >
                 <Text fontWeight="600" wordBreak="break-all">{dup.invoice}</Text>
                 <Text fontSize="sm" wordBreak="break-word">
-                  {formatDuplicateMessage(dup, onUseAnyway ? dup.agent_name : agentLabel)}
+                  {formatDuplicateMessage(dup, onUseAnyway && !otherSo ? dup.agent_name : agentLabel)}
                 </Text>
               </VStack>
             ))}
@@ -77,7 +85,7 @@ const LedgerDuplicateInvoiceModal = ({
         <ModalFooter gap="2">
           {onUseAnyway && (
             <Button variant="outline" size="sm" w={{ base: "full", md: "auto" }} onClick={onUseAnyway}>
-              Use it anyway
+              {otherSo ? "Confirm and save" : "Use it anyway"}
             </Button>
           )}
           <Button colorScheme="blue" size="sm" w={{ base: "full", md: "auto" }} onClick={onClose}>

@@ -95,7 +95,7 @@ const AUTOSAVE_DELAY_MS = 700;
 
 // Agent + normalised invoice numbers: a duplicate block lasts until either changes
 const invoiceCheckKey = (form) =>
-  `${form.agent_id}|${splitInvoiceNumbers(form.invoices)
+  `${form.agent_id}|${form.sale_order_id}|${splitInvoiceNumbers(form.invoices)
     .map((n) => n.toLowerCase())
     .sort()
     .join("|")}`;
@@ -184,6 +184,10 @@ export default function CostFormPage() {
   const [duplicateKey, setDuplicateKey] = useState("");
   const [duplicates, setDuplicates] = useState([]);
   const [isDuplicateOpen, setIsDuplicateOpen] = useState(false);
+  // Same agent + invoice number already booked on OTHER shipping orders: allowed after the operator confirms
+  const [soWarnings, setSoWarnings] = useState([]);
+  const [soWarningPendingKey, setSoWarningPendingKey] = useState("");
+  const [isSoWarningOpen, setIsSoWarningOpen] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [precheckFailed, setPrecheckFailed] = useState(false);
   // Invoice numbers already booked under another agent: a warning the operator can accept
@@ -371,6 +375,7 @@ export default function CostFormPage() {
 
     // New record: drop per-record check state so a warning accepted elsewhere cannot skip it
     setDuplicateKey("");
+    setSoWarningPendingKey("");
     setOtherAgentPendingKey("");
     setPrecheckFailed(false);
     otherAgentCheckedKeyRef.current = "";
@@ -477,6 +482,7 @@ export default function CostFormPage() {
       try {
         const result = await checkLedgerCostInvoices({
           agent_id: Number(snapshot.agent_id),
+          sale_order_id: snapshot.sale_order_id,
           invoices: snapshot.invoices,
           exclude_id: recordId || undefined,
         });
@@ -484,6 +490,12 @@ export default function CostFormPage() {
           setDuplicates(result.duplicates);
           setDuplicateKey(key);
           setIsDuplicateOpen(true);
+          return true;
+        }
+        if (result.warnings.length > 0) {
+          setSoWarnings(result.warnings);
+          setSoWarningPendingKey(key);
+          setIsSoWarningOpen(true);
           return true;
         }
         checkedOkKeyRef.current = key;
@@ -549,6 +561,17 @@ export default function CostFormPage() {
   const closeOtherAgentModal = useCallback(() => {
     setIsOtherAgentOpen(false);
   }, []);
+
+  const closeSoWarningModal = useCallback(() => {
+    setIsSoWarningOpen(false);
+  }, []);
+
+  // Confirmed: the check passes for these numbers, so saving carries on
+  const acceptSoWarning = useCallback(() => {
+    checkedOkKeyRef.current = soWarningPendingKey;
+    setSoWarningPendingKey("");
+    setIsSoWarningOpen(false);
+  }, [soWarningPendingKey]);
 
   const acceptOtherAgentInvoices = useCallback(() => {
     otherAgentCheckedKeyRef.current = otherAgentPendingKey;
@@ -643,6 +666,8 @@ export default function CostFormPage() {
     if (isLoadingRecord || skipAutosaveRef.current || isTableView) return;
     // Blocked by a duplicate invoice number until invoices or agent change
     if (duplicateKey && duplicateKey === invoiceCheckKey(form)) return;
+    // Waiting for the operator to answer the "already booked on another SO" warning
+    if (soWarningPendingKey && soWarningPendingKey === invoiceCheckKey(form)) return;
     // Waiting for the operator to answer the "already used by another agent" warning
     if (otherAgentPendingKey && otherAgentPendingKey === invoiceNumbersKey(form.invoices)) return;
 
@@ -741,6 +766,7 @@ export default function CostFormPage() {
     isLoadingRecord,
     isTableView,
     duplicateKey,
+    soWarningPendingKey,
     otherAgentPendingKey,
     history,
     showError,
@@ -752,11 +778,12 @@ export default function CostFormPage() {
   const requiredError = validateCostForm(form);
   const isDirty = getWritableCostSignature(form) !== lastSavedSignatureRef.current;
   const isDuplicateBlocked = Boolean(duplicateKey) && duplicateKey === invoiceCheckKey(form);
+  const isSoWarningPending = Boolean(soWarningPendingKey) && soWarningPendingKey === invoiceCheckKey(form);
   const isOtherAgentPending =
     Boolean(otherAgentPendingKey) && otherAgentPendingKey === invoiceNumbersKey(form.invoices);
   const saveMode = isSaving
     ? "saving"
-    : isDuplicateBlocked || isOtherAgentPending
+    : isDuplicateBlocked || isOtherAgentPending || isSoWarningPending
       ? "blocked"
       : !hasSavedRecord && requiredError
       ? "idle"
@@ -1262,6 +1289,15 @@ export default function CostFormPage() {
         isOpen={isDuplicateOpen}
         onClose={closeDuplicateModal}
         duplicates={duplicates}
+        agentLabel={selectedAgentLabel}
+        finalFocusRef={invoicesRef}
+      />
+      <LedgerDuplicateInvoiceModal
+        isOpen={isSoWarningOpen}
+        onClose={closeSoWarningModal}
+        onUseAnyway={acceptSoWarning}
+        otherSo
+        duplicates={soWarnings}
         agentLabel={selectedAgentLabel}
         finalFocusRef={invoicesRef}
       />

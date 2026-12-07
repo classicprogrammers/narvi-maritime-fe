@@ -109,3 +109,28 @@ export const countActiveDateRanges = (ranges, fields) =>
 
 // Drop invalid persisted dates
 export const sanitizeDateRanges = (ranges, fields) => buildDateRangeParams(ranges, fields);
+
+const pad2 = (n) => String(n).padStart(2, "0");
+
+// Year (and optional month 1-12) -> { from, to } ISO dates; empty strings without a year
+export const periodToRange = (year, month) => {
+  const y = parseInt(year, 10);
+  if (!Number.isInteger(y) || y < 1900 || y > 2999) return { from: "", to: "" };
+  const m = parseInt(month, 10);
+  if (!Number.isInteger(m) || m < 1 || m > 12) return { from: `${y}-01-01`, to: `${y}-12-31` };
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { from: `${y}-${pad2(m)}-01`, to: `${y}-${pad2(m)}-${pad2(lastDay)}` };
+};
+
+// Inverse of periodToRange: a whole year or a whole month -> { year, month } strings; anything else is a custom range
+export const rangeToPeriod = (from, to) => {
+  const none = { year: "", month: "" };
+  if (!isValidIsoDate(from) || !isValidIsoDate(to)) return none;
+  const y = parseInt(from.slice(0, 4), 10);
+  const wholeYear = periodToRange(y, "");
+  if (from === wholeYear.from && to === wholeYear.to) return { year: String(y), month: "" };
+  const m = parseInt(from.slice(5, 7), 10);
+  const wholeMonth = periodToRange(y, m);
+  if (from === wholeMonth.from && to === wholeMonth.to) return { year: String(y), month: String(m) };
+  return none;
+};

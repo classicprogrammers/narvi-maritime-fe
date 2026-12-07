@@ -65,3 +65,23 @@ describe("ledgerInvoiceNumbers", () => {
     expect(findOtherAgentDuplicates(records, "", {})).toEqual([]);
   });
 });
+
+describe("other-SO warnings", () => {
+  const { invoiceWarningKey, formatOtherSoWarnings } = require("./ledgerInvoiceNumbers");
+
+  test("the confirmation key changes with agent, SO or invoice numbers", () => {
+    const base = { agent_id: 8, sale_order_id: 5, invoices: "B-2, a-1" };
+    expect(invoiceWarningKey(base)).toBe(invoiceWarningKey({ ...base, invoices: "A-1,b-2" }));
+    expect(invoiceWarningKey(base)).not.toBe(invoiceWarningKey({ ...base, sale_order_id: 6 }));
+    expect(invoiceWarningKey(base)).not.toBe(invoiceWarningKey({ ...base, agent_id: 9 }));
+  });
+
+  test("lists each other SO and asks to save again", () => {
+    const text = formatOtherSoWarnings(
+      [{ invoice: "INV-1", so_number: "SO 4349", booked_by: "admin", booked_on: "2026-09-09" }],
+      "Narvi Singapore"
+    );
+    expect(text).toContain("Invoice number INV-1 from Narvi Singapore was already booked on SO 4349 by admin");
+    expect(text).toContain("Save again to confirm");
+  });
+});
