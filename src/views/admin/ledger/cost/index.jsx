@@ -495,6 +495,11 @@ export default function LedgerCost() {
     setPage(1);
   };
 
+  const handleClearAllFilters = () => {
+    handleClearSearch();
+    handleClearAdvancedFilters();
+  };
+
   const handleClearAdvancedFilters = () => {
     setSoNumber("");
     setSoNumberQuery("");
@@ -1052,6 +1057,17 @@ export default function LedgerCost() {
                 )}
               </Button>
             </FormControl>
+
+            {(hasAdvancedFilters || searchValue.trim() !== "") && (
+              <FormControl w={{ base: "100%", sm: "auto" }}>
+                <FormLabel {...filterLabelProps} visibility="hidden">
+                  Clear
+                </FormLabel>
+                <Button size="sm" variant="outline" colorScheme="red" h="40px" onClick={handleClearAllFilters}>
+                  Clear Filters
+                </Button>
+              </FormControl>
+            )}
 
             <FormControl w={{ base: "100%", sm: "auto" }} display="flex" alignItems="center" gap={2} pb="6px">
               <Switch
