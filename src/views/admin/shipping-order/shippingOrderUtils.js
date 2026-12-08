@@ -25,6 +25,12 @@ function parseSoIdFromDisplay(val) {
   return Number.isNaN(num) ? match : num;
 }
 
+/** Agent name from a raw or normalized order ({ id, name } relation or agent_name). */
+export function getOrderAgentName(order) {
+  const agent = order?.agent_id;
+  return (agent && typeof agent === "object" ? agent.name : null) || order?.agent_name || "";
+}
+
 /**
  * Normalize backend order data into the shape the form and table expect.
  * API may return pic_new, client_id, vessel_id, country_id as { id, name }.
@@ -40,6 +46,7 @@ export function normalizeOrder(order) {
   const picVal = order.pic_new || order.pic_id || order.pic;
   const clientVal = order.client_id || order.partner_id;
   const vesselVal = order.vessel_id;
+  const agentVal = order.agent_id;
   const countryVal = order.country_id;
 
   const soIdVal = order.so_id_int ?? order.so_id;
@@ -77,6 +84,8 @@ export function normalizeOrder(order) {
     client_code: (clientVal && typeof clientVal === "object" && clientVal.client_code) ? clientVal.client_code : null,
     vessel_name: (vesselVal && typeof vesselVal === "object" ? vesselVal.name : null) || order.vessel_name || order.vessel || "",
     vessel_id: (vesselVal && typeof vesselVal === "object" ? vesselVal.id : vesselVal) ?? null,
+    agent_id: (agentVal && typeof agentVal === "object" ? agentVal.id : agentVal) || null,
+    agent_name: (agentVal && typeof agentVal === "object" ? agentVal.name : null) || order.agent_name || "",
     country_id: (countryVal && typeof countryVal === "object" ? countryVal.id : countryVal) ?? null,
     country_name:
       (countryVal && typeof countryVal === "object" ? countryVal.name : null) ||
@@ -364,6 +373,7 @@ export function buildPayloadFromForm(data, isUpdate = false, originalData = {}, 
     const fields = [
       { key: "client_id", value: data.client_id || false, originalValue: originalData.client_id || null },
       { key: "vessel_id", value: data.vessel_id || false, originalValue: originalData.vessel_id || null },
+      { key: "agent_id", value: data.agent_id || false, originalValue: originalData.agent_id || null },
       {
         key: "destination_type",
         value: data.destination_type || false,
@@ -538,6 +548,7 @@ export function buildPayloadFromForm(data, isUpdate = false, originalData = {}, 
   }
   if (hasValue(data.client_id)) payload.client_id = data.client_id;
   if (hasValue(data.vessel_id)) payload.vessel_id = data.vessel_id;
+  if (hasValue(data.agent_id)) payload.agent_id = data.agent_id;
   if (hasValue(data.destination_type)) payload.destination_type = data.destination_type;
   if (hasValue(data.destination) && !omitDestination) payload.destination = data.destination;
   if (hasValue(data.country_id)) payload.country_id = data.country_id;

@@ -80,6 +80,8 @@ const getEmptyFormData = () => {
     client_id: null,
     vessel_name: "",
     vessel_id: null,
+    agent_id: null,
+    agent_name: "",
     destination_type: "",
     destination: "",
     country_id: null,

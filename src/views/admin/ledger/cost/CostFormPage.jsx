@@ -3,6 +3,7 @@ import {
   Badge,
   Box,
   Button,
+  Checkbox,
   Flex,
   FormControl,
   FormLabel,
@@ -80,9 +81,11 @@ import {
   formatCostNumber,
   formatSoLabel,
   getMany2oneName,
+  getSoAgent,
   getWritableCostSignature,
   isProbablyUrl,
   isShippingStatusOrder,
+  isSoAgentMismatch,
   recordToForm,
   validateCostForm,
 } from "./ledgerCostUtils";
@@ -324,6 +327,8 @@ export default function CostFormPage() {
           so_id: record.so_number,
           so_number: record.so_number,
           name: getMany2oneName(record.sale_order_id),
+          // Keeps the SO agent known for the mismatch warning
+          agent_id: record.so_agent_id,
         };
       } else {
         pinnedSoRef.current = null;
@@ -457,9 +462,18 @@ export default function CostFormPage() {
       }
       setField("sale_order_id", value);
       // Show the SO-derived read-only fields right away (the server refreshes them after save)
-      if (order) setForm((prev) => ({ ...prev, ...fillCostFromShippingOrder(order) }));
+      if (order) {
+        // Pre-fill the cost agent from the SO's agent only when it is still empty
+        const soAgentOfOrder = getSoAgent(order);
+        if (soAgentOfOrder) pinAgent({ id: soAgentOfOrder.id, label: soAgentOfOrder.name });
+        setForm((prev) => ({
+          ...prev,
+          ...fillCostFromShippingOrder(order),
+          ...(soAgentOfOrder && prev.agent_id === "" ? { agent_id: soAgentOfOrder.id } : null),
+        }));
+      }
     },
-    [setField, shippingOrders]
+    [setField, shippingOrders, pinAgent]
   );
 
   const handleCurrencyChange = useCallback((value) => {
@@ -592,6 +606,13 @@ export default function CostFormPage() {
     () => agents.options.map((agent) => ({ ...agent, name: agentOptionLabel(agent) })),
     [agents.options]
   );
+
+  // The selected SO's agent; the cost agent should normally match it (warning only, the server accepts both)
+  const soAgent = useMemo(() => {
+    const order = shippingOrders.find((item) => String(item.id) === String(form.sale_order_id));
+    return getSoAgent(order);
+  }, [shippingOrders, form.sale_order_id]);
+  const soAgentMismatch = isSoAgentMismatch(soAgent, form.agent_id);
 
   const selectedSoFallback = editingRecord
     ? getMany2oneName(editingRecord.sale_order_id) ||
@@ -1012,6 +1033,23 @@ export default function CostFormPage() {
                   <Text fontSize="xs" color={mutedColor} mt={1}>
                     Search by Agent ID, agent code or company.
                   </Text>
+                  {soAgentMismatch ? (
+                    <Text fontSize="xs" color="orange.500" mt={1}>
+                      This shipping order's agent is {soAgent.name || `Agent ${soAgent.id}`}, which
+                      differs from the selected agent.{" "}
+                      <Button
+                        variant="link"
+                        size="xs"
+                        colorScheme="blue"
+                        onClick={() => {
+                          pinAgent({ id: soAgent.id, label: soAgent.name });
+                          handleAgentChange(String(soAgent.id));
+                        }}
+                      >
+                        Use SO agent
+                      </Button>
+                    </Text>
+                  ) : null}
                   {agents.error ? (
                     <Text fontSize="xs" color="red.500" mt={1}>
                       Could not load agents.{" "}
@@ -1225,9 +1263,23 @@ export default function CostFormPage() {
                   <FormLabel {...fieldLabelProps}>Date Agent Paid</FormLabel>
                   <DateField
                     value={form.date_agent_paid}
-                    onChange={(e) => setField("date_agent_paid", e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setField("date_agent_paid", next);
+                      if (!next) setField("agent_paid_pending", false);
+                    }}
                     {...controlProps}
                   />
+                  {form.date_agent_paid ? (
+                    <Checkbox
+                      mt={2}
+                      size="sm"
+                      isChecked={Boolean(form.agent_paid_pending)}
+                      onChange={(e) => setField("agent_paid_pending", e.target.checked)}
+                    >
+                      Pending approval (payment not processed yet)
+                    </Checkbox>
+                  ) : null}
                 </FormControl>
 
                 <LedgerCostInvoiceFileField

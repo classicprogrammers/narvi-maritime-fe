@@ -156,6 +156,7 @@ export const SHIPPING_ORDER_EMPTY_FILTER_PARAM_BY_FIELD = {
   next_action: "next_action",
   so_delivery_date: "so_delivery_date",
   vessel_name: "vessel_id",
+  agent: "agent_id",
   destination: "destination",
   internal_remark: "internal_remark",
   vsls_agent_dtls: "vsls_agent_dtls",
@@ -230,6 +231,8 @@ export const defaultShippingOrderListState = {
   searchCountryFilter: null,
   searchDestinationFilter: "",
   searchPicFilter: null,
+  searchAgentFilter: null,
+  searchAgentLabel: "",
   searchStatusFilter: "",
   page: 1,
   sortBy: "id",
@@ -273,6 +276,8 @@ export function readPersistedShippingOrderListState() {
       searchDestinationFilter:
         typeof p.searchDestinationFilter === "string" ? p.searchDestinationFilter : "",
       searchPicFilter: p.searchPicFilter != null ? p.searchPicFilter : null,
+      searchAgentFilter: p.searchAgentFilter != null ? p.searchAgentFilter : null,
+      searchAgentLabel: typeof p.searchAgentLabel === "string" ? p.searchAgentLabel : "",
       searchStatusFilter:
         typeof p.searchStatusFilter === "string" ? p.searchStatusFilter : "",
       page: typeof p.page === "number" ? p.page : 1,

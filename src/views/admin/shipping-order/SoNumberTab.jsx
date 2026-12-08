@@ -77,7 +77,9 @@ import {
 } from "../../../api/shippingOrders";
 import { useHistory, Link, useLocation } from "react-router-dom";
 import * as XLSX from "xlsx";
-import { normalizeOrder, getOrderAttachmentsForDisplay } from "./shippingOrderUtils";
+import { normalizeOrder, getOrderAttachmentsForDisplay, getOrderAgentName } from "./shippingOrderUtils";
+import useLedgerAgentOptions from "../../../hooks/useLedgerAgentOptions";
+import { agentOptionLabel } from "../../../utils/ledgerDisplay";
 import {
   mapExistingCiplFilesFromOrder,
   resolveShippingOrderDownloadFilename,
@@ -189,6 +191,7 @@ const SHIPPING_ORDER_TABLE_COLUMNS = [
   { label: "Next Action date", field: "next_action", sortable: true },
   { label: "SO Case Closed Date", field: "so_delivery_date", sortable: false },
   { label: "Vessel Name", field: "vessel_name", sortable: false },
+  { label: "Agent", field: "agent", sortable: false },
   { label: "Destination", field: "destination", sortable: false },
   { label: "Internal remarks", field: "internal_remark", sortable: false },
   { label: "Vessels Agent details", field: "vsls_agent_dtls", sortable: false },
@@ -293,6 +296,13 @@ const SoNumberTab = () => {
       : ""
   );
   const [searchPicFilter, setSearchPicFilter] = useState(savedState.searchPicFilter);
+  const [searchAgentFilter, setSearchAgentFilter] = useState(savedState.searchAgentFilter);
+  const [searchAgentLabel, setSearchAgentLabel] = useState(savedState.searchAgentLabel || "");
+  const agentFilterOptions = useLedgerAgentOptions();
+  const agentFilterSelectOptions = useMemo(
+    () => agentFilterOptions.options.map((a) => ({ ...a, name: agentOptionLabel(a) })),
+    [agentFilterOptions.options]
+  );
   const [searchStatusFilter, setSearchStatusFilter] = useState(
     savedState.searchStatusFilter || ""
   );
@@ -531,6 +541,8 @@ const SoNumberTab = () => {
       searchCountryFilter,
       searchDestinationFilter,
       searchPicFilter,
+      searchAgentFilter,
+      searchAgentLabel,
       searchStatusFilter,
       page,
       emptyFilters,
@@ -549,6 +561,8 @@ const SoNumberTab = () => {
     searchQuery,
     searchClientFilter,
     searchPicFilter,
+    searchAgentFilter,
+    searchAgentLabel,
     searchStatusFilter,
     searchVesselFilter,
     searchCountryFilter,
@@ -656,6 +670,7 @@ const SoNumberTab = () => {
         ...buildShippingOrderListSortParams(nextActionSortOption),
         ...(vesselId != null && vesselId !== "" && { vessel_id: vesselId }),
         ...(countryId != null && countryId !== "" && { country_id: countryId }),
+        ...(searchAgentFilter != null && searchAgentFilter !== "" && { agent_id: searchAgentFilter }),
         ...(destinationText && { destination: destinationText }),
       },
       emptyFilters
@@ -674,6 +689,7 @@ const SoNumberTab = () => {
     readyForInvoiceClientFilter,
     searchClientFilter,
     searchPicFilter,
+    searchAgentFilter,
     searchStatusFilter,
     searchVesselFilter,
     searchCountryFilter,
@@ -815,6 +831,7 @@ const SoNumberTab = () => {
     readyForInvoiceClientFilter,
     searchClientFilter,
     searchPicFilter,
+    searchAgentFilter,
     searchStatusFilter,
     searchVesselFilter,
     searchCountryFilter,
@@ -1053,6 +1070,7 @@ const SoNumberTab = () => {
         "Next Action date",
         "SO Case Closed Date",
         "Vessel Name",
+        "Agent",
         "Destination",
         "Internal remarks",
         "Vessels Agent details",
@@ -1084,6 +1102,7 @@ const SoNumberTab = () => {
           order.next_action ? formatDate(order.next_action) : "-",
           order.so_delivery_date ? formatDate(order.so_delivery_date) : "-",
           order.vessel_name || "-",
+          getOrderAgentName(order) || "-",
           getDestinationDisplay(order),
           order.internal_remark || "-",
           order.vsls_agent_dtls || "-",
@@ -1365,6 +1384,9 @@ const SoNumberTab = () => {
               <Text color="gray.400">—</Text>
             )}
           </Td>
+          <Td {...tableCellProps}>
+            <TruncatedText value={getOrderAgentName(order)} maxW="200px" />
+          </Td>
           <Td {...tableCellProps} minW={COLUMN_MIN_WIDTHS.Destination}>
             <TruncatedText value={destination} maxW="320px" />
           </Td>
@@ -1568,9 +1590,9 @@ const SoNumberTab = () => {
           mb={advancedFiltersDisclosure.isOpen ? 3 : 0}
         >
           Advanced Filters
-          {(searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchStatusFilter) && (
+          {(searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchAgentFilter || searchStatusFilter) && (
             <Badge ml="2" colorScheme="blue" fontSize="xs">
-              {(searchClientFilter ? 1 : 0) + (searchVesselFilter ? 1 : 0) + (searchCountryFilter ? 1 : 0) + (searchDestinationFilter ? 1 : 0) + (searchPicFilter ? 1 : 0) + (searchStatusFilter ? 1 : 0)}
+              {(searchClientFilter ? 1 : 0) + (searchVesselFilter ? 1 : 0) + (searchCountryFilter ? 1 : 0) + (searchDestinationFilter ? 1 : 0) + (searchPicFilter ? 1 : 0) + (searchAgentFilter ? 1 : 0) + (searchStatusFilter ? 1 : 0)}
             </Badge>
           )}
         </Button>
@@ -1672,6 +1694,39 @@ const SoNumberTab = () => {
             </Box>
             <Box flex="1" minW="200px">
               <FormControl>
+                <FormLabel fontSize="xs" mb="1">Search by Agent</FormLabel>
+                <SearchableSelect
+                  value={searchAgentFilter == null ? "" : String(searchAgentFilter)}
+                  onChange={(value) => {
+                    const picked = agentFilterSelectOptions.find((a) => String(a.id) === String(value));
+                    setSearchAgentFilter(value != null && value !== "" ? value : null);
+                    setSearchAgentLabel(picked?.name || "");
+                    setPage(1);
+                  }}
+                  options={agentFilterSelectOptions}
+                  placeholder="Select Agent"
+                  displayKey="name"
+                  valueKey="id"
+                  serverSideSearch
+                  onSearchChange={agentFilterOptions.onSearchChange}
+                  isLoading={agentFilterOptions.isLoading}
+                  fallbackDisplay={searchAgentFilter != null ? searchAgentLabel || `Agent ${searchAgentFilter}` : ""}
+                  bg={inputBg}
+                  color={inputText}
+                  borderColor={borderColor}
+                />
+                {agentFilterOptions.error ? (
+                  <Text fontSize="xs" color="red.500" mt={1}>
+                    Could not load agents.{" "}
+                    <Button variant="link" size="xs" colorScheme="blue" onClick={agentFilterOptions.retry}>
+                      Retry
+                    </Button>
+                  </Text>
+                ) : null}
+              </FormControl>
+            </Box>
+            <Box flex="1" minW="200px">
+              <FormControl>
                 <FormLabel fontSize="xs" mb="1">Search by Status</FormLabel>
                 <Select
                   size="sm"
@@ -1693,7 +1748,7 @@ const SoNumberTab = () => {
                 </Select>
               </FormControl>
             </Box>
-            {(searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchStatusFilter) && (
+            {(searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchAgentFilter || searchStatusFilter) && (
               <Button
                 size="sm"
                 leftIcon={<Icon as={MdClear} />}
@@ -1707,6 +1762,8 @@ const SoNumberTab = () => {
                   setSearchDestinationFilter("");
                   setSearchDestinationQuery("");
                   setSearchPicFilter(null);
+                  setSearchAgentFilter(null);
+                  setSearchAgentLabel("");
                   setSearchStatusFilter("");
                   setPage(1);
                 }}
@@ -2110,7 +2167,7 @@ const SoNumberTab = () => {
               No shipping orders found
             </Text>
             <Text fontSize="sm" color="gray.500" maxW="360px">
-              {searchQuery || searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchStatusFilter
+              {searchQuery || searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchAgentFilter || searchStatusFilter
                 ? "Try clearing search or filters to see more results."
                 : "Create a shipping order to see it listed here."}
             </Text>

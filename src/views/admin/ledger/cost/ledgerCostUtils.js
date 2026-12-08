@@ -29,6 +29,10 @@ export const bizCategoryDisplay = (value, apiLabel) => {
   return apiLabel || value || "-";
 };
 
+// True when a paid date is set but marked "pending approval" (payment not processed yet)
+export const isAgentPaidPending = (record) =>
+  Boolean(toDateOnly(record?.date_agent_paid)) && record?.agent_paid_pending === true;
+
 export const emptyCostForm = () => ({
   sale_order_id: "",
   agent_id: "",
@@ -43,6 +47,8 @@ export const emptyCostForm = () => ({
   date_due_agent: "",
   date_due_manual: false,
   date_agent_paid: "",
+  // Backend flag (agent_paid_pending): the paid date was entered for the payment run, not yet processed (shown blue)
+  agent_paid_pending: false,
   invoice_link: "",
   biz_category: "Shipspares",
   so_number: "",
@@ -91,6 +97,21 @@ export const getMany2oneName = (value) => {
     return value.name || value.label || value.display_name || "";
   }
   return String(value);
+};
+
+// The shipping order's agent as { id, name }, or null. Reads a shipping order (agent_id)
+// or a cost row (so_agent_id); the server returns false when the SO has no agent.
+export const getSoAgent = (source) => {
+  const raw = source?.so_agent_id !== undefined ? source.so_agent_id : source?.agent_id;
+  const id = getMany2oneId(raw);
+  if (id == null) return null;
+  return { id, name: getMany2oneName(raw) || source?.so_agent || "" };
+};
+
+// True only when the SO and the cost both have an agent and they differ.
+export const isSoAgentMismatch = (soAgent, costAgentId) => {
+  if (!soAgent || costAgentId == null || costAgentId === "") return false;
+  return String(soAgent.id) !== String(costAgentId);
 };
 
 export const toDateOnly = (value) => {
@@ -224,6 +245,7 @@ export const recordToForm = (record) => {
     date_due_agent: dueDate,
     date_due_manual: dueManual,
     date_agent_paid: toDateOnly(record.date_agent_paid),
+    agent_paid_pending: isAgentPaidPending(record),
     invoice_link:
       record.invoice_link && record.invoice_link !== false
         ? String(record.invoice_link)
@@ -308,6 +330,7 @@ export const buildCreatePayload = (form) => {
   const due = writableAutoValue(form, "date_due_agent", "date_due_manual");
   if (due) payload.date_due_agent = due;
   if (form.date_agent_paid) payload.date_agent_paid = form.date_agent_paid;
+  if (form.date_agent_paid && form.agent_paid_pending) payload.agent_paid_pending = true;
   if (form.invoice_link) payload.invoice_link = form.invoice_link.trim();
   if (form.biz_category) payload.biz_category = normalizeBizCategory(form.biz_category);
   return payload;
@@ -346,6 +369,11 @@ export const buildUpdatePayload = (form, originalForm, recordId) => {
   if (!sameValue(form.date_agent_paid, originalForm.date_agent_paid)) {
     payload.date_agent_paid = form.date_agent_paid || false;
   }
+  // The flag only exists with a paid date: clearing the date clears it too
+  const pending = Boolean(form.date_agent_paid) && Boolean(form.agent_paid_pending);
+  if (pending !== Boolean(originalForm.agent_paid_pending)) {
+    payload.agent_paid_pending = pending;
+  }
   if (!sameValue(form.invoice_link, originalForm.invoice_link)) {
     payload.invoice_link = form.invoice_link.trim() || false;
   }
@@ -383,6 +411,7 @@ export const getWritableCostFields = (form) => ({
   date_due_agent: writableAutoValue(form, "date_due_agent", "date_due_manual") || "",
   date_due_manual: Boolean(form?.date_due_manual),
   date_agent_paid: form?.date_agent_paid || "",
+  agent_paid_pending: Boolean(form?.date_agent_paid) && Boolean(form?.agent_paid_pending),
   invoice_link: String(form?.invoice_link || "").trim(),
   biz_category: normalizeBizCategory(form?.biz_category),
 });

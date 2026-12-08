@@ -99,3 +99,11 @@ CI/PL: 4th "Manual" tab so a CI/PL can be issued without an SI No; user picks st
 ## 010 invoice files: upload once in Master Ledger (client decided)
 Client: invoice files are uploaded only in the ML Invoice DB and appear automatically in the SO and the client portal. No review step (visible as soon as the invoice is active). Old invoice files uploaded on the SO stay where they are (no migration). Backend confirmed: staff SO detail and portal detail return `economy` (portal without amounts); portal download = `/api/client/shipping/order/{id}/economy/{file_id}/download` via the file's `download_url`; cancelled invoices never returned.
 - Frontend done (uncommitted): SO file dropdown hides "Invoice" + hint (DocumentTypeSelect `excludeTypes`, `selectableDocumentTypes`); portal uses `downloadClientShippingOrderEconomyFileApi`. Tests pass, browser-unverified. Open: user staging check, then client check.
+
+## 011 client points batch (agent on SO, booked cost, dashboards, pending paid date)
+Client message points, all frontend done on `staging`; backend confirmed every contract (see docs/API_CONTRACT.md). Browser-unverified (no login/test account; qa report docs/qa/011-client-points-qa.md). Verifier findings fixed (docs/qa/011-client-points-review.md).
+- Point 2: SO Agent field (agent_id, options from POST /api/ledger/agent/options) in SO form, detail, list column + Excel, list filter incl. empty/not_empty; Cost form pre-fills agent from the SO and warns on mismatch; Cost list "SO Agent" column; SO detail "Booked cost (Master Ledger)" (staff only).
+- Point 3: Agents tab (T/O = cost USD, replaces Destinations tab), SO Destinations and SO Origins tabs (SO count + weight kg; origin = stock item origin country; no interval picker).
+- Point 4: agent_paid_pending flag: "Pending approval" tick next to Date Agent Paid, blue date badge, bulk edit field. Table edit view: typing a paid date there marks it processed (sends false); it cannot set pending.
+- Waiting: backend upgrades narvi_ledger before staging tests. Client question on statistics (cost vs sale dated differently) answered; a "By Shipping Order" view needs the client's choice of date + backend basis=so.
+- npm run check passes (82 suites). Old lint errors no longer block it.

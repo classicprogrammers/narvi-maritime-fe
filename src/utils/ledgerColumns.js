@@ -12,6 +12,8 @@ export const COST_COLUMNS = [
   { key: "so_done_status", label: "SO Status", sortKey: "so_done_status", type: "badge", minW: "130px", covers: ["so_status", "so_status_label", "so_done_status_label"] },
   { key: "client_case_invoice_ref", label: "Client Case / Invoice Ref", type: "longtext", minW: "170px" },
   { key: "agent_label", label: "Agent", sortKey: "agent", type: "text", minW: "320px", covers: ["agent_id", "agent_detail"] },
+  // Agent of the shipping order; flagged when it differs from the cost agent (so_agent_mismatch)
+  { key: "so_agent", label: "SO Agent", type: "text", minW: "200px", covers: ["so_agent_id", "so_agent_mismatch"] },
   { key: "client", label: "Client", sortKey: "client", type: "text", minW: "260px" },
   { key: "vessel_name", label: "Vessel", sortKey: "vessel_name", type: "text", minW: "220px" },
   { key: "destination", label: "Destination", sortKey: "destination", type: "text", minW: "160px", covers: ["destination_type", "destination_type_label", "destination_name", "destination_country"] },
@@ -26,7 +28,7 @@ export const COST_COLUMNS = [
   { key: "internal_remarks", label: "Internal Remarks", type: "longtext", minW: "200px" },
   { key: "date_agent_invoice", label: "Invoice Date", sortKey: "date_agent_invoice", type: "date", minW: "110px" },
   { key: "date_due_agent", label: "Due", sortKey: "date_due_agent", type: "due", minW: "110px", covers: ["date_due_manual"] },
-  { key: "date_agent_paid", label: "Paid", sortKey: "date_agent_paid", type: "date", minW: "110px" },
+  { key: "date_agent_paid", label: "Paid", sortKey: "date_agent_paid", type: "date", minW: "110px", covers: ["agent_paid_pending"] },
   { key: "invoice_link", label: "Invoice Link", type: "invoiceLink", minW: "90px" },
 ];
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createLatestGuard } from "../../../utils/searchableSelect";
 import { getShippingOrderOptionsApi } from "../../../api/shippingOrders";
 import {
@@ -10,6 +10,7 @@ import {
   FormLabel,
   Input,
   Select,
+  Text,
   Textarea,
   VStack,
   useColorModeValue,
@@ -22,6 +23,8 @@ import { needsStatusChangePopup, resolveStatusFromPod } from "../../../utils/shi
 import ShippingOrderAttachmentsField from "../../../components/shipping-order/ShippingOrderAttachmentsField";
 import ShippingOrderCiplFilesField from "../../../components/shipping-order/ShippingOrderCiplFilesField";
 import { useClientVesselFilterOptions } from "../../../hooks/useClientVesselFilterOptions";
+import useLedgerAgentOptions from "../../../hooks/useLedgerAgentOptions";
+import { agentOptionLabel } from "../../../utils/ledgerDisplay";
 import { isDeliveryViaServiceBoat, resolveRelationId } from "./shippingOrderUtils";
 import DateField from "components/forms/DateField";
 
@@ -63,6 +66,13 @@ export default function ShippingOrderFormFields({
     formData?.client_id,
     formData?.vessel_id,
     vessels
+  );
+
+  // Agent IDs from the ledger agent list (same records the cost agent uses)
+  const agentOptions = useLedgerAgentOptions();
+  const agentSelectOptions = useMemo(
+    () => agentOptions.options.map((a) => ({ ...a, name: agentOptionLabel(a) })),
+    [agentOptions.options]
   );
 
   const [destinationOptions, setDestinationOptions] = useState([]);
@@ -306,6 +316,40 @@ export default function ShippingOrderFormFields({
               borderColor={borderColor}
               size="sm"
             />
+          </FormControl>
+          <FormControl flex="1" minW="260px">
+            <FormLabel>Agent</FormLabel>
+            <SearchableSelect
+              value={formData.agent_id == null ? "" : String(formData.agent_id)}
+              onChange={(value) => {
+                const selected = agentSelectOptions.find((a) => String(a.id) === String(value));
+                setFormData((prev) => ({
+                  ...prev,
+                  agent_id: value ? Number(value) : null,
+                  agent_name: selected?.name || "",
+                }));
+              }}
+              options={agentSelectOptions}
+              placeholder="Select agent"
+              displayKey="name"
+              valueKey="id"
+              serverSideSearch
+              onSearchChange={agentOptions.onSearchChange}
+              isLoading={agentOptions.isLoading}
+              fallbackDisplay={formData.agent_name || ""}
+              bg={editFieldBg}
+              color={inputText}
+              borderColor={borderColor}
+              size="sm"
+            />
+            {agentOptions.error ? (
+              <Text fontSize="xs" color="red.500" mt={1}>
+                Could not load agents.{" "}
+                <Button variant="link" size="xs" colorScheme="blue" onClick={agentOptions.retry}>
+                  Retry
+                </Button>
+              </Text>
+            ) : null}
           </FormControl>
         </Flex>
         <Flex gap="4" flexWrap="wrap" mt="4">

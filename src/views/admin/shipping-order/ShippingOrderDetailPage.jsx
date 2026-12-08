@@ -30,6 +30,7 @@ import { useSaveWithDraft } from "hooks/useSaveWithDraft";
 import { getMsoApiError } from "utils/shippingOrderMso";
 import ShippingOrderStockList from "../../../components/shipping-order/ShippingOrderStockList";
 import ShippingOrderLedgerInvoices from "../../../components/shipping-order/ShippingOrderLedgerInvoices";
+import ShippingOrderLedgerCosts from "../../../components/shipping-order/ShippingOrderLedgerCosts";
 import {
   ShippingOrderChangesPanel,
   ShippingOrderRemarksPanel,
@@ -437,6 +438,7 @@ export default function ShippingOrderDetailPage() {
           <DetailField label="Client">{prettyValue(order.client)}</DetailField>
           <DetailField label="Client Code">{prettyValue(order.client_code)}</DetailField>
           <DetailField label="Vessel">{prettyValue(order.vessel_name)}</DetailField>
+          <DetailField label="Agent">{prettyValue(order.agent_name)}</DetailField>
           <DetailField label="Destination type">
             {prettyValue(formatShippingOrderDestinationTypeLabel(order.destination_type))}
           </DetailField>
@@ -525,6 +527,10 @@ export default function ShippingOrderDetailPage() {
           economy={economy}
           onDownloadFile={(file, invoice) => downloadLedgerInvoiceFileApi(file, invoice?.id)}
         />
+      </Card>
+
+      <Card p={{ base: 4, md: 6 }} bg={cardBg} border="1px" borderColor={borderColor} mb={6}>
+        <ShippingOrderLedgerCosts soId={order.id} />
       </Card>
 
       <Card p={{ base: 4, md: 6 }} bg={cardBg} border="1px" borderColor={borderColor}>

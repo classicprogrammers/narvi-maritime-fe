@@ -14,6 +14,20 @@ describe("ledgerBulkEdit", () => {
     );
   });
 
+  test("agent paid pending is sent as a boolean next to the paid date", () => {
+    const { values } = buildBulkUpdatePayload(
+      [1],
+      { date_agent_paid: "2026-12-05", agent_paid_pending: "false" },
+      COST_BULK_FIELDS
+    );
+    expect(values).toEqual({ date_agent_paid: "2026-12-05", agent_paid_pending: false });
+    expect(
+      buildBulkUpdatePayload([1], { agent_paid_pending: "true" }, COST_BULK_FIELDS).values.agent_paid_pending
+    ).toBe(true);
+    // Left on the placeholder: not sent (it would silently mean "processed")
+    expect(buildBulkUpdatePayload([1], { agent_paid_pending: "" }, COST_BULK_FIELDS).values).toEqual({});
+  });
+
   test("only enabled fields are sent, forbidden stripped, ids coerced", () => {
     const payload = buildBulkUpdatePayload(["1", 2], {
       biz_category: "bunker",

@@ -121,6 +121,8 @@ import {
   formatCostDate,
   formatCostNumber,
   getMany2oneName,
+  getSoAgent,
+  isAgentPaidPending,
   isProbablyUrl,
   normalizeBizCategory,
 } from "./ledgerCostUtils";
@@ -189,7 +191,7 @@ function prettyCostDate(value) {
 function isDueOverdue(row) {
   const due = formatCostDate(row.date_due_agent);
   const paid = formatCostDate(row.date_agent_paid);
-  if (!due || due === "-" || (paid && paid !== "-")) return false;
+  if (!due || due === "-" || (paid && paid !== "-" && !isAgentPaidPending(row))) return false;
   return due < new Date().toISOString().slice(0, 10);
 }
 
@@ -913,6 +915,24 @@ export default function LedgerCost() {
           </>
         );
       }
+      case "so_agent": {
+        // Only the SO's agent: getSoAgent(row) alone would fall back to the cost's own agent_id
+        const soAgentName =
+          getSoAgent({ so_agent_id: row.so_agent_id ?? false })?.name ||
+          (row.so_agent ? String(row.so_agent) : "");
+        return soAgentName ? (
+          <>
+            <TruncatedText value={soAgentName} maxW="200px" wrap />
+            {row.so_agent_mismatch === true ? (
+              <Badge colorScheme="orange" variant="subtle" fontSize="2xs" textTransform="none">
+                Differs from cost agent
+              </Badge>
+            ) : null}
+          </>
+        ) : (
+          dash
+        );
+      }
       case "client":
         return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="260px" wrap />;
       case "vessel_name":
@@ -985,10 +1005,19 @@ export default function LedgerCost() {
       }
       case "date_agent_paid": {
         const paidDate = prettyCostDate(row.date_agent_paid);
+        const pending = isAgentPaidPending(row);
         return paidDate ? (
-          <Badge colorScheme="green" variant="subtle" borderRadius="full" px={2} textTransform="none">
-            {paidDate}
-          </Badge>
+          <Tooltip label="Pending approval, payment not processed yet" isDisabled={!pending} hasArrow>
+            <Badge
+              colorScheme={pending ? "blue" : "green"}
+              variant="subtle"
+              borderRadius="full"
+              px={2}
+              textTransform="none"
+            >
+              {paidDate}
+            </Badge>
+          </Tooltip>
         ) : (
           dash
         );

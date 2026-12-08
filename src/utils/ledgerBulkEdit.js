@@ -22,6 +22,17 @@ export const COST_BULK_FIELDS = [
   { key: "date_agent_invoice", label: "Agent Invoice Date", type: "date" },
   { key: "date_due_agent", label: "Due Date", type: "date", auto: true },
   { key: "date_agent_paid", label: "Agent Paid Date", type: "date" },
+  // The server does not reset the flag when only the date changes: set both together
+  {
+    key: "agent_paid_pending",
+    label: "Agent Paid: pending approval",
+    type: "select",
+    boolean: true,
+    options: [
+      { value: "true", label: "Pending approval (blue)" },
+      { value: "false", label: "Processed" },
+    ],
+  },
 ];
 
 export const INVOICE_BULK_FIELDS = [
@@ -55,6 +66,7 @@ const valueForField = (field, raw) => {
   const type = field?.type;
   const wantsAuto = raw && typeof raw === "object" && raw.auto === true;
   const value = raw && typeof raw === "object" ? raw.value : raw;
+  if (field?.boolean) return value === true || value === "true";
   if (type === "number") {
     if (wantsAuto || isEmpty(value)) return null;
     const n = Number(value);
@@ -79,6 +91,12 @@ export const buildBulkUpdatePayload = (ids, enabledValues, fields) => {
   const values = {};
   Object.keys(enabledValues || {}).forEach((key) => {
     if (BULK_FORBIDDEN_KEYS.includes(key)) return;
+    // A yes/no field left on the placeholder is not sent (it would silently mean "no")
+    if (lookup[key]?.boolean) {
+      const raw = enabledValues[key];
+      const picked = raw && typeof raw === "object" ? raw.value : raw;
+      if (picked !== true && picked !== false && picked !== "true" && picked !== "false") return;
+    }
     values[key] = valueForField(lookup[key], enabledValues[key]);
   });
   return { ids: (ids || []).map(coerceId), values };

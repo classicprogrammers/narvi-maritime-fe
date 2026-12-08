@@ -66,3 +66,19 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 
 ### Cost invoice numbers across shipping orders (`checkLedgerCostInvoices`)
 - `POST /api/ledger/cost/check-invoice` body `{agent_id, sale_order_id, invoices, exclude_id?}` (`exclude_id` only when editing). Response: `duplicates[]` = same agent + same SO -> saving is blocked and the error shown; `warnings[]` = same agent on OTHER SOs (`invoice, record_id, so_number, booked_by, booked_on`) -> listed and the operator confirms before saving. Server rule: same agent + invoice number is allowed on different SOs, blocked on the same SO. Form: modal with "Confirm and save"; entry/edit tables: the row asks once and the next Save confirms.
+
+### Shipping order agent (`src/api/shippingOrders.js`)
+- `agent_id` on a shipping order: optional link to an Agent ID (same records as the cost `agent_id`). Responses: `{id, name, company}` or `false`. Create/update send a plain id; update clears with `false`/`null`/`""`. Backend errors ("The selected agent was not found.", "The selected contact is not an agent.") are shown as is.
+- SO form Agent dropdown uses `POST /api/ledger/agent/options` (`useLedgerAgentOptions`).
+- `GET /api/shipping/orders?agent_id=<id>|empty|not_empty` filters the SO list ("Search by Agent").
+- Client portal responses never include the agent.
+- `GET /api/ledger/cost` rows add `so_agent_id` (`{id,name}`/`false`), `so_agent` (label/`false`) and `so_agent_mismatch` (true only when both agents are set and differ). Cost form pre-fills the agent from the SO when empty and warns on mismatch (the server does not reject it). Cost list has an "SO Agent" column.
+- SO detail (staff only) "Booked cost (Master Ledger)" section: `GET /api/ledger/cost?sale_order_id=<id>&state=active&page_size=all` (no new endpoint), shows agent, invoice no., dates, amount, USD cost total and a "Differs from SO agent" badge from `so_agent_mismatch`. Never shown in the client portal.
+
+### Ledger dashboards: Agents, SO Destinations, SO Origins (confirmed by backend)
+- `GET /api/ledger/dashboard/agents` (date_from, date_to, interval): T/O per agent. rows `{agent_id, agent_name, invoice_count, sale_usd, cost_usd, profit_usd, margin, buckets[{key,cost_usd,invoice_count}]}`, totals + buckets + undated like the other period dashboards. T/O = cost USD of the agent's invoices. Replaces the old "Destinations" tab (the `/destinations` endpoint is no longer used by the UI).
+- `GET /api/ledger/dashboard/so-destinations` and `/so-origins` (date_from, date_to only): rows `{destination | origin, so_count, weight_kg}`, totals `{so_count, weight_kg}`. Origin = stock item origin country; weight = sum of the SO's stock weight (kg).
+
+### Cost: Paid Agent "pending approval" (confirmed by backend)
+- `agent_paid_pending` (boolean) on a ledger cost: the Paid Agent date was entered while preparing the payment, not processed yet. Sent on create/update (`true` only with a paid date; cleared with `false`), returned on `GET /api/ledger/cost`. Cost form shows a "Pending approval" tick next to Date Agent Paid; the list shows the date as a blue badge (green when processed). A pending date still counts as overdue-unpaid in the list.
+- Backend rules (confirmed): all dashboards need `date_from` + `date_to`. Agents: bunker and cancelled lines excluded, sales split between an order's cost agents by cost share, cost dated by agent invoice date. SO dashboards: period = SO created date, cancelled SOs/items excluded, destination empty = "No destination", `totals.so_count` counts a multi-origin order once. `agent_paid_pending`: always false without a paid date; when the real date replaces a pending one send `agent_paid_pending: false` with it (bulk edit has a field for it). `agent_paid_status` and `/api/ledger/cost/summary` treat pending as unpaid. `so_agent` is in the cost `columns`. Needs `narvi_ledger` upgraded before staging tests.

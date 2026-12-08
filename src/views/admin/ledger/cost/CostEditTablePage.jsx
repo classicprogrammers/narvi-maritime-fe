@@ -241,7 +241,10 @@ export default function CostEditTablePage() {
 
   const onChangeCell = useCallback(
     (rowKey, columnKey, value) => {
-      const patch = columnKey === "currency_id" ? { currency_id: value || "", currency_code: "" } : { [columnKey]: value };
+      let patch = { [columnKey]: value };
+      if (columnKey === "currency_id") patch = { currency_id: value || "", currency_code: "" };
+      // A date typed here is the real payment date: it ends "pending approval" (the server does not reset it)
+      if (columnKey === "date_agent_paid") patch = { date_agent_paid: value, agent_paid_pending: false };
       updateRow(rowKey, (row) => patchRowValues(row, patch));
     },
     [updateRow]

@@ -99,6 +99,7 @@ export const getShippingOrders = async (params = {}) => {
       vessel_id,
       destination_id,
       country_id,
+      agent_id,
       done,
       so_id,
       destination,
@@ -141,6 +142,9 @@ export const getShippingOrders = async (params = {}) => {
     }
     if (country_id != null && country_id !== "") {
       requestParams.country_id = country_id;
+    }
+    if (agent_id != null && agent_id !== "") {
+      requestParams.agent_id = agent_id;
     }
     if (done != null && done !== "") {
       const doneValues = Array.isArray(done)
