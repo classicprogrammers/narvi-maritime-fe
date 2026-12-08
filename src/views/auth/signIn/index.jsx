@@ -201,6 +201,18 @@ function SignIn() {
     }
   }, [toast]);
 
+  // The card scrolls inside its own fixed container, so the page itself must not
+  // also scroll (the layout's 97vh height plus the staging banner padding overflows).
+  React.useEffect(() => {
+    const previous = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = previous;
+      document.body.style.overflow = "";
+    };
+  }, []);
+
   // Clear error when component unmounts or error changes
   React.useEffect(() => {
     if (error) {

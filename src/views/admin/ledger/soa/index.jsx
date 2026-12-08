@@ -24,7 +24,7 @@ import {
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
-import { MdFileDownload, MdPictureAsPdf, MdSearch } from "react-icons/md";
+import { MdFileDownload, MdPictureAsPdf, MdRefresh, MdSearch } from "react-icons/md";
 import { getLedgerInvoices } from "api/ledgerInvoice";
 import SearchableSelect from "components/forms/SearchableSelect";
 import { useMasterData } from "hooks/useMasterData";
@@ -38,6 +38,11 @@ import {
   SOA_COLUMNS,
   soaGrandTotal,
 } from "utils/soaReport";
+import {
+  clearPersistedSoaState,
+  readPersistedSoaState,
+  writePersistedSoaState,
+} from "utils/soaState";
 import { downloadSoaExcel, downloadSoaPdf } from "./soaExport";
 
 const PAGE_SIZE = 80;
@@ -67,11 +72,13 @@ export default function LedgerSoa() {
   const toast = useToast();
   const { refreshClients } = useMasterData();
   const [clients, setClients] = useState(() => getCached(MASTER_KEYS.CLIENTS) ?? []);
-  const [asOfDate, setAsOfDate] = useState(todayIso);
-  const [clientId, setClientId] = useState("");
+  // Filters survive leaving the page (e.g. to fix a Shipping Order); the report reloads on return.
+  const [persisted] = useState(readPersistedSoaState);
+  const [asOfDate, setAsOfDate] = useState(() => persisted?.asOfDate || todayIso());
+  const [clientId, setClientId] = useState(() => persisted?.clientId || "");
   const [invoices, setInvoices] = useState(null);
   const [loadedFor, setLoadedFor] = useState({ asOfDate: "", clientId: "" });
-  const [currency, setCurrency] = useState("");
+  const [currency, setCurrency] = useState(() => persisted?.currency || "");
   const [isLoading, setIsLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -113,18 +120,17 @@ export default function LedgerSoa() {
   const isStale = invoices !== null && (loadedFor.asOfDate !== asOfDate || loadedFor.clientId !== clientId);
   const canLoad = isIsoDate(asOfDate) && !isLoading;
 
-  const handleLoad = async () => {
-    if (!canLoad) return;
+  const loadInvoices = async (date, client) => {
     setIsLoading(true);
     try {
       const list = await fetchAllInvoices({
         state: "active",
-        client_id: clientId,
-        date_sales_invoice_to: asOfDate,
+        client_id: client,
+        date_sales_invoice_to: date,
       });
       const codes = listSoaCurrencies(list);
       setInvoices(list);
-      setLoadedFor({ asOfDate, clientId });
+      setLoadedFor({ asOfDate: date, clientId: client });
       // One currency per SOA: pick it automatically when there is only one, keep a still-valid choice.
       setCurrency((prev) => (codes.includes(prev) ? prev : codes.length === 1 ? codes[0] : ""));
     } catch (error) {
@@ -139,6 +145,29 @@ export default function LedgerSoa() {
       setIsLoading(false);
     }
   };
+
+  const handleLoad = () => {
+    if (canLoad) loadInvoices(asOfDate, clientId);
+  };
+
+  const handleReset = () => {
+    clearPersistedSoaState();
+    setAsOfDate(todayIso());
+    setClientId("");
+    setCurrency("");
+    setInvoices(null);
+    setLoadedFor({ asOfDate: "", clientId: "" });
+  };
+
+  // Come back to the same report: reload it with the saved filters so fixed SO data shows up.
+  useEffect(() => {
+    if (persisted?.loaded) loadInvoices(persisted.asOfDate, persisted.clientId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    writePersistedSoaState({ asOfDate, clientId, currency, loaded: invoices !== null });
+  }, [asOfDate, clientId, currency, invoices]);
 
   const handleExport = async (kind) => {
     const payload = { rows, currency, asOfDate: loadedFor.asOfDate, clientName: loadedFor.clientId ? clientName : "" };
@@ -203,6 +232,9 @@ export default function LedgerSoa() {
               isDisabled={!canLoad}
             >
               Load invoices
+            </Button>
+            <Button h="40px" variant="outline" leftIcon={<Icon as={MdRefresh} />} onClick={handleReset}>
+              Reset
             </Button>
           </Flex>
 
