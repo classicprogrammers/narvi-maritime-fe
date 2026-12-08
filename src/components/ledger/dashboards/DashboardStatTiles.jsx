@@ -13,10 +13,13 @@ const formatTile = ({ type = "usd", value }) => {
   if (type === "percent") return formatPercent(value);
   if (value == null) return "—";
   if (type === "count") return Number(value).toLocaleString(undefined, { maximumFractionDigits: 0 });
+  if (type === "decimal") {
+    return Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
   return `$${formatDashboardMoney(value)}`;
 };
 
-// tiles: [{ key, label, value, type: "usd" | "percent" | "count", hint?, negativeRed? }]
+// tiles: [{ key, label, value, type: "usd" | "percent" | "count" | "decimal", hint?, negativeRed? }]
 // Negative values show red (theme red.500 / red.300) unless negativeRed is false.
 export default function DashboardStatTiles({ tiles = [], columns = { base: 1, sm: 2, xl: 4 } }) {
   const textColor = useColorModeValue("secondaryGray.900", "white");

@@ -20,7 +20,7 @@ import DashboardChart from "components/ledger/dashboards/DashboardChart";
 import DashboardStatTiles from "components/ledger/dashboards/DashboardStatTiles";
 import DashboardUndatedNote from "components/ledger/dashboards/DashboardUndatedNote";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
-import { getDashboardDestinations } from "api/ledgerDashboard";
+import { getDashboardAgents } from "api/ledgerDashboard";
 import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
 import { buildMoneyBarOptions, formatMarginPct, pivotByBucket, sortRows, topNWithOther } from "utils/ledgerDashboardData";
 
@@ -50,7 +50,7 @@ function TruncatedText({ value, maxW = "220px", fontWeight }) {
 }
 
 // Props from the page: { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }
-export default function DestinationsTab({ period, interval }) {
+export default function AgentsTab({ period, interval }) {
   const [byPeriod, setByPeriod] = useState(false);
   const headBg = useColorModeValue("gray.50", "gray.700");
   const cellBg = useColorModeValue("white", "gray.800");
@@ -61,7 +61,7 @@ export default function DestinationsTab({ period, interval }) {
     () => ({ date_from: period?.date_from, date_to: period?.date_to, interval }),
     [period?.date_from, period?.date_to, interval]
   );
-  const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardDestinations, params);
+  const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardAgents, params);
 
   const rows = useMemo(() => sortRows(data?.rows, "cost_usd", "desc"), [data]);
   const buckets = useMemo(() => data?.buckets ?? [], [data]);
@@ -76,7 +76,7 @@ export default function DestinationsTab({ period, interval }) {
   const chartOptions = useMemo(
     () => (palette) => {
       const base = buildMoneyBarOptions(
-        chartRows.map((row) => row.destination || "—"),
+        chartRows.map((row) => row.agent_name || "—"),
         { colors: [palette.series[0]], labelColor: palette.label, gridColor: palette.grid }
       );
       const compact = (value) => Number(value).toLocaleString(undefined, { maximumFractionDigits: 0 });
@@ -107,16 +107,16 @@ export default function DestinationsTab({ period, interval }) {
 
   const toggle = (
     <FormControl display="flex" alignItems="center" w="auto">
-      <FormLabel htmlFor="destinations-by-period" mb={0} fontSize="sm">
+      <FormLabel htmlFor="agents-by-period" mb={0} fontSize="sm">
         By period
       </FormLabel>
-      <Switch id="destinations-by-period" isChecked={byPeriod} onChange={(e) => setByPeriod(e.target.checked)} />
+      <Switch id="agents-by-period" isChecked={byPeriod} onChange={(e) => setByPeriod(e.target.checked)} />
     </FormControl>
   );
 
   return (
     <DashboardPanel
-      title="Destinations"
+      title="Agents"
       actions={toggle}
       isLoading={isLoading}
       error={error}
@@ -129,7 +129,7 @@ export default function DestinationsTab({ period, interval }) {
 
       <Box mb={6}>
         <Text fontWeight="600" fontSize="sm" mb={2}>
-          Top {TOP_N} destinations by cost (USD)
+          Top {TOP_N} agents by T/O (cost USD)
         </Text>
         <DashboardChart
           type="bar"
@@ -146,7 +146,7 @@ export default function DestinationsTab({ period, interval }) {
             {byPeriod ? (
               <Tr>
                 <Th {...thProps} {...stickyProps} bg={headBg}>
-                  Destination
+                  Agent
                 </Th>
                 {buckets.map((bucket) => (
                   <Th key={bucket.key} {...thProps} isNumeric>
@@ -159,11 +159,7 @@ export default function DestinationsTab({ period, interval }) {
               </Tr>
             ) : (
               <Tr>
-                <Th {...thProps}>Destination</Th>
-                <Th {...thProps}>Country</Th>
-                <Th {...thProps} isNumeric>
-                  Agents
-                </Th>
+                <Th {...thProps}>Agent</Th>
                 <Th {...thProps} isNumeric>
                   Agent invoices
                 </Th>
@@ -171,7 +167,7 @@ export default function DestinationsTab({ period, interval }) {
                   Sale USD
                 </Th>
                 <Th {...thProps} isNumeric>
-                  Cost USD
+                  T/O (Cost USD)
                 </Th>
                 <Th {...thProps} isNumeric>
                   Profit USD
@@ -185,9 +181,9 @@ export default function DestinationsTab({ period, interval }) {
           <Tbody>
             {byPeriod
               ? pivotRows.map((row, index) => (
-                  <Tr key={`${row.destination}-${index}`}>
+                  <Tr key={`${row.agent_name}-${index}`}>
                     <Td {...stickyProps} borderColor={borderColor}>
-                      <TruncatedText value={row.destination} fontWeight="600" />
+                      <TruncatedText value={row.agent_name} fontWeight="600" />
                     </Td>
                     {row.values.map((value, i) => (
                       <Td key={bucketKeys[i]} isNumeric borderColor={borderColor}>
@@ -200,15 +196,9 @@ export default function DestinationsTab({ period, interval }) {
                   </Tr>
                 ))
               : rows.map((row, index) => (
-                  <Tr key={`${row.destination}-${index}`}>
+                  <Tr key={`${row.agent_name}-${index}`}>
                     <Td borderColor={borderColor}>
-                      <TruncatedText value={row.destination} fontWeight="600" />
-                    </Td>
-                    <Td borderColor={borderColor}>
-                      <TruncatedText value={row.destination_country} maxW="160px" />
-                    </Td>
-                    <Td isNumeric borderColor={borderColor}>
-                      {row.agent_count}
+                      <TruncatedText value={row.agent_name} fontWeight="600" />
                     </Td>
                     <Td isNumeric borderColor={borderColor}>
                       {row.invoice_count}
@@ -230,10 +220,6 @@ export default function DestinationsTab({ period, interval }) {
             {!byPeriod && totals ? (
               <Tr fontWeight="700">
                 <Td borderColor={borderColor}>Total</Td>
-                <Td borderColor={borderColor} />
-                <Td isNumeric borderColor={borderColor}>
-                  {totals.agent_count}
-                </Td>
                 <Td isNumeric borderColor={borderColor}>
                   {totals.invoice_count}
                 </Td>

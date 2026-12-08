@@ -238,6 +238,75 @@ export const getDashboardDestinations = async (params = {}) => {
   };
 };
 
+// Confirmed by backend: T/O per agent, same params as the other period dashboards.
+// rows: [{ agent_id, agent_name, invoice_count, sale_usd, cost_usd, profit_usd, margin, buckets: [{ key, cost_usd, invoice_count }] }]
+export const getDashboardAgents = async (params = {}) => {
+  const payload = await request(
+    "LEDGER_DASHBOARD_AGENTS",
+    buildPeriodParams(params),
+    "Failed to load the agent dashboard"
+  );
+  return {
+    period: normalizePeriod(payload),
+    buckets: normalizeBuckets(payload.buckets),
+    ...normalizeMeta(payload),
+    totals: withBuckets(
+      {
+        sale_usd: num(payload.totals?.sale_usd),
+        cost_usd: num(payload.totals?.cost_usd),
+        profit_usd: num(payload.totals?.profit_usd),
+        margin: marginOrNull(payload.totals?.margin),
+        invoice_count: num(payload.totals?.invoice_count),
+        agent_count: num(payload.totals?.agent_count),
+      },
+      payload.totals
+    ),
+    rows: list(payload.rows).map((row) => ({
+      agent_id: idOrNull(row?.agent_id),
+      agent_name: str(firstDefined(row?.agent_name, row?.agent, row?.name)),
+      invoice_count: num(row?.invoice_count),
+      sale_usd: num(row?.sale_usd),
+      cost_usd: num(row?.cost_usd),
+      profit_usd: num(row?.profit_usd),
+      margin: marginOrNull(row?.margin),
+      by_bucket: list(pickBuckets(row)).map((b) => ({
+        key: str(b?.key),
+        cost_usd: num(b?.cost_usd),
+        invoice_count: num(b?.invoice_count),
+      })),
+    })),
+  };
+};
+
+// Confirmed by backend: shipping orders per destination / origin with their total stock weight.
+// rows: [{ destination | origin, so_count, weight_kg }], totals: { so_count, weight_kg }.
+// Only date_from / date_to apply (no buckets).
+const getSoVolume = async (endpointKey, nameKeys, fallback, params = {}) => {
+  const { date_from, date_to } = buildPeriodParams(params);
+  const requestParams = {};
+  if (date_from) requestParams.date_from = date_from;
+  if (date_to) requestParams.date_to = date_to;
+  const payload = await request(endpointKey, requestParams, fallback);
+  return {
+    period: normalizePeriod(payload),
+    totals: {
+      so_count: num(payload.totals?.so_count),
+      weight_kg: num(payload.totals?.weight_kg),
+    },
+    rows: list(payload.rows).map((row) => ({
+      name: str(firstDefined(...nameKeys.map((k) => row?.[k]), row?.name)),
+      so_count: num(row?.so_count),
+      weight_kg: num(row?.weight_kg),
+    })),
+  };
+};
+
+export const getDashboardSoDestinations = (params) =>
+  getSoVolume("LEDGER_DASHBOARD_SO_DESTINATIONS", ["destination"], "Failed to load destinations", params);
+
+export const getDashboardSoOrigins = (params) =>
+  getSoVolume("LEDGER_DASHBOARD_SO_ORIGINS", ["origin", "origin_country"], "Failed to load origins", params);
+
 // Per-bucket figures: `series`, else totals.buckets / totals.by_bucket, else rows that carry a key
 const pickTurnoverSeries = (payload) => {
   const candidates = [

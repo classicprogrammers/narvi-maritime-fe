@@ -331,6 +331,7 @@ export default function LedgerDashboards() {
                 <DashboardPeriodFilter
                   value={{ period: filters.period, interval: state.interval }}
                   onChange={handleFilterChange}
+                  showInterval={activeTab.showInterval !== false}
                   firstFy={firstFy}
                   lastFy={lastFy}
                   extra={

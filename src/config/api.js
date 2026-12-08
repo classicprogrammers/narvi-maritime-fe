@@ -74,6 +74,10 @@ export const API_CONFIG = {
     LEDGER_DASHBOARD_TURNOVER: "/api/ledger/dashboard/turnover",
     LEDGER_DASHBOARD_REGION_SALES: "/api/ledger/dashboard/region-sales",
     LEDGER_DASHBOARD_CLIENT_TURNOVER: "/api/ledger/dashboard/client-turnover",
+    // Agent T/O, SO destinations, SO origins (confirmed by backend)
+    LEDGER_DASHBOARD_AGENTS: "/api/ledger/dashboard/agents",
+    LEDGER_DASHBOARD_SO_DESTINATIONS: "/api/ledger/dashboard/so-destinations",
+    LEDGER_DASHBOARD_SO_ORIGINS: "/api/ledger/dashboard/so-origins",
     CLIENT_SALES: "/api/client/sales",
     CLIENT_SALES_CREATE: "/api/client/sales/create",
     CLIENT_SALES_UPDATE: "/api/client/sales/update",

@@ -3,6 +3,9 @@ import {
   getDashboardCash,
   getDashboardClientStats,
   getDashboardDestinations,
+  getDashboardAgents,
+  getDashboardSoDestinations,
+  getDashboardSoOrigins,
   getDashboardTurnover,
   getDashboardRegionSales,
   getDashboardClientTurnover,
@@ -673,5 +676,39 @@ describe("ledgerDashboard api", () => {
     expect(dashboardErrorMessage({ response: { status: 404, data: { message: "x" } } })).toBe(
       DASHBOARD_NOT_AVAILABLE_TEXT
     );
+  });
+
+  test("agents dashboard normalises rows and sends the period params", async () => {
+    api.get.mockResolvedValue({
+      data: {
+        totals: { sale_usd: "10", cost_usd: "6", profit_usd: "4", margin: "0.4", invoice_count: "3", agent_count: 1 },
+        rows: [{ agent_id: 8, agent_name: "AG1 X", cost_usd: "6", invoice_count: 3, buckets: [{ key: "2026-03", cost_usd: "6" }] }],
+      },
+    });
+    const res = await getDashboardAgents({ date_from: "2026-03-01", date_to: "2026-03-31", interval: "month" });
+    expect(api.get).toHaveBeenCalledWith("/api/ledger/dashboard/agents", {
+      params: { date_from: "2026-03-01", date_to: "2026-03-31", interval: "month" },
+    });
+    expect(res.totals).toMatchObject({ cost_usd: 6, agent_count: 1 });
+    expect(res.rows[0]).toMatchObject({ agent_id: 8, agent_name: "AG1 X", cost_usd: 6, margin: null });
+    expect(res.rows[0].by_bucket).toEqual([{ key: "2026-03", cost_usd: 6, invoice_count: 0 }]);
+  });
+
+  test("SO destinations and origins give SO count and weight, period only", async () => {
+    api.get.mockResolvedValue({
+      data: {
+        totals: { so_count: "5", weight_kg: "120.5" },
+        rows: [{ destination: "Piraeus", so_count: "3", weight_kg: "100" }, { origin: "Greece", so_count: 2, weight_kg: false }],
+      },
+    });
+    const dest = await getDashboardSoDestinations({ date_from: "2026-03-01", date_to: "2026-03-31", interval: "month" });
+    expect(api.get).toHaveBeenLastCalledWith("/api/ledger/dashboard/so-destinations", {
+      params: { date_from: "2026-03-01", date_to: "2026-03-31" },
+    });
+    expect(dest.totals).toEqual({ so_count: 5, weight_kg: 120.5 });
+    expect(dest.rows[0]).toEqual({ name: "Piraeus", so_count: 3, weight_kg: 100 });
+    const origin = await getDashboardSoOrigins();
+    expect(api.get).toHaveBeenLastCalledWith("/api/ledger/dashboard/so-origins", { params: {} });
+    expect(origin.rows[1]).toEqual({ name: "Greece", so_count: 2, weight_kg: 0 });
   });
 });

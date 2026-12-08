@@ -1,6 +1,7 @@
 import CashTab from "./tabs/CashTab";
 import ClientStatsTab from "./tabs/ClientStatsTab";
-import DestinationsTab from "./tabs/DestinationsTab";
+import AgentsTab from "./tabs/AgentsTab";
+import { SoDestinationsTab, SoOriginsTab } from "./tabs/SoVolumeTab";
 import TurnoverTab from "./tabs/TurnoverTab";
 import RegionSalesTab from "./tabs/RegionSalesTab";
 import ClientTurnoverTab from "./tabs/ClientTurnoverTab";
@@ -10,7 +11,9 @@ import ClientTurnoverTab from "./tabs/ClientTurnoverTab";
 export const DASHBOARD_TABS = [
   { key: "cash", label: "Cash", filter: "none", needsClient: false, Component: CashTab },
   { key: "client-stats", label: "Client Stats", filter: "period", needsClient: false, Component: ClientStatsTab },
-  { key: "destinations", label: "Destinations", filter: "period", needsClient: false, Component: DestinationsTab },
+  { key: "agents", label: "Agents", filter: "period", needsClient: false, Component: AgentsTab },
+  { key: "so-destinations", label: "Destinations", filter: "period", showInterval: false, needsClient: false, Component: SoDestinationsTab },
+  { key: "so-origins", label: "Origins", filter: "period", showInterval: false, needsClient: false, Component: SoOriginsTab },
   { key: "turnover", label: "Turnover", filter: "period", needsClient: false, Component: TurnoverTab },
   { key: "regions", label: "Singapore / Greece", filter: "fyMulti", needsClient: false, Component: RegionSalesTab },
   {
