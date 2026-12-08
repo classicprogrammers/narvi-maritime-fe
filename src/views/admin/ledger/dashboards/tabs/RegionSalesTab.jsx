@@ -7,10 +7,13 @@ import { getDashboardRegionSales } from "api/ledgerDashboard";
 import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
 import { fyLabel, fyMonthKeys } from "utils/ledgerDashboardPeriod";
 import { buildRegionLineOptions, fillBuckets } from "utils/ledgerDashboardData";
+import { buildUnassignedNote, buildUndatedNote, teamMemberLine } from "utils/ledgerDashboardTeams";
 
 const MONTH_LABELS = ["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb"];
 const REGION_ORDER = ["singapore", "greece"];
-const REGION_TITLES = { singapore: "To Singapore", greece: "To Greece" };
+const REGION_TITLES = { singapore: "Team Singapore", greece: "Team Greece" };
+const RULE_CAPTION =
+  "Sales invoices by Invoice date, grouped by the PIC on the shipping order. Cancelled and Bunker invoices are not included.";
 
 const sumKnown = (values) => {
   const known = values.filter((v) => v !== null && v !== undefined);
@@ -31,7 +34,8 @@ const buildRegionView = (region, fys) => {
   return { columns, monthTotals, grandTotal };
 };
 
-function RegionBlock({ title, view }) {
+function RegionBlock({ title, memberLine, view }) {
+  const muted = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const border = useColorModeValue("gray.200", "gray.700");
   const headBg = useColorModeValue("gray.50", "gray.700");
   const totalBg = useColorModeValue("gray.50", "gray.700");
@@ -52,6 +56,11 @@ function RegionBlock({ title, view }) {
 
   return (
     <DashboardPanel title={title} mb={6}>
+      {memberLine ? (
+        <Text fontSize="sm" color={muted} mb={3}>
+          {memberLine}
+        </Text>
+      ) : null}
       <DashboardChart
         type="line"
         series={series}
@@ -137,7 +146,8 @@ export default function RegionSalesTab({ regionFys = [] }) {
     );
   }
 
-  const unassigned = data?.unassigned?.total_usd || 0;
+  const unassignedNote = buildUnassignedNote(data?.unassigned, (v) => formatDashboardMoney(v, "—"));
+  const undatedNote = buildUndatedNote(data?.undated, (v) => formatDashboardMoney(v, "—"));
   const hasRegions = Array.isArray(data?.regions) && data.regions.length > 0;
 
   // Error / loading / empty states come from one panel; the two region blocks render as its content.
@@ -155,12 +165,25 @@ export default function RegionSalesTab({ regionFys = [] }) {
 
   return (
     <Box opacity={isLoading ? 0.6 : 1} transition="opacity 0.15s" aria-busy={isLoading || undefined}>
+      <Text fontSize="sm" color={muted} mb={4}>
+        {RULE_CAPTION}
+      </Text>
       {views.map(({ key, view }) => (
-        <RegionBlock key={key} title={REGION_TITLES[key]} view={view} />
+        <RegionBlock
+          key={key}
+          title={REGION_TITLES[key]}
+          memberLine={teamMemberLine(key, data?.teams)}
+          view={view}
+        />
       ))}
-      {unassigned > 0 ? (
+      {unassignedNote ? (
         <Text fontSize="sm" color={muted}>
-          {`USD ${formatDashboardMoney(unassigned, "—")} not assigned to Singapore or Greece`}
+          {unassignedNote}
+        </Text>
+      ) : null}
+      {undatedNote ? (
+        <Text fontSize="sm" color={muted} mt={1}>
+          {undatedNote}
         </Text>
       ) : null}
     </Box>

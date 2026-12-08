@@ -476,6 +476,136 @@ describe("ledgerDashboard api", () => {
     expect(res).toEqual({ regions: [], unassigned: { total_usd: 0 }, available_fy: null });
   });
 
+  test("region sales team fields are omitted when the backend sends none", async () => {
+    api.get.mockResolvedValue({
+      data: { fys: [{ fy: 2025, months: [{ key: "2025-03", singapore_usd: 1, unassigned_usd: 2 }] }] },
+    });
+    const res = await getDashboardRegionSales();
+    expect(res).not.toHaveProperty("teams");
+    expect(res).not.toHaveProperty("undated");
+    expect(res.unassigned).toEqual({ total_usd: 2 });
+  });
+
+  test("region sales reads teams, summed unassigned breakdown and undated (wrapped in result, string numbers)", async () => {
+    api.get.mockResolvedValue({
+      data: {
+        result: {
+          teams: [{ key: "singapore", label: "Singapore", pic_names: ["Martin", "Bali"] }, null],
+          undated: { count: "2", usd: "30.5" },
+          fys: [
+            {
+              fy: 2024,
+              months: [{ key: "2024-03", singapore_usd: 1 }],
+              totals: {
+                unassigned_usd: "10",
+                unassigned_breakdown: { no_so_usd: "4", no_pic_usd: 0, other_pic_usd: "6" },
+                other_pics: [{ pic_id: 7, pic: "Nikos", usd: "6" }],
+              },
+            },
+            {
+              fy: 2025,
+              months: [{ key: "2025-03", singapore_usd: 1 }],
+              totals: {
+                unassigned_usd: 20,
+                unassigned_breakdown: {
+                  no_so_usd: 1,
+                  no_pic_usd: 9,
+                  other_pic_usd: 10,
+                  other_pics: [
+                    { pic_id: 7, pic: "Nikos", usd: 4 },
+                    { pic_id: 8, pic: "Eve", usd: 6 },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      },
+    });
+    const res = await getDashboardRegionSales({ fys: [2024, 2025] });
+    expect(res.teams).toEqual([{ key: "singapore", label: "Singapore", pic_ids: [], pic_names: ["Martin", "Bali"] }]);
+    expect(res.undated).toEqual({ count: 2, usd: 30.5 });
+    expect(res.unassigned).toEqual({
+      total_usd: 30,
+      no_so_usd: 5,
+      no_pic_usd: 9,
+      other_pic_usd: 16,
+      other_pics: [
+        { pic_id: 7, pic: "Nikos", usd: 10 },
+        { pic_id: 8, pic: "Eve", usd: 6 },
+      ],
+    });
+  });
+
+  test("region sales reads the new fields on the old region-object shape too", async () => {
+    api.get.mockResolvedValue({
+      data: {
+        regions: [{ key: "singapore", years: [] }],
+        unassigned: { total_usd: 5, no_pic_usd: 5 },
+        teams: [{ key: "greece", pic_names: ["Igor"] }],
+        undated: { count: 1 },
+      },
+    });
+    const res = await getDashboardRegionSales();
+    expect(res.unassigned).toEqual({ total_usd: 5, no_so_usd: 0, no_pic_usd: 5, other_pic_usd: 0, other_pics: [] });
+    expect(res.teams).toEqual([{ key: "greece", label: "greece", pic_ids: [], pic_names: ["Igor"] }]);
+    expect(res.undated).toEqual({ count: 1 });
+  });
+
+  test("region sales confirmed shape: teams with pic_ids, breakdown on months and totals, other_pics per FY, undated", async () => {
+    const breakdown = (a, b, c) => ({ no_so_usd: a, no_pic_usd: b, other_pic_usd: c });
+    api.get.mockResolvedValue({
+      data: {
+        teams: [
+          { key: "singapore", label: "Singapore", pic_ids: [1, 2, 3], pic_names: ["Alexandra", "Bali", "Martin"] },
+          { key: "greece", label: "Greece", pic_ids: [4, 5, 6], pic_names: ["Amanta", "Igor", "Tasos"] },
+        ],
+        undated: { count: 3, usd: 120 },
+        fys: [
+          {
+            fy: 2024,
+            months: [
+              { key: "2024-03", singapore_usd: 10, greece_usd: 20, unassigned_usd: 6, total_usd: 36, unassigned_breakdown: breakdown(0, 2, 4) },
+            ],
+            totals: { singapore_usd: 10, greece_usd: 20, unassigned_usd: 6, total_usd: 36, unassigned_breakdown: breakdown(0, 2, 4) },
+            other_pics: [
+              { pic_id: 9, pic: "Alexandra K.", usd: 3 },
+              { pic_id: 8, pic: "Nikos", usd: 1 },
+            ],
+          },
+          {
+            fy: 2025,
+            months: [{ key: "2025-03", singapore_usd: 1, unassigned_usd: 5, unassigned_breakdown: breakdown(0, 0, 5) }],
+            totals: { singapore_usd: 1, unassigned_usd: 5, unassigned_breakdown: breakdown(0, 0, 5) },
+            other_pics: [
+              { pic_id: 8, pic: "Nikos", usd: 5 },
+            ],
+          },
+        ],
+      },
+    });
+    const res = await getDashboardRegionSales({ fys: [2024, 2025] });
+    expect(res.teams[0]).toEqual({
+      key: "singapore",
+      label: "Singapore",
+      pic_ids: [1, 2, 3],
+      pic_names: ["Alexandra", "Bali", "Martin"],
+    });
+    expect(res.undated).toEqual({ count: 3, usd: 120 });
+    expect(res.unassigned).toEqual({
+      total_usd: 11,
+      no_so_usd: 0,
+      no_pic_usd: 2,
+      other_pic_usd: 9,
+      other_pics: [
+        { pic_id: 8, pic: "Nikos", usd: 6 },
+        { pic_id: 9, pic: "Alexandra K.", usd: 3 },
+      ],
+    });
+    expect(res.regions[0].years[0].months).toEqual([{ key: "2024-03", sale_usd: 10 }]);
+    expect(res.regions[1].years[0].total_usd).toBe(20);
+  });
+
   test("region sales returns available_fy for the old region-object shape too", async () => {
     api.get.mockResolvedValue({
       data: { regions: [{ key: "singapore", years: [] }], available_fy: { first: 2023, last: 2026 } },

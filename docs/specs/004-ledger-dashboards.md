@@ -128,6 +128,7 @@ Components consume only the normalised shapes, never raw responses.
   - Totals tiles (Sale, Cost, Profit, Margin).
   - Table of buckets.
 - D5. **Singapore / Greece**:
+  - **Superseded by `010-team-dashboard-pic.md`**: team = SO PIC, FY/month = Invoice date; titles "Team Singapore" / "Team Greece" with member lines; unassigned/undated notes. The bullets below are the original 004 behaviour.
   - FY multi-select, default 2024/25, 2025/26 and 2026/27. Options run from 2024/25 to the current FY.
   - Two charts, "To Singapore" above "To Greece". Each has x-axis Mar..Feb and one series per selected FY, showing the
     sum of Actual Sales.

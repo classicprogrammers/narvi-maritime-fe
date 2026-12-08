@@ -333,6 +333,62 @@ export const getDashboardTurnover = async (params = {}) => {
   };
 };
 
+// Spec 010 (BR5, confirmed): why money is not assigned to a team. unassigned_breakdown
+// { no_so_usd, no_pic_usd, other_pic_usd } plus other_pics: [{ pic_id, pic, usd }] per FY. null when no part is sent.
+const BREAKDOWN_FIELDS = ["no_so_usd", "no_pic_usd", "other_pic_usd"];
+
+const readBreakdown = (breakdown, otherPics) => {
+  if (!isPlainObject(breakdown) || !BREAKDOWN_FIELDS.some((f) => breakdown[f] != null)) return null;
+  return {
+    no_so_usd: num(breakdown.no_so_usd),
+    no_pic_usd: num(breakdown.no_pic_usd),
+    other_pic_usd: num(breakdown.other_pic_usd),
+    other_pics: list(firstDefined(breakdown.other_pics, otherPics))
+      .filter(isPlainObject)
+      .map((p) => ({ pic_id: idOrNull(p.pic_id), pic: str(firstDefined(p.pic, p.pic_name, p.name)), usd: num(p.usd) })),
+  };
+};
+
+// Sums the per-FY breakdowns; other PICs are merged by id (else name) and sorted by amount, largest first
+const sumBreakdowns = (items) => {
+  const found = items.filter(Boolean);
+  if (!found.length) return null;
+  const merged = new Map();
+  found.forEach((b) =>
+    b.other_pics.forEach((p) => {
+      const id = String(p.pic_id ?? p.pic);
+      merged.set(id, { ...p, usd: (merged.get(id)?.usd || 0) + p.usd });
+    })
+  );
+  return {
+    ...Object.fromEntries(BREAKDOWN_FIELDS.map((f) => [f, found.reduce((s, b) => s + b[f], 0)])),
+    other_pics: [...merged.values()].sort((a, b) => b.usd - a.usd),
+  };
+};
+
+// Spec 010 (BR4 / BR6, confirmed): teams: [{ key, label, pic_ids, pic_names }] and undated: { count, usd }.
+// Keys are only present when the backend sent them, so the response stays as before without them.
+const normalizeRegionExtras = (payload) => {
+  const extras = {};
+  if (Array.isArray(payload.teams)) {
+    extras.teams = payload.teams.filter(isPlainObject).map((t) => ({
+      key: str(t.key),
+      label: str(t.label) || str(t.key),
+      pic_ids: list(t.pic_ids).map(idOrNull).filter((id) => id !== null),
+      pic_names: list(t.pic_names).filter((n) => typeof n === "string"),
+    }));
+  }
+  const undated = normalizeUndated(payload.undated);
+  if (undated) {
+    // Flat shape { count, usd }: normalizeUndated only keeps `*_usd` keys, so read `usd` here
+    if (undated.usd === undefined && undated.sale === undefined && payload.undated.usd != null) {
+      undated.usd = num(payload.undated.usd);
+    }
+    extras.undated = undated;
+  }
+  return extras;
+};
+
 const REGION_MONTH_FIELDS = [
   ["singapore", "Singapore", "singapore_usd"],
   ["greece", "Greece", "greece_usd"],
@@ -355,6 +411,7 @@ const normalizeRegionSalesByMonth = (payload) => {
       label: str(entry.label) || (fy ? `${fy}/${String(fy + 1).slice(-2)}` : ""),
       months,
       totals: isPlainObject(entry.totals) ? entry.totals : null,
+      other_pics: entry.other_pics,
     };
   });
   const recognised = fyEntries.some((e) =>
@@ -383,7 +440,13 @@ const normalizeRegionSalesByMonth = (payload) => {
         : e.months.reduce((s, m) => s + num(m.unassigned_usd), 0)),
     0
   );
-  return { regions, unassigned: { total_usd: unassignedTotal } };
+  // Per FY: totals.unassigned_breakdown and other_pics (on the FY entry; totals.other_pics also accepted)
+  const breakdown = sumBreakdowns(
+    fyEntries.map((e) =>
+      readBreakdown(e.totals?.unassigned_breakdown, firstDefined(e.other_pics, e.totals?.other_pics))
+    )
+  );
+  return { regions, unassigned: { total_usd: unassignedTotal, ...breakdown } };
 };
 
 // fys: FY start years, sent as repeated `fy` keys (axios serialises arrays that way)
@@ -397,6 +460,7 @@ export const getDashboardRegionSales = async ({ fys } = {}) => {
     "Failed to load Singapore / Greece sales"
   );
   const available_fy = normalizeAvailableFy(payload.available_fy);
+  const extras = normalizeRegionExtras(payload);
   // `regions` as an array of strings (implemented shape) is not the old region objects
   if (Array.isArray(payload.regions) && payload.regions.some(isPlainObject)) {
     return {
@@ -414,10 +478,14 @@ export const getDashboardRegionSales = async ({ fys } = {}) => {
           })),
         })),
       })),
-      unassigned: { total_usd: num(payload.unassigned?.total_usd) },
+      unassigned: {
+        total_usd: num(payload.unassigned?.total_usd),
+        ...sumBreakdowns([readBreakdown(payload.unassigned, payload.other_pics)]),
+      },
+      ...extras,
     };
   }
-  return { ...normalizeRegionSalesByMonth(payload), available_fy };
+  return { ...normalizeRegionSalesByMonth(payload), available_fy, ...extras };
 };
 
 export const getDashboardClientTurnover = async (params = {}) => {
