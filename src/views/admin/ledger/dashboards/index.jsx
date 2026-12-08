@@ -9,6 +9,7 @@ import {
   FormControl,
   FormLabel,
   Heading,
+  Select,
   Tab,
   TabList,
   TabPanel,
@@ -33,7 +34,14 @@ import {
   resolvePeriod,
   validatePeriod,
 } from "utils/ledgerDashboardPeriod";
-import { clampFilters, isDefaultFilters, resetFilters } from "utils/ledgerDashboardFilters";
+import {
+  DASHBOARD_BASIS_OPTIONS,
+  DEFAULT_DASHBOARD_BASIS,
+  clampFilters,
+  isDefaultFilters,
+  normalizeDashboardBasis,
+  resetFilters,
+} from "utils/ledgerDashboardFilters";
 import { DashboardMetaContext } from "hooks/useLedgerDashboard";
 import { DASHBOARD_TABS, DEFAULT_TAB_KEY } from "./dashboardRegistry";
 
@@ -46,6 +54,7 @@ const defaultState = (fyChoices = fyOptions(FIRST_DASHBOARD_FY)) => ({
   tab: DEFAULT_TAB_KEY,
   period: { ...DEFAULT_DASHBOARD_PERIOD },
   interval: "month",
+  basis: DEFAULT_DASHBOARD_BASIS,
   clientId: "",
   clientLabel: "",
   regionFys: [...fyChoices],
@@ -77,6 +86,7 @@ function sanitizeState(raw) {
     tab: isTabKey(raw.tab) ? raw.tab : base.tab,
     period,
     interval: INTERVALS.includes(raw.interval) ? raw.interval : base.interval,
+    basis: normalizeDashboardBasis(raw.basis),
     clientId: raw.clientId ? String(raw.clientId) : "",
     clientLabel: typeof raw.clientLabel === "string" ? raw.clientLabel : "",
     regionFys: regionFys.length ? regionFys : base.regionFys,
@@ -239,6 +249,27 @@ export default function LedgerDashboards() {
   const showPeriod = activeTab.filter === "period";
   const filtersAreDefault = isDefaultFilters(filters, defaultState(fyChoices));
 
+  const basisControl = activeTab.supportsBasis ? (
+    <FormControl w={{ base: "100%", md: "auto" }} minW={{ md: "260px" }} maxW={{ md: "360px" }} flex={{ md: "1 1 260px" }}>
+      <FormLabel fontSize="sm" fontWeight="600" mb={2} lineHeight={5}>
+        Count by
+      </FormLabel>
+      <Select
+        value={normalizeDashboardBasis(state.basis)}
+        onChange={(event) => setState((prev) => ({ ...prev, basis: event.target.value }))}
+        size="md"
+        h="40px"
+        bg={inputBg}
+      >
+        {DASHBOARD_BASIS_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </Select>
+    </FormControl>
+  ) : null;
+
   const clientControl = activeTab.needsClient ? (
     <FormControl w={{ base: "100%", md: "auto" }} minW={{ md: "260px" }} maxW={{ md: "360px" }} flex={{ md: "1 1 260px" }}>
       <FormLabel fontSize="sm" fontWeight="600" mb={2} lineHeight={5}>
@@ -336,6 +367,7 @@ export default function LedgerDashboards() {
                   lastFy={lastFy}
                   extra={
                     <>
+                      {basisControl}
                       {clientControl}
                       {clearButton}
                     </>
@@ -379,6 +411,7 @@ export default function LedgerDashboards() {
                       <tab.Component
                         period={period}
                         interval={state.interval}
+                        basis={normalizeDashboardBasis(state.basis)}
                         clientId={state.clientId}
                         clientLabel={state.clientLabel}
                         regionFys={filters.regionFys}

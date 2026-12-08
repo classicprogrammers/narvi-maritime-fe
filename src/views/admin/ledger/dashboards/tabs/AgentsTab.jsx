@@ -20,6 +20,7 @@ import DashboardChart from "components/ledger/dashboards/DashboardChart";
 import DashboardStatTiles from "components/ledger/dashboards/DashboardStatTiles";
 import DashboardUndatedNote from "components/ledger/dashboards/DashboardUndatedNote";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
+import { dashboardBasisParams } from "utils/ledgerDashboardFilters";
 import { getDashboardAgents } from "api/ledgerDashboard";
 import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
 import { buildMoneyBarOptions, formatMarginPct, pivotByBucket, sortRows, topNWithOther } from "utils/ledgerDashboardData";
@@ -50,7 +51,7 @@ function TruncatedText({ value, maxW = "220px", fontWeight }) {
 }
 
 // Props from the page: { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }
-export default function AgentsTab({ period, interval }) {
+export default function AgentsTab({ period, interval, basis }) {
   const [byPeriod, setByPeriod] = useState(false);
   const headBg = useColorModeValue("gray.50", "gray.700");
   const cellBg = useColorModeValue("white", "gray.800");
@@ -58,8 +59,8 @@ export default function AgentsTab({ period, interval }) {
   const negativeColor = useColorModeValue("red.500", "red.300");
 
   const params = useMemo(
-    () => ({ date_from: period?.date_from, date_to: period?.date_to, interval }),
-    [period?.date_from, period?.date_to, interval]
+    () => ({ date_from: period?.date_from, date_to: period?.date_to, interval, ...dashboardBasisParams(basis) }),
+    [period?.date_from, period?.date_to, interval, basis]
   );
   const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardAgents, params);
 

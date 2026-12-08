@@ -5,6 +5,7 @@ import DashboardChart from "components/ledger/dashboards/DashboardChart";
 import DashboardStatTiles from "components/ledger/dashboards/DashboardStatTiles";
 import DashboardUndatedNote from "components/ledger/dashboards/DashboardUndatedNote";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
+import { dashboardBasisParams } from "utils/ledgerDashboardFilters";
 import { getDashboardClientTurnover } from "api/ledgerDashboard";
 import { fillBuckets, formatMarginPct, hasMatchingBucket, buildMoneyBarOptions, topNWithOther } from "utils/ledgerDashboardData";
 import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
@@ -25,7 +26,7 @@ function TruncatedText({ value, maxW = "220px", fontWeight }) {
 }
 
 // Props from the page: { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }
-export default function ClientTurnoverTab({ period, interval, clientId, clientLabel }) {
+export default function ClientTurnoverTab({ period, interval, basis, clientId, clientLabel }) {
   const textColor = useColorModeValue("secondaryGray.900", "white");
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const borderColor = useColorModeValue("secondaryGray.300", "whiteAlpha.200");
@@ -37,9 +38,10 @@ export default function ClientTurnoverTab({ period, interval, clientId, clientLa
       date_from: period?.date_from,
       date_to: period?.date_to,
       interval,
+      ...dashboardBasisParams(basis),
       client_id: clientId,
     }),
-    [period?.date_from, period?.date_to, interval, clientId]
+    [period?.date_from, period?.date_to, interval, clientId, basis]
   );
   const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardClientTurnover, params, {
     enabled: hasClient,

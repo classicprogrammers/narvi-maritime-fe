@@ -48,7 +48,7 @@ const request = async (endpointKey, params, fallback) => {
 // Common period params: omit empty values
 const buildPeriodParams = (params = {}) => {
   const requestParams = {};
-  ["date_from", "date_to", "interval", "client_id"].forEach((key) => {
+  ["date_from", "date_to", "interval", "client_id", "basis", "so_date"].forEach((key) => {
     const value = params[key];
     if (value != null && String(value).trim() !== "") {
       requestParams[key] = typeof value === "string" ? value.trim() : value;

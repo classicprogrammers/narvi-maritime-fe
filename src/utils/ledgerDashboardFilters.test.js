@@ -43,3 +43,29 @@ describe("ledgerDashboardFilters", () => {
     expect(next.period).not.toBe(defaults.period);
   });
 });
+
+describe("dashboard count-by basis", () => {
+  const {
+    DEFAULT_DASHBOARD_BASIS,
+    dashboardBasisParams,
+    normalizeDashboardBasis,
+    isDefaultFilters,
+  } = require("./ledgerDashboardFilters");
+
+  test("the default sends no params; SO choices send basis and so_date", () => {
+    expect(dashboardBasisParams("invoice")).toEqual({});
+    expect(dashboardBasisParams(undefined)).toEqual({});
+    expect(dashboardBasisParams("so-created")).toEqual({ basis: "so", so_date: "created" });
+    expect(dashboardBasisParams("so-invoice")).toEqual({ basis: "so", so_date: "invoice" });
+  });
+
+  test("unknown values fall back to the default", () => {
+    expect(normalizeDashboardBasis("nope")).toBe(DEFAULT_DASHBOARD_BASIS);
+  });
+
+  test("a non-default basis is not the default filter state", () => {
+    const base = { period: { preset: "current" }, interval: "month", clientId: "", regionFys: [], basis: "invoice" };
+    expect(isDefaultFilters(base, base)).toBe(true);
+    expect(isDefaultFilters({ ...base, basis: "so-created" }, base)).toBe(false);
+  });
+});

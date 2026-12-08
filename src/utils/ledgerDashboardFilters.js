@@ -33,6 +33,7 @@ export const clampFilters = (state, fyChoices) => {
 export const isDefaultFilters = (state, defaults) =>
   samePeriod(state?.period, defaults.period) &&
   state?.interval === defaults.interval &&
+  normalizeDashboardBasis(state?.basis) === normalizeDashboardBasis(defaults.basis) &&
   String(state?.clientId || "") === String(defaults.clientId || "") &&
   sameYears(state?.regionFys, defaults.regionFys);
 
@@ -42,3 +43,25 @@ export const resetFilters = (state, defaults) => ({
   regionFys: [...defaults.regionFys],
   tab: state.tab,
 });
+
+// "Count by" choice of the money dashboards. "invoice": sales and costs by their own invoice dates (default).
+// "so-created" / "so-invoice": every sale and cost of a shipping order falls in that order's one month,
+// by the SO created date or by the date of its first client sales invoice (backend: basis=so + so_date).
+export const DEFAULT_DASHBOARD_BASIS = "invoice";
+
+export const DASHBOARD_BASIS_OPTIONS = [
+  { value: "invoice", label: "Invoice dates (sales and costs separately)" },
+  { value: "so-created", label: "By Shipping Order: SO created date" },
+  { value: "so-invoice", label: "By Shipping Order: first client invoice date" },
+];
+
+export const normalizeDashboardBasis = (value) =>
+  DASHBOARD_BASIS_OPTIONS.some((option) => option.value === value) ? value : DEFAULT_DASHBOARD_BASIS;
+
+// Request params for the choice; nothing is sent for the default so old behaviour stays untouched
+export const dashboardBasisParams = (value) => {
+  const basis = normalizeDashboardBasis(value);
+  if (basis === "so-created") return { basis: "so", so_date: "created" };
+  if (basis === "so-invoice") return { basis: "so", so_date: "invoice" };
+  return {};
+};

@@ -16,6 +16,7 @@ import DashboardChart from "components/ledger/dashboards/DashboardChart";
 import DashboardStatTiles from "components/ledger/dashboards/DashboardStatTiles";
 import DashboardUndatedNote from "components/ledger/dashboards/DashboardUndatedNote";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
+import { dashboardBasisParams } from "utils/ledgerDashboardFilters";
 import { getDashboardTurnover } from "api/ledgerDashboard";
 import { bucketLabel } from "utils/ledgerDashboardPeriod";
 import { buildMoneyBarOptions, fillBuckets, formatMarginPct, marginPct } from "utils/ledgerDashboardData";
@@ -23,12 +24,12 @@ import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
 
 // Turnover dashboard (D4): Actual Sale / Cost / Profit per bucket.
 // Props from the page: { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }
-export default function TurnoverTab({ period, interval }) {
+export default function TurnoverTab({ period, interval, basis }) {
   const dateFrom = period?.date_from;
   const dateTo = period?.date_to;
   const params = useMemo(
-    () => ({ date_from: dateFrom, date_to: dateTo, interval }),
-    [dateFrom, dateTo, interval]
+    () => ({ date_from: dateFrom, date_to: dateTo, interval, ...dashboardBasisParams(basis) }),
+    [dateFrom, dateTo, interval, basis]
   );
   const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardTurnover, params);
 
