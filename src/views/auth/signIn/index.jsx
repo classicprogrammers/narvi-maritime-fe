@@ -204,12 +204,13 @@ function SignIn() {
   // The card scrolls inside its own fixed container, so the page itself must not
   // also scroll (the layout's 97vh height plus the staging banner padding overflows).
   React.useEffect(() => {
-    const previous = document.documentElement.style.overflow;
+    const previousHtml = document.documentElement.style.overflow;
+    const previousBody = document.body.style.overflow;
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     return () => {
-      document.documentElement.style.overflow = previous;
-      document.body.style.overflow = "";
+      document.documentElement.style.overflow = previousHtml;
+      document.body.style.overflow = previousBody;
     };
   }, []);
 

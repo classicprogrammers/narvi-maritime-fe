@@ -166,6 +166,8 @@ export default function LedgerSoa() {
   }, []);
 
   useEffect(() => {
+    // A half-typed date would make the whole saved state unreadable, so keep the last good one.
+    if (!isIsoDate(asOfDate)) return;
     writePersistedSoaState({ asOfDate, clientId, currency, loaded: invoices !== null });
   }, [asOfDate, clientId, currency, invoices]);
 
@@ -233,7 +235,7 @@ export default function LedgerSoa() {
             >
               Load invoices
             </Button>
-            <Button h="40px" variant="outline" leftIcon={<Icon as={MdRefresh} />} onClick={handleReset}>
+            <Button h="40px" variant="outline" leftIcon={<Icon as={MdRefresh} />} onClick={handleReset} isDisabled={isLoading}>
               Reset
             </Button>
           </Flex>
