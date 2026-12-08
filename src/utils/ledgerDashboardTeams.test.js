@@ -18,8 +18,10 @@ describe("ledgerDashboardTeams", () => {
     expect(teamMembers("greece", teams)).toEqual(["Amanta", "igor", "Tasos"]);
   });
 
-  test("teamMembers falls back for empty names or a team missing from the response; unknown team gives []", () => {
-    expect(teamMembers("greece", [{ key: "greece", pic_names: [] }])).toEqual(["Amanta", "Igor", "Tasos"]);
+  test("teamMembers falls back only when the team is missing from the response; empty names stay empty; unknown team gives []", () => {
+    expect(teamMembers("greece", [{ key: "greece", pic_names: [] }])).toEqual([]);
+    expect(teamMemberLine("greece", [{ key: "greece", pic_names: [] }])).toBe("Team Greece: no PIC assigned");
+    expect(teamMembers("greece", [{ key: "greece" }])).toEqual(["Amanta", "Igor", "Tasos"]);
     expect(teamMembers("singapore", [{ key: "greece", pic_names: ["X"] }])).toEqual(["Alexandra", "Bali", "Martin"]);
     expect(teamMembers("mars", [{ key: "mars", pic_names: ["X"] }])).toEqual([]);
   });

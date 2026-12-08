@@ -1,54 +1,48 @@
 # Review 010: Singapore / Greece dashboard by Invoice date + SO PIC
 
-Date: 2026-12-08 (re-verification after the developer pass that aligned the code with the confirmed backend shapes,
-spec "Backend answers" rounds 1 and 2). Verifier, read-only. Scope: uncommitted `src/utils/ledgerDashboardTeams.js(+test)`,
-region-sales additions in `src/api/ledgerDashboard.js(+test)`, `src/views/admin/ledger/dashboards/tabs/RegionSalesTab.jsx`.
-(`git diff staging...HEAD` is empty: the work is uncommitted on `staging`, so the working-tree diff was reviewed.)
+Date: 2026-12-08 (final re-verification). Verifier, read-only.
+Scope: the 010 files in commit `84a1b18` on `staging`: `src/utils/ledgerDashboardTeams.js(+test)`,
+`src/api/ledgerDashboard.js(+test)`, `src/views/admin/ledger/dashboards/tabs/RegionSalesTab.jsx`, `docs/API_CONTRACT.md`
+(region-sales section), `docs/DECISIONS.md`, `docs/specs/004-ledger-dashboards.md` (D5 line), `docs/qa/010-*`.
+SOA, soaState, signIn and email-signature changes are out of scope (other work).
+
+Note: the work is now committed (`84a1b18`), so the working tree is clean and `git diff staging...HEAD` is empty. The
+commit itself was reviewed (`git show 84a1b18`).
 
 ## Verdict: PASS
 
-`npm run check` exit 0: lint:changed clean (6 files), test:ci 83 suites / 741 passed / 4 skipped, build "Compiled
-successfully". No `// PROPOSED` markers remain in `src/`. No blocking issues.
-
-## Normaliser vs confirmed shapes
-| Confirmed field | Code | Result |
-|---|---|---|
-| `teams: [{key, label, pic_ids, pic_names}]` (BR4) | `normalizeRegionExtras` (`ledgerDashboard.js:371`) keeps all four; `label` falls back to `key`; null ids and non-string names dropped | OK, tested |
-| `totals.unassigned_breakdown {no_so_usd, no_pic_usd, other_pic_usd}` on each FY (BR5) | `readBreakdown` (`:340`) per FY, `sumBreakdowns` (`:353`) sums over the requested FYs | OK, tested (2 FYs) |
-| `other_pics [{pic_id, pic, usd}]` per FY, highest first (BR5) | read from the FY entry (also `totals.other_pics` / inside the breakdown); merged by `pic_id` (else name) and re-sorted by amount desc | OK, tested (Nikos 1+5 merged, sorted above Alexandra K. 3) |
-| top-level `undated {count, usd}` (BR6) | `normalizeUndated` + flat `usd` read at `:384-385` | OK, tested (`{count:3, usd:120}`, string numbers) |
-| month-level `unassigned_breakdown` | ignored (only FY totals are used) | OK, the note only needs FY sums |
-
-Member lines: `teamMemberLine(key, data?.teams)` uses the response `pic_names` (trimmed, de-duplicated, sorted); the
-`shippingOrderListState.js` constants are used only when `teams` or that team's names are absent. Tested in
-`ledgerDashboardTeams.test.js` ("uses the response teams (confirmed shape) over the constants").
-
-## Earlier findings
-1. (was Low) Nested `undated {sale, cost}` would count cost records as invoices. RESOLVED / moot: BR6 confirms the flat
-   `{count, usd}` shape, which is handled and tested.
-2. (was Low) Partial-FY breakdown would not add up to the total. RESOLVED / moot: BR5 confirms the breakdown on every FY
-   `totals` and `unassigned_usd` = sum of the three parts, so the summed parts match `total_usd`.
+- `npm run check`: exit 0. test:ci 84 suites, 744 passed, 4 skipped. Build "Compiled successfully".
+- `lint:changed` reported "No changed source files vs staging" because the work is committed, so it linted nothing.
+  `npx eslint` was run directly on the 5 feature source files: clean (exit 0).
+- `src/config/api.js`, `dashboardRegistry.js`, `shippingOrderListState.js` and `package.json` are not in the commit.
+  No new endpoints, params or dependencies.
 
 ## Acceptance criteria
 | AC | Result | Notes |
 |---|---|---|
-| AC1 | PASS (code) | `dashboardRegistry.js` unchanged; key `regions`. |
-| AC2 | PASS (code) | `RULE_CAPTION`, includes "Cancelled and Bunker invoices are not included." per Backend answers. |
-| AC3 | PASS (code, unit) | "Team Singapore"/"Team Greece" titles; member line from response teams, constants as fallback. |
-| AC4, AC5 | UNVERIFIED | Backend-side; needs login and data (T5). |
-| AC6 | PASS (unit) | Breakdown note with confirmed fields; legacy text kept when no breakdown. |
-| AC7 | PASS (unit) | Flat undated shape; null when absent or count 0. |
-| AC8 | PASS (unit) | Absent fields omitted; legacy rendering kept. |
-| AC9 | PASS | `src/config/api.js`, `package.json`, other tabs unchanged; no new params. |
-| AC10 | PASS | `npm run check` green. |
+| AC1 | PASS (code) | Registry unchanged; key `regions`. |
+| AC2 | PASS (code) | `RULE_CAPTION` (`RegionSalesTab.jsx:15-16`), plus the Bunker sentence the backend answer asked for. |
+| AC3 | PASS (code, unit) | Titles "Team Singapore"/"Team Greece"; member line from `teams[].pic_names`, constants as fallback. |
+| AC4, AC5 | UNVERIFIED | Backend-side. Needs a login and data (T5). |
+| AC6 | PASS (unit) | Confirmed BR5 fields read from each FY's `totals`, summed across FYs; legacy text kept without a breakdown. |
+| AC7 | PASS (unit) | Flat `{count, usd}` read; null when absent or 0. |
+| AC8 | PASS (unit) | New keys omitted when absent; `unassigned` stays `{total_usd}`. |
+| AC9 | PASS | See above. |
+| AC10 | PASS | See above (eslint run directly). |
 
 ## Findings (by severity)
-1. `src/views/auth/signIn/index.jsx:204-214` - Low (scope) - The working tree has an unrelated sign-in change (locks
-   `html`/`body` overflow). It is not in spec 010 or PROGRESS, and `lint:changed` picks it up with the 010 files. -
-   Stage and commit only the 010 files for this feature. Track the sign-in change separately. (Also, its cleanup resets
-   `body.style.overflow` to `""` instead of the previous value.)
+1. `src/utils/ledgerDashboardTeams.js:348-349` - Low - When the response has a team entry with an empty `pic_names`,
+   the member line falls back to the six frontend constants. In BR3/BR4 the backend owns membership by PIC id and asked
+   the frontend to replace its constants. A team with no PIC tagged would then show names the backend did not use,
+   while that money is in "unassigned". This also contradicts `docs/API_CONTRACT.md:21` ("falls back ... only when
+   absent"). The spec's unit-test notes asked for this fallback, so this needs a decision, not a silent change. -
+   Fix: fall back only when the team entry is missing from `teams` (empty list -> "Team X: no PIC assigned"), and update
+   the "empty names" test. Otherwise, reword the API_CONTRACT line to match the code.
+2. `docs/specs/004-ledger-dashboards.md:472` - Low (docs) - The spec 010 Files table asks for the cross-reference under
+   both D5 and "Region sales (confirmed)". Only D5 (`:131`) has it. - Fix: add one line under "Region sales (confirmed)"
+   pointing to 010 and the new fields in `docs/API_CONTRACT.md`.
 
 ## Open (not defects)
-- T6 docs not done yet: `docs/API_CONTRACT.md` has no region-sales section, and the 004 cross-reference is missing. Do this
-  via `/update-docs` now that the fields are confirmed.
-- Browser checks and AC4/AC5 number check still need a staging login.
+- Browser checks (AC1-AC3, AC6-AC7 rendering) and the AC4/AC5 number check still need a staging login.
+- After commit, `npm run lint:changed` lints nothing. Future re-verifications of committed work should run `npx eslint`
+  on the feature files.

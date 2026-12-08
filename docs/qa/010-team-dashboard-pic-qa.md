@@ -33,6 +33,8 @@ Added by QA (in `ledgerDashboardTeams.test.js`): string amounts and other-PIC mo
 ## Browser
 Dev server started via preview_start "web" (port 3002; 3000 was busy). `/admin/ledger/dashboards?tab=regions` redirects to `/auth/sign-in` ("This is the staging environment"). No credentials provided, none guessed. Console/network of the dashboard not checkable. All browser ACs UNVERIFIED.
 
+Re-run (later, same date): preview_start "web" succeeded (port 3002), but browser navigation to the dashboard URL was denied/failed by the pane policy check, and no test credentials exist. Browser ACs remain UNVERIFIED (blocked at sign-in; nothing guessed or faked).
+
 ## Bugs found
 None in code review or automated checks. Minor observation: `RegionBlock` earlier `muted` variable for the bottom notes exists in the parent component (not in diff), so no scope issue; build and lint pass.
 

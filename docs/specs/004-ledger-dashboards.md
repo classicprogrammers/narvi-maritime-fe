@@ -469,7 +469,7 @@ The backend is implemented. Its shapes differ from the proposed ones; the normal
   "No vessel" row (name "No vessel", always last) -> normalised to `null`. That row's `buckets` may be a single
   `{ key: "total" }` entry even on a quarter interval: the table and totals include it, but ClientTurnoverTab leaves its
   series out of the stacked chart when none of its bucket keys match the response buckets (`hasMatchingBucket`).
-- **Region sales (confirmed)**: `{ status, regions: ["singapore","greece"], fys: [{ fy, label, date_from, date_to,
+- **Region sales (confirmed)**: superseded in part by `010-team-dashboard-pic.md` (team = SO PIC, Invoice date; new fields `teams`, `unassigned_breakdown`, `other_pics`, `undated`). `{ status, regions: ["singapore","greece"], fys: [{ fy, label, date_from, date_to,
   months: [{ key, label, singapore_usd, greece_usd, unassigned_usd, total_usd }], totals: { singapore_usd, greece_usd,
   unassigned_usd, total_usd } }], available_fy }`. `regions` is an array of strings; the old region-object path is only
   used when its entries are objects. FY total per region = `totals.<region>_usd` when present, else sum of months;

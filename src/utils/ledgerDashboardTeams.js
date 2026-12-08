@@ -29,22 +29,24 @@ const cleanNames = (names) => {
   });
 };
 
-// Names from the response (`teams[].pic_names`) when present, else the frontend constants. Unknown team -> []
+// Names from the response (`teams[].pic_names`) when the team is in the response (an empty list stays empty: the
+// backend owns membership); the frontend constants only when the response has no entry for the team. Unknown team -> []
 export function teamMembers(teamKey, responseTeams) {
   const team = DASHBOARD_TEAMS.find((t) => t.key === teamKey);
   if (!team) return [];
   const fromResponse = Array.isArray(responseTeams)
     ? responseTeams.find((t) => t && t.key === teamKey)
     : null;
-  const names = cleanNames(fromResponse?.pic_names);
-  return names.length ? names : cleanNames(team.fallbackPicNames);
+  if (fromResponse && Array.isArray(fromResponse.pic_names)) return cleanNames(fromResponse.pic_names);
+  return cleanNames(team.fallbackPicNames);
 }
 
-// "Team Singapore: Alexandra, Bali, Martin"; "" for an unknown team
+// "Team Singapore: Alexandra, Bali, Martin" ("Team X: no PIC assigned" when the list is empty); "" for an unknown team
 export function teamMemberLine(teamKey, responseTeams) {
   const team = DASHBOARD_TEAMS.find((t) => t.key === teamKey);
   if (!team) return "";
-  return `Team ${team.label}: ${teamMembers(teamKey, responseTeams).join(", ")}`;
+  const names = teamMembers(teamKey, responseTeams);
+  return `Team ${team.label}: ${names.length ? names.join(", ") : "no PIC assigned"}`;
 }
 
 const positive = (value) => Number.isFinite(Number(value)) && Number(value) > 0;
