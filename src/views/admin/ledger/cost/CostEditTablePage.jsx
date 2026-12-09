@@ -5,6 +5,7 @@ import {
   Badge,
   Box,
   Button,
+  Checkbox,
   Flex,
   Heading,
   Icon,
@@ -17,6 +18,7 @@ import {
 } from "@chakra-ui/react";
 import { MdArrowBack, MdClose, MdOpenInNew } from "react-icons/md";
 import { Prompt, useHistory, useLocation } from "react-router-dom";
+import DateField from "components/forms/DateField";
 import SearchableSelect from "components/forms/SearchableSelect";
 import LedgerEntryTable from "components/ledger/LedgerEntryTable";
 import LedgerCostFileCell from "components/ledger/LedgerCostFileCell";
@@ -243,8 +245,8 @@ export default function CostEditTablePage() {
     (rowKey, columnKey, value) => {
       let patch = { [columnKey]: value };
       if (columnKey === "currency_id") patch = { currency_id: value || "", currency_code: "" };
-      // A date typed here is the real payment date: it ends "pending approval" (the server does not reset it)
-      if (columnKey === "date_agent_paid") patch = { date_agent_paid: value, agent_paid_pending: false };
+      // Same as the form view: clearing the paid date also clears "pending approval"
+      if (columnKey === "date_agent_paid" && !value) patch = { date_agent_paid: "", agent_paid_pending: false };
       updateRow(rowKey, (row) => patchRowValues(row, patch));
     },
     [updateRow]
@@ -323,6 +325,25 @@ export default function CostEditTablePage() {
   const renderCell = ({ column, row, value, onChange, isDisabled }) => {
     const common = { size: "sm", bg: inputBg };
     const { values, baseline } = row;
+    // Date Agent Paid + "Pending approval" tick (same as the form view); the tick shows once a date is set
+    if (column.key === "date_agent_paid") {
+      return (
+        <Box>
+          <DateField {...common} value={value ?? ""} isDisabled={isDisabled} onChange={(e) => onChange(e.target.value)} />
+          {value ? (
+            <Checkbox
+              mt={1}
+              size="sm"
+              isDisabled={isDisabled}
+              isChecked={Boolean(values.agent_paid_pending)}
+              onChange={(e) => patchRow(row.key, { agent_paid_pending: e.target.checked })}
+            >
+              <Text fontSize="xs">Pending approval</Text>
+            </Checkbox>
+          ) : null}
+        </Box>
+      );
+    }
     switch (column.type) {
       case "so":
         return (

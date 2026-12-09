@@ -111,3 +111,24 @@ describe("ledgerColumns", () => {
     INVOICE_TABLE_ENTRY_COLUMNS.filter((c) => !c.derived).forEach((c) => expect(invKeys).toContain(c.key));
   });
 });
+
+describe("edit table headings match form-view labels", () => {
+  const label = (cols, key) => cols.find((c) => c.key === key)?.label;
+
+  test("cost headings", () => {
+    expect(label(COST_TABLE_EDIT_COLUMNS, "currency_amount")).toBe("Currency Amount");
+    expect(label(COST_TABLE_EDIT_COLUMNS, "roe_invoice_date")).toBe("Rate of Exchange on Invoice Date");
+    expect(label(COST_TABLE_EDIT_COLUMNS, "gst_in_amount")).toBe("GST in Amount");
+    expect(label(COST_TABLE_EDIT_COLUMNS, "date_agent_invoice")).toBe("Date Agent Invoice");
+    expect(label(COST_TABLE_EDIT_COLUMNS, "date_due_agent")).toBe("Date Due Agent");
+    expect(label(COST_TABLE_EDIT_COLUMNS, "date_agent_paid")).toBe("Date Agent Paid");
+  });
+
+  test("invoice headings", () => {
+    expect(label(INVOICE_TABLE_EDIT_COLUMNS, "date_sales_invoice")).toBe("Date Sales Invoice");
+    expect(label(INVOICE_TABLE_EDIT_COLUMNS, "currency_amount")).toBe("Currency Amount");
+    expect(label(INVOICE_TABLE_EDIT_COLUMNS, "date_due")).toBe("Date Due");
+    expect(label(INVOICE_TABLE_EDIT_COLUMNS, "date_paid")).toBe("Date Paid");
+    expect(label(INVOICE_TABLE_EDIT_COLUMNS, "vessel_name")).toBe("Vessel Name");
+  });
+});
