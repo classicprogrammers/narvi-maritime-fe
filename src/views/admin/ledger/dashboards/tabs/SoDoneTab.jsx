@@ -1,9 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Badge,
-  Alert,
-  AlertDescription,
-  AlertIcon,
   Box,
   Button,
   ButtonGroup,
@@ -27,7 +24,7 @@ import DashboardPanel from "components/ledger/dashboards/DashboardPanel";
 import DashboardStatTiles from "components/ledger/dashboards/DashboardStatTiles";
 import LedgerSortableHeader from "components/ledger/LedgerSortableHeader";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
-import { getDashboardSoDone, getDashboardSoDoneAll } from "api/ledgerDashboard";
+import { getDashboardSoDone } from "api/ledgerDashboard";
 import { buildMoneyBarOptions, formatMarginPct, sortRows } from "utils/ledgerDashboardData";
 import { soDoneStatusColor, soDoneStatusLabel } from "utils/ledgerDisplay";
 import { formatDateDMY } from "utils/dateFormat";
@@ -36,10 +33,10 @@ import {
   SO_DONE_GROUP_BY,
   SO_DONE_PAGE_SIZE,
   SO_DONE_SORT_KEYS,
+  fillSoDoneMonths,
   formatSoDoneUndatedNote,
-  groupSoDoneByClient,
-  groupSoDoneByMonth,
   nextSoDoneSort,
+  soDoneClientGroups,
   soDoneDetailPath,
   soDonePageInfo,
 } from "utils/ledgerSoDone";
@@ -109,8 +106,8 @@ function SoDonePager({ page, totalCount, pageSize, onPage, mutedColor }) {
 
 // Props from the page: { period: { date_from, date_to, label }, interval, basis, clientId, clientLabel, regionFys }
 // clientId is optional here (empty = all clients). interval and basis are ignored (never sent).
-// Group by SO (default): one server page + server sort. Client / Period: every matching order is fetched once
-// (getDashboardSoDoneAll) and grouped here; that fetch only runs while one of those views is open.
+// Group by SO (default): one server page + server sort. Client / Period: one request with group_by=client|month and
+// page_size 1; the server groups cover all matching orders. That request only runs while one of those views is open.
 export default function SoDoneTab({ period, clientId, onClientChange }) {
   const textColor = useColorModeValue("secondaryGray.900", "white");
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
@@ -144,12 +141,19 @@ export default function SoDoneTab({ period, clientId, onClientChange }) {
   const isSo = groupBy === "so";
   const soResult = useLedgerDashboard(getDashboardSoDone, params, { enabled: isSo });
 
-  const allParams = useMemo(
-    () => ({ date_from: period?.date_from, date_to: period?.date_to, client_id: clientId }),
-    [period?.date_from, period?.date_to, clientId]
+  const groupParams = useMemo(
+    () => ({
+      date_from: period?.date_from,
+      date_to: period?.date_to,
+      client_id: clientId,
+      page: 1,
+      page_size: 1,
+      group_by: groupBy === "client" ? "client" : "month",
+    }),
+    [period?.date_from, period?.date_to, clientId, groupBy]
   );
-  const allResult = useLedgerDashboard(getDashboardSoDoneAll, allParams, { enabled: !isSo });
-  const { data, isLoading, error, reload } = isSo ? soResult : allResult;
+  const groupResult = useLedgerDashboard(getDashboardSoDone, groupParams, { enabled: !isSo });
+  const { data, isLoading, error, reload } = isSo ? soResult : groupResult;
 
   // Page beyond the last page (rows deleted meanwhile): jump to the last page (or 1) once.
   const rowsEmptyBeyondFirst = isSo && Boolean(data) && !isLoading && data.rows.length === 0 && page > 1;
@@ -177,20 +181,21 @@ export default function SoDoneTab({ period, clientId, onClientChange }) {
         : { sortBy: key, sortOrder: key === "client" ? "asc" : "desc" }
     );
 
-  const groupRows = !isSo && data && !data.tooMany ? data.rows : null;
+  // Ignore a stale response that belongs to the other grouped view
+  const serverGroups = !isSo && data?.group_by === (groupBy === "client" ? "client" : "month") ? data.groups : null;
   const clientGroups = useMemo(
     () =>
-      groupRows && groupBy === "client"
-        ? sortRows(groupSoDoneByClient(groupRows), groupSort.sortBy, groupSort.sortOrder)
+      serverGroups && groupBy === "client"
+        ? sortRows(soDoneClientGroups(serverGroups), groupSort.sortBy, groupSort.sortOrder)
         : [],
-    [groupRows, groupBy, groupSort.sortBy, groupSort.sortOrder]
+    [serverGroups, groupBy, groupSort.sortBy, groupSort.sortOrder]
   );
   const dateFrom = period?.date_from;
   const dateTo = period?.date_to;
   const monthGroups = useMemo(
     () =>
-      groupRows && groupBy === "period" ? groupSoDoneByMonth(groupRows, { date_from: dateFrom, date_to: dateTo }) : [],
-    [groupRows, groupBy, dateFrom, dateTo]
+      serverGroups && groupBy === "period" ? fillSoDoneMonths(serverGroups, { date_from: dateFrom, date_to: dateTo }) : [],
+    [serverGroups, groupBy, dateFrom, dateTo]
   );
   const monthLabels = useMemo(() => monthGroups.map((g) => g.label), [monthGroups]);
   const chartSeries = useMemo(
@@ -269,27 +274,6 @@ export default function SoDoneTab({ period, clientId, onClientChange }) {
     </Tr>
   ) : null;
 
-  const groupNotice = !data
-    ? null
-    : data.tooMany ? (
-      <Alert status="warning" borderRadius="12px" mt={4}>
-        <AlertIcon />
-        <AlertDescription>
-          Too many orders to group ({data.total_count}). Choose a shorter period or a client.
-        </AlertDescription>
-      </Alert>
-    ) : !data.complete ? (
-      <Alert status="warning" borderRadius="12px" mt={4}>
-        <AlertIcon />
-        <AlertDescription flex="1">
-          Some orders changed while loading; group totals may not match the tiles. Reload.
-        </AlertDescription>
-        <Button size="sm" ml={3} onClick={reload}>
-          Reload
-        </Button>
-      </Alert>
-    ) : null;
-
   const clientColumns = [
     ["Client", "client", false],
     ["SO count", "so_count", true],
@@ -330,7 +314,7 @@ export default function SoDoneTab({ period, clientId, onClientChange }) {
                     textAlign="left"
                     onClick={() => {
                       // Sets the page Client filter, then shows that client's orders.
-                      if (onClientChange) onClientChange(String(g.client_id));
+                      if (onClientChange) onClientChange(String(g.client_id), g.client);
                       setGroupBy("so");
                     }}
                   >
@@ -387,8 +371,7 @@ export default function SoDoneTab({ period, clientId, onClientChange }) {
   const groupedView = data ? (
     <>
       {tilesView}
-      {groupNotice}
-      {data.tooMany ? null : groupBy === "client" ? clientView : periodView}
+      {groupBy === "client" ? clientView : periodView}
       {undatedView}
     </>
   ) : null;

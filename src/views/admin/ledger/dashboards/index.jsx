@@ -208,14 +208,14 @@ export default function LedgerDashboards() {
   const handleClearFilters = () =>
     setState((prev) => resetFilters(prev, defaultState(fyChoices)));
 
-  const handleClientChange = (value) => {
+  const handleClientChange = (value, label) => {
     const found = clientOptions.find(
       (client) => String(client.id) === String(value),
     );
     setState((prev) => ({
       ...prev,
       clientId: value || "",
-      clientLabel: found ? found.name : "",
+      clientLabel: found ? found.name : label || "",
     }));
   };
 

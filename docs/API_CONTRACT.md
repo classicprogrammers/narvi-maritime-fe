@@ -100,6 +100,16 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
   - All the order's sales and costs count in its single row. Cancelled and Bunker lines are excluded.
   - A Done order with no dated invoice is not in the rows, only in `undated`.
   - MSO: a Done MSO has one row that includes its child orders (`is_mso` true). The children get no row of their own. A Done child whose MSO is not Done has its own row.
+- Confirmed answers:
+  - `margin` is a RATIO (0.125 = 12.5%), 4 decimals, `null` when sale is 0, in rows, totals and groups.
+  - Paging has a fixed tie-breaker: `sort_by`, then `sale_order_id` in the `sort_order` direction, so no row repeats or is skipped between pages.
+  - `client`, `client_id`, `vessel`, `vessel_id` are `false` when empty. `last_invoice_date` is always a `YYYY-MM-DD` string. `so_number` and amounts are never null. `so_done_status` is always `done`.
+  - Errors are HTTP 400 `{status:"error", message}`.
+  - `available_fy`: `{from, to, from_label, to_label, fys:[{fy, label}]}`.
+- Optional param `group_by=client|month`. The response then has `groups` (`null` when `group_by` is not sent) and `group_by`:
+  - Client groups `{client_id, client, so_count, sale_usd, cost_usd, profit_usd, margin}`, sorted by `sale_usd` desc. Orders without a client form one group with `client_id` false.
+  - Month groups `{key "YYYY-MM", label like "Nov 2026", so_count, sale_usd, cost_usd, profit_usd, margin}`, sorted oldest first.
+  - Groups cover ALL matching rows (not only the page) and follow `client_id` and the date range. Send a small `page_size` when only the groups are needed.
 
 ### Ledger dashboard: Singapore / Greece (`region-sales`, confirmed by backend)
 - `GET /api/ledger/dashboard/region-sales?fy=<start year>` (`fy` repeated). Same path, params, months and totals fields as before; new fields are added beside them.

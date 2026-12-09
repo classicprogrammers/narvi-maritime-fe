@@ -1,13 +1,6 @@
 import api from "./axios";
 import { getApiEndpoint } from "../config/api";
-import mapWithConcurrency from "../utils/mapWithConcurrency";
-import {
-  SO_DONE_SORT_KEYS,
-  SO_DONE_FETCH_PAGE_SIZE,
-  SO_DONE_GROUP_MAX_ROWS,
-  dedupeSoDoneRows,
-  isSoDoneLoadComplete,
-} from "../utils/ledgerSoDone";
+import { SO_DONE_SORT_KEYS } from "../utils/ledgerSoDone";
 
 // Contract confirmed by backend (docs/specs/004-ledger-dashboards.md, "Backend answers (confirmed)").
 // Endpoint knowledge lives only here and in src/config/api.js.
@@ -497,6 +490,9 @@ export const getDashboardRegionSales = async ({ fys } = {}) => {
 };
 
 // Spec 013 (confirmed by backend): own whitelist, never interval / basis / so_date.
+const SO_DONE_MAX_PAGE_SIZE = 500;
+const SO_DONE_GROUP_BY_KEYS = ["client", "month"];
+
 const buildSoDoneParams = (params = {}) => {
   const requestParams = {};
   ["date_from", "date_to", "client_id"].forEach((key) => {
@@ -509,10 +505,11 @@ const buildSoDoneParams = (params = {}) => {
   if (Number.isFinite(page) && page >= 1) requestParams.page = page;
   const pageSize = Math.floor(Number(params.page_size));
   if (params.page_size != null && params.page_size !== "" && Number.isFinite(pageSize)) {
-    requestParams.page_size = Math.min(SO_DONE_FETCH_PAGE_SIZE, Math.max(1, pageSize));
+    requestParams.page_size = Math.min(SO_DONE_MAX_PAGE_SIZE, Math.max(1, pageSize));
   }
   if (SO_DONE_SORT_KEYS.includes(params.sort_by)) requestParams.sort_by = params.sort_by;
   if (params.sort_order === "asc" || params.sort_order === "desc") requestParams.sort_order = params.sort_order;
+  if (SO_DONE_GROUP_BY_KEYS.includes(params.group_by)) requestParams.group_by = params.group_by;
   return requestParams;
 };
 
@@ -534,8 +531,26 @@ const normalizeSoDoneRow = (row) => ({
   last_invoice_date: strOrNull(row?.last_invoice_date),
 });
 
+// Server groups cover ALL matching rows (not only the page). Client group: { client_id (false -> null), client, ... },
+// month group: { key "YYYY-MM", label, ... }. margin is a ratio, null when sale is 0. null when group_by was not sent.
+const normalizeSoDoneGroups = (groups, groupBy) =>
+  Array.isArray(groups)
+    ? groups.filter(isPlainObject).map((g) => ({
+        ...(groupBy === "month"
+          ? { key: str(g.key), label: str(g.label) || str(g.key) }
+          : { client_id: idOrNull(g.client_id), client: str(g.client) }),
+        so_count: num(g.so_count),
+        sale_usd: num(g.sale_usd),
+        cost_usd: num(g.cost_usd),
+        profit_usd: num(g.profit_usd),
+        margin: marginOrNull(g.margin),
+      }))
+    : null;
+
 export const getDashboardSoDone = async (params = {}) => {
-  const payload = await request("LEDGER_DASHBOARD_SO_DONE", buildSoDoneParams(params), "Failed to load SO case Done");
+  const requestParams = buildSoDoneParams(params);
+  const payload = await request("LEDGER_DASHBOARD_SO_DONE", requestParams, "Failed to load SO case Done");
+  const groupBy = SO_DONE_GROUP_BY_KEYS.includes(payload.group_by) ? payload.group_by : requestParams.group_by || null;
   const rows = list(payload.rows).map(normalizeSoDoneRow);
   const totals = {
     so_count: num(payload.totals?.so_count),
@@ -554,33 +569,9 @@ export const getDashboardSoDone = async (params = {}) => {
     page_size: num(payload.page_size),
     sort_by: strOrNull(payload.sort_by),
     sort_order: strOrNull(payload.sort_order),
+    group_by: groupBy,
+    groups: normalizeSoDoneGroups(payload.groups, groupBy),
     ...normalizeMeta(payload),
-  };
-};
-
-// Every page of the matching set (for client-side grouping). A failed page rejects the whole call.
-// tooMany: total_count > maxRows -> stops after page 1 with no rows. complete: every order arrived exactly once.
-export const getDashboardSoDoneAll = async (params = {}, { maxRows = SO_DONE_GROUP_MAX_ROWS, concurrency = 3 } = {}) => {
-  const pageParams = (page) => ({
-    ...params,
-    page,
-    page_size: SO_DONE_FETCH_PAGE_SIZE,
-    sort_by: "so_number",
-    sort_order: "asc",
-  });
-  const first = await getDashboardSoDone(pageParams(1));
-  if (first.total_count > maxRows) return { ...first, rows: [], complete: false, tooMany: true };
-  const pageCount = Math.ceil(first.total_count / SO_DONE_FETCH_PAGE_SIZE);
-  const pages = Array.from({ length: Math.max(0, pageCount - 1) }, (_, i) => i + 2);
-  const results = await mapWithConcurrency(pages, concurrency, (page) => getDashboardSoDone(pageParams(page)));
-  const failed = results.find((r) => !r.ok);
-  if (failed) throw failed.error;
-  const allRows = [first, ...results.map((r) => r.value)].flatMap((p) => p.rows);
-  return {
-    ...first,
-    rows: dedupeSoDoneRows(allRows),
-    complete: isSoDoneLoadComplete(allRows, first.total_count),
-    tooMany: false,
   };
 };
 

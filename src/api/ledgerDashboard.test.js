@@ -10,7 +10,6 @@ import {
   getDashboardRegionSales,
   getDashboardClientTurnover,
   getDashboardSoDone,
-  getDashboardSoDoneAll,
 } from "./ledgerDashboard";
 import { getApiEndpoint } from "../config/api";
 import { dashboardErrorMessage, DASHBOARD_NOT_AVAILABLE_TEXT } from "utils/ledgerDashboardData";
@@ -862,18 +861,6 @@ describe("ledgerDashboard api", () => {
       last_invoice_date: "2026-03-10",
       ...extra,
     });
-    // Serves page N of `ids` (split by the requested page_size)
-    const mockPages = (ids, totalCount = ids.length) => {
-      api.get.mockImplementation((url, { params }) => {
-        const size = params.page_size;
-        const slice = ids.slice((params.page - 1) * size, params.page * size);
-        return Promise.resolve({
-          data: { rows: slice.map((id) => row(id)), total_count: totalCount, page: params.page, page_size: size },
-        });
-      });
-    };
-    const idsUpTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
-
     test("endpoint key maps to the so-done path", () => {
       expect(getApiEndpoint("LEDGER_DASHBOARD_SO_DONE")).toBe("/api/ledger/dashboard/so-done");
     });
@@ -985,87 +972,57 @@ describe("ledgerDashboard api", () => {
       expect(empty.available_fy).toBeNull();
     });
 
-    test("fetch-all: one page makes one call with page_size 500 and fixed sort", async () => {
-      mockPages(idsUpTo(3));
-      const res = await getDashboardSoDoneAll({ date_from: "2026-03-01", date_to: "2026-03-31", client_id: 4 });
-      expect(api.get).toHaveBeenCalledTimes(1);
-      expect(api.get).toHaveBeenCalledWith("/api/ledger/dashboard/so-done", {
-        params: {
-          date_from: "2026-03-01",
-          date_to: "2026-03-31",
-          client_id: 4,
-          page: 1,
-          page_size: 500,
-          sort_by: "so_number",
-          sort_order: "asc",
+    test("group_by is sent only for client / month", async () => {
+      api.get.mockResolvedValue({ data: {} });
+      await getDashboardSoDone({ date_from: "2026-03-01", date_to: "2026-03-31", group_by: "month", page_size: 1 });
+      expect(api.get).toHaveBeenLastCalledWith("/api/ledger/dashboard/so-done", {
+        params: { date_from: "2026-03-01", date_to: "2026-03-31", page_size: 1, group_by: "month" },
+      });
+      await getDashboardSoDone({ group_by: "client" });
+      expect(api.get).toHaveBeenLastCalledWith("/api/ledger/dashboard/so-done", { params: { group_by: "client" } });
+      await getDashboardSoDone({ group_by: "week" });
+      expect(api.get).toHaveBeenLastCalledWith("/api/ledger/dashboard/so-done", { params: {} });
+    });
+
+    test("groups are null when group_by was not sent", async () => {
+      api.get.mockResolvedValue({ data: { rows: [], groups: null, group_by: null } });
+      const res = await getDashboardSoDone();
+      expect(res.groups).toBeNull();
+      expect(res.group_by).toBeNull();
+    });
+
+    test("client groups: client_id false -> null, margin ratio kept, null margin", async () => {
+      api.get.mockResolvedValue({
+        data: {
+          rows: [],
+          group_by: "client",
+          groups: [
+            { client_id: 4, client: "ACME", so_count: "2", sale_usd: "200", cost_usd: 150, profit_usd: 50, margin: 0.25 },
+            { client_id: false, client: false, so_count: 1, sale_usd: 0, cost_usd: 5, profit_usd: -5, margin: null },
+          ],
         },
       });
-      expect(res.rows).toHaveLength(3);
-      expect(res).toMatchObject({ complete: true, tooMany: false, total_count: 3 });
+      const res = await getDashboardSoDone({ group_by: "client" });
+      expect(res.group_by).toBe("client");
+      expect(res.groups).toEqual([
+        { client_id: 4, client: "ACME", so_count: 2, sale_usd: 200, cost_usd: 150, profit_usd: 50, margin: 0.25 },
+        { client_id: null, client: "", so_count: 1, sale_usd: 0, cost_usd: 5, profit_usd: -5, margin: null },
+      ]);
     });
 
-    test("fetch-all: three pages are merged in order and complete", async () => {
-      mockPages(idsUpTo(1100));
-      const res = await getDashboardSoDoneAll({ date_from: "2026-03-01", date_to: "2027-02-28" });
-      expect(api.get).toHaveBeenCalledTimes(3);
-      expect(api.get.mock.calls.map(([, { params }]) => params.page).sort()).toEqual([1, 2, 3]);
-      expect(res.rows).toHaveLength(1100);
-      expect(res.rows[0].sale_order_id).toBe(1);
-      expect(res.rows[1099].sale_order_id).toBe(1100);
-      expect(res).toMatchObject({ complete: true, tooMany: false });
-    });
-
-    test("fetch-all: at most 3 requests in flight", async () => {
-      let inFlight = 0;
-      let peak = 0;
-      api.get.mockImplementation(async (url, { params }) => {
-        inFlight += 1;
-        peak = Math.max(peak, inFlight);
-        await Promise.resolve();
-        await Promise.resolve();
-        inFlight -= 1;
-        return { data: { rows: [row(params.page)], total_count: 4500, page: params.page } };
+    test("month groups keep key and label", async () => {
+      api.get.mockResolvedValue({
+        data: {
+          rows: [],
+          groups: [{ key: "2026-11", label: "Nov 2026", so_count: 3, sale_usd: 1000, cost_usd: 875, profit_usd: 125, margin: 0.125 }],
+        },
       });
-      await getDashboardSoDoneAll({});
-      expect(api.get).toHaveBeenCalledTimes(9);
-      expect(peak).toBeLessThanOrEqual(3);
+      const res = await getDashboardSoDone({ group_by: "month" });
+      expect(res.group_by).toBe("month");
+      expect(res.groups).toEqual([
+        { key: "2026-11", label: "Nov 2026", so_count: 3, sale_usd: 1000, cost_usd: 875, profit_usd: 125, margin: 0.125 },
+      ]);
     });
 
-    test("fetch-all: a duplicate across pages is removed and complete is false", async () => {
-      api.get.mockImplementation((url, { params }) =>
-        Promise.resolve({
-          data: {
-            rows: params.page === 1 ? [row(1), row(2)] : [row(2), row(3)],
-            total_count: 600,
-            page: params.page,
-          },
-        })
-      );
-      const res = await getDashboardSoDoneAll({});
-      expect(res.rows.map((r) => r.sale_order_id)).toEqual([1, 2, 3]);
-      expect(res.complete).toBe(false);
-      expect(res.tooMany).toBe(false);
-    });
-
-    test("fetch-all: total_count above maxRows stops after one call with tooMany", async () => {
-      mockPages(idsUpTo(10), 5001);
-      const res = await getDashboardSoDoneAll({});
-      expect(api.get).toHaveBeenCalledTimes(1);
-      expect(res).toMatchObject({ tooMany: true, complete: false, rows: [], total_count: 5001 });
-      api.get.mockClear();
-      mockPages(idsUpTo(10), 11);
-      const small = await getDashboardSoDoneAll({}, { maxRows: 10 });
-      expect(api.get).toHaveBeenCalledTimes(1);
-      expect(small.tooMany).toBe(true);
-    });
-
-    test("fetch-all: a rejected page rejects the whole call", async () => {
-      api.get.mockImplementation((url, { params }) =>
-        params.page === 2
-          ? Promise.reject(Object.assign(new Error("boom"), { response: { status: 500 } }))
-          : Promise.resolve({ data: { rows: [row(params.page)], total_count: 1100, page: params.page } })
-      );
-      await expect(getDashboardSoDoneAll({})).rejects.toMatchObject({ message: "boom", response: { status: 500 } });
-    });
   });
 });

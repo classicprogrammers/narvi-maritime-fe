@@ -8,6 +8,23 @@ margin: an SO counts as done at its last client invoice date, so all its sales a
 This is "Step 2" from spec 012 Appendix A. The backend has now CONFIRMED a different contract from the one proposed
 there: `so-done`, not `shipping-orders`, and no `so_date` param. This spec follows the confirmed contract only.
 
+## Spec amendment (backend answers; supersedes the fetch-all design below)
+The backend confirmed Q-B1 to Q-B6 and added `group_by=client|month` (see docs/API_CONTRACT.md, so-done section).
+- **Replaces fetch-all.** The Client and Period views each send ONE request to `getDashboardSoDone` with `group_by`
+  and `page_size=1`, enabled only while that view is open, and render the server `groups` (they cover all matching
+  rows and follow `client_id` and the date range). Removed: `getDashboardSoDoneAll`, `dedupeSoDoneRows`,
+  `isSoDoneLoadComplete`, `sumSoDoneRows`, `groupSoDoneByClient`, `groupSoDoneByMonth`, `SO_DONE_FETCH_PAGE_SIZE`,
+  `SO_DONE_GROUP_MAX_ROWS`, and the "too many" and "incomplete / Reload" warnings (AC7 now: one request per grouped
+  view, no cap, a failed request shows the error state with Retry). R1, R2 and R3 are closed.
+- Margin is a ratio, null when sale is 0 (R3 confirmed). Paging has a fixed tie-breaker (Q-B2). Empty client,
+  vessel and ids are `false` (normalised to "" / null). Errors are HTTP 400 `{status:"error", message}`.
+- Period view: new util `fillSoDoneMonths` adds zero rows for months of the period the server omits (AC8 holds). There
+  is no "Other" row; a server month outside the period (should not happen) is appended so sums stay exact.
+- Client view: new util `soDoneClientGroups` labels the `client_id` false group "No client". The client row click
+  calls `onClientChange(id, name)`; `handleClientChange(value, label)` in `index.jsx` uses the passed name when the
+  id is not in the master list, so the Client select no longer shows blank / "All clients" for the filtered client.
+- Total rows and tiles still come from the server `totals`.
+
 ## Confirmed backend contract (verbatim from the backend; the only endpoint this spec uses)
 `GET /api/ledger/dashboard/so-done`
 - Params:

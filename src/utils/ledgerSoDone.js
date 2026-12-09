@@ -1,6 +1,5 @@
 // Pure helpers for the Master Ledger dashboard tab "SO case Done" (spec 013).
 import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
-import { marginPct } from "./ledgerDashboardData";
 import { bucketLabel, monthKeysBetween } from "./ledgerDashboardPeriod";
 
 export const SO_DONE_SORT_KEYS = [
@@ -15,8 +14,6 @@ export const SO_DONE_SORT_KEYS = [
 ];
 export const DEFAULT_SO_DONE_SORT = { sortBy: "last_invoice_date", sortOrder: "desc" };
 export const SO_DONE_PAGE_SIZE = 50;
-export const SO_DONE_FETCH_PAGE_SIZE = 500; // contract max
-export const SO_DONE_GROUP_MAX_ROWS = 5000;
 export const SO_DONE_GROUP_BY = ["so", "client", "period"];
 
 const TEXT_SORT_KEYS = ["so_number", "client", "vessel"];
@@ -51,77 +48,32 @@ export const soDonePageInfo = (totalCount, page, pageSize) => {
   };
 };
 
-// First occurrence per sale_order_id is kept. Rows without an id are never merged (all kept).
-export const dedupeSoDoneRows = (rows) => {
-  const seen = new Set();
-  return (Array.isArray(rows) ? rows : []).filter((row) => {
-    if (!row) return false;
-    if (!hasValue(row.sale_order_id)) return true;
-    const id = String(row.sale_order_id);
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
-};
-
-// Sums rows; profit is the summed row profit and margin = profit / sale of the sums (never an average of row margins).
-export const sumSoDoneRows = (rows) => {
-  const list = (Array.isArray(rows) ? rows : []).filter(Boolean);
-  const sum = (key) => list.reduce((acc, row) => acc + (toNumber(row[key]) ?? 0), 0);
-  const sale = sum("sale_usd");
-  const profit = sum("profit_usd");
-  return {
-    so_count: list.length,
-    sale_usd: sale,
-    cost_usd: sum("cost_usd"),
-    profit_usd: profit,
-    margin: marginPct(profit, sale),
-  };
-};
-
 export const NO_CLIENT_LABEL = "No client";
 
-// [{ key, client_id, client, ...sum }] in first-seen order. Rows without a client go under "No client".
-export const groupSoDoneByClient = (rows) => {
-  const groups = new Map();
-  (Array.isArray(rows) ? rows : []).filter(Boolean).forEach((row) => {
-    const hasClient = hasValue(row.client_id) || hasValue(row.client);
-    const key = hasClient ? (hasValue(row.client_id) ? `id:${row.client_id}` : `name:${row.client}`) : "none";
-    if (!groups.has(key)) {
-      groups.set(key, {
-        key,
-        client_id: hasValue(row.client_id) ? row.client_id : null,
-        client: hasValue(row.client) ? String(row.client) : NO_CLIENT_LABEL,
-        rows: [],
-      });
-    }
-    groups.get(key).rows.push(row);
-  });
-  return [...groups.values()].map(({ rows: groupRows, ...meta }) => ({ ...meta, ...sumSoDoneRows(groupRows) }));
-};
+// Server client groups: client_id null / name "" (backend false) -> "No client". Order is kept.
+export const soDoneClientGroups = (groups) =>
+  (Array.isArray(groups) ? groups : []).filter(Boolean).map((g) => ({
+    ...g,
+    key: hasValue(g.client_id) ? `id:${g.client_id}` : "none",
+    client: hasValue(g.client) ? String(g.client) : NO_CLIENT_LABEL,
+  }));
 
-// One entry per month of the period (date order, empty months = 0), from last_invoice_date.slice(0, 7).
-// Rows outside the period (or without a date) go to one { key: "other", isOther: true } entry, only when needed.
-export const groupSoDoneByMonth = (rows, { date_from, date_to } = {}) => {
+// Server month groups -> one entry per month of the period (date order, months the server omits = zeros).
+// A server group outside the period (should not happen) is kept after them so the sums stay exact.
+export const fillSoDoneMonths = (groups, { date_from, date_to } = {}) => {
+  const byKey = new Map((Array.isArray(groups) ? groups : []).filter(Boolean).map((g) => [g.key, g]));
   const keys = monthKeysBetween(date_from, date_to);
-  const buckets = new Map(keys.map((key) => [key, []]));
-  const other = [];
-  (Array.isArray(rows) ? rows : []).filter(Boolean).forEach((row) => {
-    const month = typeof row.last_invoice_date === "string" ? row.last_invoice_date.slice(0, 7) : "";
-    if (buckets.has(month)) buckets.get(month).push(row);
-    else other.push(row);
+  const empty = (key) => ({
+    key,
+    label: bucketLabel(key),
+    so_count: 0,
+    sale_usd: 0,
+    cost_usd: 0,
+    profit_usd: 0,
+    margin: null,
   });
-  const result = keys.map((key) => ({ key, label: bucketLabel(key), ...sumSoDoneRows(buckets.get(key)) }));
-  if (other.length) result.push({ key: "other", label: "Other", isOther: true, ...sumSoDoneRows(other) });
-  return result;
-};
-
-// True when every order arrived exactly once: unique rows equal the server total_count and nothing was duplicated.
-export const isSoDoneLoadComplete = (rows, totalCount) => {
-  const list = Array.isArray(rows) ? rows : [];
-  const total = toNumber(totalCount);
-  if (total === null) return false;
-  return dedupeSoDoneRows(list).length === list.length && list.length === total;
+  const extra = [...byKey.keys()].filter((key) => !keys.includes(key)).sort();
+  return [...keys, ...extra].map((key) => byKey.get(key) || empty(key));
 };
 
 // "" when there are no undated orders

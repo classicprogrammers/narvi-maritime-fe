@@ -72,3 +72,53 @@ Two medium issues. Both are small fixes in `SoDoneTab.jsx`. Everything else meet
 - Low - `src/views/admin/ledger/dashboards/index.jsx:211-219` with `SoDoneTab.jsx:333` - **A drilled client that is not in `clientOptions` makes the Client select say "All clients" while the data is filtered.** `handleClientChange` sets `clientLabel` to "" when the id is not found. `SearchableSelect` (`:118-122`) then has no option and no fallback label, so it shows the placeholder, which for this tab is "All clients". This can happen when the master client list failed to load or is still refreshing (`getCached` / `refreshClients`, `:131-178`), or when the client is not in the master list. It is rare, because the list normally holds every client, but in that case the label is misleading, not just blank. **Suggested fix:** let `handleClientChange(value, label)` accept an optional label and use `found ? found.name : label || ""`. Pass `g.client` from the Client view row.
 
 No other new problems found. There are no conditional hooks. The render-time `setPageState` is guarded by a key comparison, so it cannot loop. The page-beyond-last effect still uses the current `filterKey`.
+
+## Re-verify (loop 2): spec amendment, server `group_by` replaces fetch-all
+
+Scope: the uncommitted working-tree diff (8 files) against the "Spec amendment" in docs/specs/013-so-case-done-dashboard.md and the so-done section of docs/API_CONTRACT.md. `git diff staging...HEAD` is empty because the earlier 013 work is already in `e671eb3`.
+
+`npm run check`: exit 0. 86 suites, 793 passed, 4 skipped. The build compiled successfully.
+
+### Verdict: PASS
+
+### Checked and OK
+- **API params** (`src/api/ledgerDashboard.js:493-514`): `group_by` is sent only when it is `client` or `month`. Any other value is dropped (tested with `week`). `page_size` is still clamped to 1..500 through a local `SO_DONE_MAX_PAGE_SIZE`. The whitelist still never sends `interval`, `basis` or `so_date`.
+- **Groups normaliser** (`:536-548`, `:550-575`):
+  - `groups` is `null` when the payload has no array.
+  - Client groups map `client_id` false to null and `client` false to "".
+  - Month groups keep `key` and use the key when `label` is missing.
+  - `margin` goes through `marginOrNull`, so the ratio is kept and null stays null.
+  - `group_by` uses the server echo when it is valid, otherwise the requested value, otherwise null.
+  - Tests cover each of these cases.
+- **`fillSoDoneMonths`** (`src/utils/ledgerSoDone.js`):
+  - Every month of the period appears in date order.
+  - Months the server omits get zero values with `margin: null`.
+  - A server month outside the period is appended after the period months, sorted.
+  - `null` input gives all-zero months.
+  - Tests cover each of these cases.
+- **`soDoneClientGroups`**: a group with no client is labelled "No client" with key `none`. Order is kept, and the tab then sorts the groups on the client side (AC9).
+- **SoDoneTab requests** (`SoDoneTab.jsx:144-156`):
+  - Each grouped view sends one `getDashboardSoDone` request with `page: 1`, `page_size: 1` and `group_by` set to `client` or `month`.
+  - That request is enabled only while `groupBy !== "so"`. The SO request is enabled only in the SO view.
+  - Switching from Client to Period changes `groupParams`, so the view sends one new request.
+- **Stale guard** (`:185`): groups are used only when `data.group_by` matches the open view. Until the new response arrives, a late or previous response for the other view renders no group rows. The hook's latest-token guard still drops responses that are out of order.
+- **Fetch-all code is gone:** a search for `getDashboardSoDoneAll`, `dedupeSoDoneRows`, `sumSoDoneRows`, `groupSoDoneBy*`, `isSoDoneLoadComplete`, `SO_DONE_FETCH_PAGE_SIZE` and `SO_DONE_GROUP_MAX_ROWS` finds no matches in `src/`. These are also gone:
+  - the `Alert*` imports, the `marginPct` import and the `groupNotice` UI;
+  - the `ledgerSoDone` and `mapWithConcurrency` imports in the API module.
+
+  `mapWithConcurrency` itself stays because the spec 007 edit pages use it. The remaining imports and exports are all used, and lint is clean.
+- **SO view is unaffected.** `params`, paging, server sort, `activeSort` and the pager are byte-identical to loop 1.
+- **Tiles and Total rows** still come from the server `totals` in every view (AC4, AC9).
+- **Client row click** (`:315-319`): calls `onClientChange(String(g.client_id), g.client)` and then `setGroupBy("so")`. The "No client" group (`client_id` null) is plain text, not a button.
+- **`index.jsx` `handleClientChange(value, label)`:** uses the master-list name first, then the passed label, then "". The other caller is `SearchableSelect` in select mode, which calls `onChange(valueKey)` with one argument (`SearchableSelect.jsx:266`), so other tabs keep the old behaviour. This closes the loop-1 Low finding.
+- **Docs match code:** the API_CONTRACT group shapes, ratio margin, false-when-empty and `page_size` advice match the normaliser and the tab. The spec amendment lists exactly the symbols that were removed and added.
+- **CLAUDE.md rules:**
+  - The only endpoint is `LEDGER_DASHBOARD_SO_DONE` (documented).
+  - There is no `ledgerDashboardMetrics` import.
+  - The diff adds no hardcoded colours. Colours are theme tokens through `useColorModeValue`.
+  - There are no new dependencies.
+
+### Findings
+Docs only. Neither finding blocks.
+- Low - `docs/qa/013-so-case-done-dashboard-qa.md:23-25,34-35` - the QA report still describes fetch-all for AC7-AC9: `getDashboardSoDoneAll`, tooMany, the incomplete warning and `groupSoDoneByMonth` with "Other". - Re-run or amend the QA rows for AC7-AC9 against the `group_by` design before CP4.
+- Low - `docs/PROGRESS.md:133-134` - the entry still says the work is uncommitted and R3 (ratio vs percent) is unconfirmed. It also does not mention the amendment. - Update it when the phase ends.
