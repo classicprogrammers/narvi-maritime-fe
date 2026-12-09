@@ -5,6 +5,7 @@ import { SoDestinationsTab, SoOriginsTab } from "./tabs/SoVolumeTab";
 import TurnoverTab from "./tabs/TurnoverTab";
 import RegionSalesTab from "./tabs/RegionSalesTab";
 import ClientTurnoverTab from "./tabs/ClientTurnoverTab";
+import SoDoneTab from "./tabs/SoDoneTab";
 
 // One entry per dashboard tab, in display order. `filter`: "none" | "period" | "fyMulti".
 // Every Component receives { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }.
@@ -24,6 +25,8 @@ export const DASHBOARD_TABS = [
     needsClient: true,
     Component: ClientTurnoverTab,
   },
+  // clientOptional: the Client select is shown but may stay empty (all clients).
+  { key: "so-done", label: "SO case Done", filter: "period", showInterval: false, clientOptional: true, needsClient: false, Component: SoDoneTab },
 ];
 
 export const DEFAULT_TAB_KEY = DASHBOARD_TABS[0].key;

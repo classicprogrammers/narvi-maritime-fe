@@ -64,6 +64,9 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 ### Cost DB selected totals (`src/api/ledgerCost.js`)
 - `POST /api/ledger/cost/summary` body = the same filter values the Cost DB list sends (`search`, `so_number`, `agent_id`, `client_id`, `vessel_id`, `currency_id`, `biz_category`, `agent_paid_status`, `destination`, `so_done_status`, `client_case_invoice_ref`, `state`, `date_*_from/to`; empty ones left out), plus `ids` only when rows are ticked. Response unchanged: `count`, `by_currency[]`, `total_usd_cost`, `mixed_currencies`. Shown above the table as "Totals for all matching records" (no ticked rows) or "Selected totals". Needs the backend to accept filters; confirm final parameter names.
 
+### Invoice DB totals (`src/api/ledgerInvoice.js`, confirmed by backend)
+- `POST /api/ledger/invoice/summary` body = the invoice list filters (`search`, `so_number`, `client_id`, `invoice_number`, `payment_status`, `destination`, `so_done_status`, `client_case_invoice_ref`, `issued_by_id`, `date_sales_invoice_*`, `date_due_*`, `date_paid_*`; empty ones left out), plus `ids` only when rows are ticked (must also satisfy the filters). Never send `state`, `page`, `page_size`, `sort_by`, `sort_order` (ignored); cancelled invoices are always excluded. Response: `count`, `by_currency[]` (`currency`, `count`, `currency_amount`, `client_amount_paid`, `invoice_balance` in that currency; `usd_amount`, `usd_balance`), `total_usd_amount`, `total_usd_balance`, `mixed_currencies`. Errors: `{status:"error", message}`. No USD paid total exists (paid is per currency only). Shown above the Invoice DB table as "Totals for all matching records" (no ticked rows) or "Selected totals".
+
 ### Cost invoice numbers across shipping orders (`checkLedgerCostInvoices`)
 - `POST /api/ledger/cost/check-invoice` body `{agent_id, sale_order_id, invoices, exclude_id?}` (`exclude_id` only when editing). Response: `duplicates[]` = same agent + same SO -> saving is blocked and the error shown; `warnings[]` = same agent on OTHER SOs (`invoice, record_id, so_number, booked_by, booked_on`) -> listed and the operator confirms before saving. Server rule: same agent + invoice number is allowed on different SOs, blocked on the same SO. Form: modal with "Confirm and save"; entry/edit tables: the row asks once and the next Save confirms.
 
@@ -78,6 +81,25 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 ### Ledger dashboards: Agents, SO Destinations, SO Origins (confirmed by backend)
 - `GET /api/ledger/dashboard/agents` (date_from, date_to, interval): T/O per agent. rows `{agent_id, agent_name, invoice_count, sale_usd, cost_usd, profit_usd, margin, buckets[{key,cost_usd,invoice_count}]}`, totals + buckets + undated like the other period dashboards. T/O = cost USD of the agent's invoices. Replaces the old "Destinations" tab (the `/destinations` endpoint is no longer used by the UI).
 - `GET /api/ledger/dashboard/so-destinations` and `/so-origins` (date_from, date_to only): rows `{destination | origin, so_count, weight_kg}`, totals `{so_count, weight_kg}`. Origin = stock item origin country; weight = sum of the SO's stock weight (kg).
+
+### Ledger dashboard: SO case Done (`so-done`, confirmed by backend)
+- `GET /api/ledger/dashboard/so-done`
+- Params:
+  - `date_from`, `date_to`: YYYY-MM-DD, required.
+  - Optional `client_id`, `page`, `page_size` (default 50, max 500).
+  - Optional `sort_by`: `so_number` | `client` | `vessel` | `sale_usd` | `cost_usd` | `profit_usd` | `margin` | `last_invoice_date` (default).
+  - Optional `sort_order`: `asc` | `desc` (default `desc`).
+- Rows: `sale_order_id, so_number, client_id, client, vessel_id, vessel, is_mso, so_done_status, sale_usd, cost_usd, profit_usd, margin, last_invoice_date`.
+- The response also has:
+  - `totals {so_count, sale_usd, cost_usd, profit_usd, margin}` over ALL matching rows, not just the page;
+  - `total_count, page, page_size, sort_by, sort_order`;
+  - `available_fy`;
+  - `undated {count, sale_usd, cost_usd}`.
+- Rules:
+  - An order is DONE when its status is set to Done manually. The date of its last client sales invoice places it in the period.
+  - All the order's sales and costs count in its single row. Cancelled and Bunker lines are excluded.
+  - A Done order with no dated invoice is not in the rows, only in `undated`.
+  - MSO: a Done MSO has one row that includes its child orders (`is_mso` true). The children get no row of their own. A Done child whose MSO is not Done has its own row.
 
 ### Ledger dashboard: Singapore / Greece (`region-sales`, confirmed by backend)
 - `GET /api/ledger/dashboard/region-sales?fy=<start year>` (`fy` repeated). Same path, params, months and totals fields as before; new fields are added beside them.

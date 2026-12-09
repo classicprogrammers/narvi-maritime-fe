@@ -396,3 +396,5 @@ to support both via a param, so the client can switch.
 >   with this endpoint, i.e. will the sum of this endpoint's rows for a period equal the `basis=so` totals for the
 >   same `so_date`?
 > - Q-F. Any permission restrictions beyond Master Ledger access (same as the other dashboards)?
+
+> Update (spec 013): the new "SO case Done" tab shows Cost/Profit/Margin always (matched per SO). It is outside the 012 hiding. See docs/specs/013-so-case-done-dashboard.md.

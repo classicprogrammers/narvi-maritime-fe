@@ -476,3 +476,5 @@ The backend is implemented. Its shapes differ from the proposed ones; the normal
   unassigned = sum of each FY's `totals.unassigned_usd` (else of months).
 
 > Update (spec 012): under Count by = "Invoice dates", Cost/Profit/Margin are hidden on Turnover, Client Stats, Client Turnover (and Sale/Profit/Margin on Agents); they show under "By Shipping Order". See docs/specs/012-dashboard-matched-cost-profit.md.
+
+> Update (spec 013): the "SO case Done" tab (so-done) shows matched sale/cost/profit/margin per done SO, per client and per month; spec 012 hiding does not apply to it. See docs/specs/013-so-case-done-dashboard.md.

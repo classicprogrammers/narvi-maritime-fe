@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogBody,
@@ -52,6 +52,7 @@ import {
 } from "react-icons/md";
 import { useHistory } from "react-router-dom";
 import { bulkUpdateLedgerInvoices, cancelLedgerInvoice, getLedgerInvoices } from "api/ledgerInvoice";
+import InvoiceSelectionSummary from "./InvoiceSelectionSummary";
 import { useMasterData } from "hooks/useMasterData";
 import useLedgerIssuerOptions from "hooks/useLedgerIssuerOptions";
 import { useSaveWithDraft } from "hooks/useSaveWithDraft";
@@ -629,6 +630,33 @@ export default function LedgerInvoice() {
       (value) => value != null && String(value).trim() !== ""
     ).length + activeDateCount;
   const hasAdvancedFilters = advancedFilterCount > 0;
+  // Same filter values the list sends (the summary endpoint takes them as its request body and ignores state/sort)
+  const summaryFilters = useMemo(
+    () => ({
+      search: searchQuery,
+      so_number: soNumberQuery,
+      invoice_number: invoiceNumberQuery,
+      client_id: clientId,
+      issued_by_id: issuedById,
+      destination: destinationQuery,
+      payment_status: paymentStatus,
+      so_done_status: soDoneStatus,
+      client_case_invoice_ref: clientCaseRefQuery,
+      ...buildDateRangeParams(dateRanges, INVOICE_DATE_FILTER_FIELDS),
+    }),
+    [
+      searchQuery,
+      soNumberQuery,
+      invoiceNumberQuery,
+      clientId,
+      issuedById,
+      destinationQuery,
+      paymentStatus,
+      soDoneStatus,
+      clientCaseRefQuery,
+      dateRanges,
+    ]
+  );
   const isAdvancedPanelOpen = showAdvancedFilters || hasAdvancedFilters;
 
   const handleToggleAdvancedFilters = () => {
@@ -1144,6 +1172,12 @@ export default function LedgerInvoice() {
                   )}
                 </Flex>
               )}
+              <InvoiceSelectionSummary
+                ids={selectedIds}
+                filters={summaryFilters}
+                hasFilters={hasAdvancedFilters || searchQuery !== ""}
+                borderColor={tableBorderColor}
+              />
               <Box
                 overflowX="auto"
                 sx={{

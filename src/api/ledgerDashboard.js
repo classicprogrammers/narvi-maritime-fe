@@ -1,5 +1,13 @@
 import api from "./axios";
 import { getApiEndpoint } from "../config/api";
+import mapWithConcurrency from "../utils/mapWithConcurrency";
+import {
+  SO_DONE_SORT_KEYS,
+  SO_DONE_FETCH_PAGE_SIZE,
+  SO_DONE_GROUP_MAX_ROWS,
+  dedupeSoDoneRows,
+  isSoDoneLoadComplete,
+} from "../utils/ledgerSoDone";
 
 // Contract confirmed by backend (docs/specs/004-ledger-dashboards.md, "Backend answers (confirmed)").
 // Endpoint knowledge lives only here and in src/config/api.js.
@@ -486,6 +494,94 @@ export const getDashboardRegionSales = async ({ fys } = {}) => {
     };
   }
   return { ...normalizeRegionSalesByMonth(payload), available_fy, ...extras };
+};
+
+// Spec 013 (confirmed by backend): own whitelist, never interval / basis / so_date.
+const buildSoDoneParams = (params = {}) => {
+  const requestParams = {};
+  ["date_from", "date_to", "client_id"].forEach((key) => {
+    const value = params[key];
+    if (value != null && String(value).trim() !== "") {
+      requestParams[key] = typeof value === "string" ? value.trim() : value;
+    }
+  });
+  const page = Math.floor(Number(params.page));
+  if (Number.isFinite(page) && page >= 1) requestParams.page = page;
+  const pageSize = Math.floor(Number(params.page_size));
+  if (params.page_size != null && params.page_size !== "" && Number.isFinite(pageSize)) {
+    requestParams.page_size = Math.min(SO_DONE_FETCH_PAGE_SIZE, Math.max(1, pageSize));
+  }
+  if (SO_DONE_SORT_KEYS.includes(params.sort_by)) requestParams.sort_by = params.sort_by;
+  if (params.sort_order === "asc" || params.sort_order === "desc") requestParams.sort_order = params.sort_order;
+  return requestParams;
+};
+
+const isTrueFlag = (value) => value === true || value === 1 || value === "1" || value === "true";
+
+const normalizeSoDoneRow = (row) => ({
+  sale_order_id: idOrNull(row?.sale_order_id),
+  so_number: str(row?.so_number),
+  client_id: idOrNull(row?.client_id),
+  client: str(row?.client),
+  vessel_id: idOrNull(row?.vessel_id),
+  vessel: str(row?.vessel),
+  is_mso: isTrueFlag(row?.is_mso),
+  so_done_status: str(row?.so_done_status),
+  sale_usd: num(row?.sale_usd),
+  cost_usd: num(row?.cost_usd),
+  profit_usd: num(row?.profit_usd),
+  margin: marginOrNull(row?.margin),
+  last_invoice_date: strOrNull(row?.last_invoice_date),
+});
+
+export const getDashboardSoDone = async (params = {}) => {
+  const payload = await request("LEDGER_DASHBOARD_SO_DONE", buildSoDoneParams(params), "Failed to load SO case Done");
+  const rows = list(payload.rows).map(normalizeSoDoneRow);
+  const totals = {
+    so_count: num(payload.totals?.so_count),
+    sale_usd: num(payload.totals?.sale_usd),
+    cost_usd: num(payload.totals?.cost_usd),
+    profit_usd: num(payload.totals?.profit_usd),
+    margin: marginOrNull(payload.totals?.margin),
+  };
+  const totalCount = firstDefined(payload.total_count, payload.totals?.so_count);
+  return {
+    period: normalizePeriod(payload),
+    rows,
+    totals,
+    total_count: totalCount == null ? rows.length : num(totalCount),
+    page: num(payload.page),
+    page_size: num(payload.page_size),
+    sort_by: strOrNull(payload.sort_by),
+    sort_order: strOrNull(payload.sort_order),
+    ...normalizeMeta(payload),
+  };
+};
+
+// Every page of the matching set (for client-side grouping). A failed page rejects the whole call.
+// tooMany: total_count > maxRows -> stops after page 1 with no rows. complete: every order arrived exactly once.
+export const getDashboardSoDoneAll = async (params = {}, { maxRows = SO_DONE_GROUP_MAX_ROWS, concurrency = 3 } = {}) => {
+  const pageParams = (page) => ({
+    ...params,
+    page,
+    page_size: SO_DONE_FETCH_PAGE_SIZE,
+    sort_by: "so_number",
+    sort_order: "asc",
+  });
+  const first = await getDashboardSoDone(pageParams(1));
+  if (first.total_count > maxRows) return { ...first, rows: [], complete: false, tooMany: true };
+  const pageCount = Math.ceil(first.total_count / SO_DONE_FETCH_PAGE_SIZE);
+  const pages = Array.from({ length: Math.max(0, pageCount - 1) }, (_, i) => i + 2);
+  const results = await mapWithConcurrency(pages, concurrency, (page) => getDashboardSoDone(pageParams(page)));
+  const failed = results.find((r) => !r.ok);
+  if (failed) throw failed.error;
+  const allRows = [first, ...results.map((r) => r.value)].flatMap((p) => p.rows);
+  return {
+    ...first,
+    rows: dedupeSoDoneRows(allRows),
+    complete: isSoDoneLoadComplete(allRows, first.total_count),
+    tooMany: false,
+  };
 };
 
 export const getDashboardClientTurnover = async (params = {}) => {

@@ -8,6 +8,9 @@ The handoff file. The orchestrator rewrites it after every phase. After `/clear`
 ## Phase
 Implemented T1-T12; verifier PASS (docs/qa/004-ledger-dashboards-review.md), findings 1-5,8,11 fixed; npm run check exit 0. WAITING AT CP4. T13 done (backend answers applied); T14 docs after CP4.
 
+## Side task: Invoice DB totals (done, uncommitted)
+Client asked for "Totals for all matching records" on Master Ledger InvoiceDB like CostDB. Backend confirmed `POST /api/ledger/invoice/summary` (see API_CONTRACT). Added `getLedgerInvoiceSummary`/`buildInvoiceSummaryBody` (src/api/ledgerInvoice.js + tests), `InvoiceSelectionSummary.jsx`, wired in invoice/index.jsx. Not yet checked in the browser against the live backend.
+
 ## Branch
 `staging` (no feature branch: CLAUDE.md hard rule + user preference; user confirmed). No commits unless user asks.
 
@@ -125,3 +128,7 @@ Client message points, all frontend done on `staging`; backend confirmed every c
 ## Active feature 012-dashboard-matched-cost-profit
 Spec: docs/specs/012-dashboard-matched-cost-profit.md (T1-T8). Branch: `staging` (no feature branch). CP1 APPROVED by user: all recommended (Q1 show matched metrics under By Shipping Order, hide under Invoice dates; Q2 Agents keeps cost, hides sale/profit/margin; Q3 default Count by unchanged; Q4 hint shown; Q5 hide Client Stats metric switch; Q6 tell client). Phase: CP2 approved, implemented, QA+verifier PASS. Step 2 (By Shipping Order tab) not started; backend message held until client answers the SO date question.
 - 012 T1-T8 DONE (uncommitted): ledgerDashboardMetrics util, undated note includeCost, Turnover/Client Stats/Client Turnover/Agents tabs, hint under filter card (index.jsx). npm run check exit 0. Browser-unverified (no login). Phase: QA + verifier, then commit (user: commit once both pass). Step 2 (By Shipping Order tab) not started.
+
+## Active feature 013-so-case-done-dashboard
+Spec: docs/specs/013-so-case-done-dashboard.md (T1-T10). Backend CONFIRMED GET /api/ledger/dashboard/so-done (contract in spec). Branch `staging`. CP1 APPROVED by user: all recommended (Q1-Q9). Phase: WAITING AT CP2. Also: cancelled stock items now left out of forms by backend (no frontend work). SOA Reset/persist already live.
+- 013 T1-T10 DONE (uncommitted): so-done endpoint config+contract, src/utils/ledgerSoDone.js, API functions, registry+client filter, SoDoneTab.jsx (SO/Client/Period). npm run check exit 0 (86 suites). Browser-unverified. Phase: QA + verifier, then CP4. margin ratio vs percent unconfirmed (R3).

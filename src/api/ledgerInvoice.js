@@ -190,7 +190,38 @@ export const getLedgerInvoiceIssuers = async ({ q } = {}) => {
   return Array.isArray(issuers) ? issuers : [];
 };
 
+// Body of POST /api/ledger/invoice/summary: the list filters (empty ones left out) plus the ticked ids.
+// The endpoint ignores state, page and sort, so they are never sent; cancelled invoices are always excluded.
+const SUMMARY_IGNORED_KEYS = ["state", "page", "page_size", "sort_by", "sort_order"];
+export const buildInvoiceSummaryBody = (filters = {}, ids = []) => {
+  const body = {};
+  Object.entries(filters || {}).forEach(([key, value]) => {
+    if (SUMMARY_IGNORED_KEYS.includes(key)) return;
+    if (value == null || String(value).trim() === "") return;
+    body[key] = typeof value === "string" ? value.trim() : value;
+  });
+  const idList = Array.isArray(ids) ? ids.filter((id) => id != null && id !== "") : [];
+  if (idList.length > 0) body.ids = idList;
+  return body;
+};
+
+// Totals for all matching invoices (narrowed to the ticked rows when ids are sent), one line per currency
+export const getLedgerInvoiceSummary = async ({ filters, ids } = {}) => {
+  const response = await api.post("/api/ledger/invoice/summary", buildInvoiceSummaryBody(filters, ids));
+  const data = response.data || response;
+  unwrapError(data, "Failed to load the invoice totals");
+  const payload = data?.result && data.result.by_currency != null ? data.result : data;
+  return {
+    count: Number(payload.count) || 0,
+    by_currency: Array.isArray(payload.by_currency) ? payload.by_currency : [],
+    total_usd_amount: Number(payload.total_usd_amount) || 0,
+    total_usd_balance: Number(payload.total_usd_balance) || 0,
+    mixed_currencies: Boolean(payload.mixed_currencies),
+  };
+};
+
 export default {
+  getLedgerInvoiceSummary,
   getLedgerInvoices,
   getLedgerInvoiceIssuers,
   getLedgerInvoiceById,

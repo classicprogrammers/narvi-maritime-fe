@@ -110,3 +110,52 @@ describe("ledgerInvoice issuers and issued_by filter", () => {
     expect(none.columns).toEqual(["issued_by"]);
   });
 });
+
+describe("invoice summary", () => {
+  const { buildInvoiceSummaryBody, getLedgerInvoiceSummary } = require("./ledgerInvoice");
+  afterEach(() => jest.clearAllMocks());
+
+  test("body keeps filters, drops empty ones and state/page/sort", () => {
+    expect(
+      buildInvoiceSummaryBody({
+        client_id: 5,
+        search: "  ",
+        state: "active",
+        page: 2,
+        page_size: 50,
+        sort_by: "date_due",
+        sort_order: "asc",
+        date_due_from: "2026-01-01",
+      })
+    ).toEqual({ client_id: 5, date_due_from: "2026-01-01" });
+  });
+
+  test("ids only when rows are ticked", () => {
+    expect(buildInvoiceSummaryBody({ client_id: 5 }, [])).toEqual({ client_id: 5 });
+    expect(buildInvoiceSummaryBody({ client_id: 5 }, [3, 4])).toEqual({ client_id: 5, ids: [3, 4] });
+  });
+
+  test("posts to the summary endpoint and reads totals", async () => {
+    api.post.mockResolvedValue({
+      data: {
+        status: "success",
+        count: 2,
+        by_currency: [{ currency: "USD", count: 2, usd_amount: 10, usd_balance: 4 }],
+        total_usd_amount: 10,
+        total_usd_balance: 4,
+        mixed_currencies: false,
+      },
+    });
+    const res = await getLedgerInvoiceSummary({ filters: { client_id: 5 }, ids: [1, 2] });
+    expect(api.post).toHaveBeenCalledWith("/api/ledger/invoice/summary", { client_id: 5, ids: [1, 2] });
+    expect(res.count).toBe(2);
+    expect(res.total_usd_amount).toBe(10);
+    expect(res.total_usd_balance).toBe(4);
+    expect(res.by_currency).toHaveLength(1);
+  });
+
+  test("throws the server error message", async () => {
+    api.post.mockResolvedValue({ data: { status: "error", message: "ids must be numbers" } });
+    await expect(getLedgerInvoiceSummary({ ids: ["x"] })).rejects.toThrow("ids must be numbers");
+  });
+});

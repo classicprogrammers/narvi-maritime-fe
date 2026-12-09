@@ -275,7 +275,7 @@ export default function LedgerDashboards() {
     ? matchedMetricsHint(showMatchedMetrics(state.basis), state.basis)
     : "";
 
-  const clientControl =activeTab.needsClient ? (
+  const clientControl = activeTab.needsClient || activeTab.clientOptional ? (
     <FormControl w={{ base: "100%", md: "auto" }} minW={{ md: "260px" }} maxW={{ md: "360px" }} flex={{ md: "1 1 260px" }}>
       <FormLabel fontSize="sm" fontWeight="600" mb={2} lineHeight={5}>
         Client
@@ -285,7 +285,7 @@ export default function LedgerDashboards() {
         onChange={handleClientChange}
         options={clientOptions}
         fallbackDisplay={state.clientLabel}
-        placeholder="Select a client"
+        placeholder={activeTab.clientOptional ? "All clients" : "Select a client"}
         size="md"
         h="40px"
         bg={inputBg}
@@ -425,6 +425,7 @@ export default function LedgerDashboards() {
                         basis={normalizeDashboardBasis(state.basis)}
                         clientId={state.clientId}
                         clientLabel={state.clientLabel}
+                        onClientChange={handleClientChange}
                         regionFys={filters.regionFys}
                       />
                     )}
