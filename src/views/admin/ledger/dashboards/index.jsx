@@ -42,6 +42,7 @@ import {
   normalizeDashboardBasis,
   resetFilters,
 } from "utils/ledgerDashboardFilters";
+import { matchedMetricsHint, showMatchedMetrics } from "utils/ledgerDashboardMetrics";
 import { DashboardMetaContext } from "hooks/useLedgerDashboard";
 import { DASHBOARD_TABS, DEFAULT_TAB_KEY } from "./dashboardRegistry";
 
@@ -270,7 +271,11 @@ export default function LedgerDashboards() {
     </FormControl>
   ) : null;
 
-  const clientControl = activeTab.needsClient ? (
+  const matchedHint = activeTab.supportsBasis
+    ? matchedMetricsHint(showMatchedMetrics(state.basis), state.basis)
+    : "";
+
+  const clientControl =activeTab.needsClient ? (
     <FormControl w={{ base: "100%", md: "auto" }} minW={{ md: "260px" }} maxW={{ md: "360px" }} flex={{ md: "1 1 260px" }}>
       <FormLabel fontSize="sm" fontWeight="600" mb={2} lineHeight={5}>
         Client
@@ -398,6 +403,12 @@ export default function LedgerDashboards() {
                     {clearButton}
                   </Flex>
                 </Card>
+              )}
+
+              {matchedHint && (
+                <Text fontSize="sm" color={muted} mb={4}>
+                  {matchedHint}
+                </Text>
               )}
 
               <TabPanels>

@@ -17,6 +17,7 @@ import DashboardStatTiles from "components/ledger/dashboards/DashboardStatTiles"
 import DashboardUndatedNote from "components/ledger/dashboards/DashboardUndatedNote";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
 import { dashboardBasisParams } from "utils/ledgerDashboardFilters";
+import { showMatchedMetrics, visibleMetrics } from "utils/ledgerDashboardMetrics";
 import { getDashboardTurnover } from "api/ledgerDashboard";
 import { bucketLabel } from "utils/ledgerDashboardPeriod";
 import { buildMoneyBarOptions, fillBuckets, formatMarginPct, marginPct } from "utils/ledgerDashboardData";
@@ -25,6 +26,8 @@ import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
 // Turnover dashboard (D4): Actual Sale / Cost / Profit per bucket.
 // Props from the page: { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }
 export default function TurnoverTab({ period, interval, basis }) {
+  // Cost / Profit / Margin only where matched per shipping order (spec 012)
+  const showMatched = showMatchedMetrics(basis);
   const dateFrom = period?.date_from;
   const dateTo = period?.date_to;
   const params = useMemo(
@@ -75,26 +78,38 @@ export default function TurnoverTab({ period, interval, basis }) {
   }, [data, buckets, values]);
 
   const chartSeries = useMemo(
-    () => [
-      { name: "Actual Sale", data: values.sale },
-      { name: "Actual Cost", data: values.cost },
-      { name: "Actual Profit", data: values.profit },
-    ],
-    [values]
+    () =>
+      visibleMetrics(
+        [
+          { key: "sale", name: "Actual Sale", data: values.sale },
+          { key: "cost", name: "Actual Cost", data: values.cost },
+          { key: "profit", name: "Actual Profit", data: values.profit },
+        ],
+        showMatched
+      ).map(({ name, data: seriesData }) => ({ name, data: seriesData })),
+    [values, showMatched]
   );
 
   const chartOptions = useMemo(
     () => (palette) =>
       buildMoneyBarOptions(labels, {
-        colors: [palette.series[0], palette.series[5], palette.positive],
+        // Colours follow the visible series
+        colors: visibleMetrics(
+          [
+            { key: "sale", color: palette.series[0] },
+            { key: "cost", color: palette.series[5] },
+            { key: "profit", color: palette.positive },
+          ],
+          showMatched
+        ).map((item) => item.color),
         labelColor: palette.label,
         gridColor: palette.grid,
       }),
-    [labels]
+    [labels, showMatched]
   );
 
   const totals = data?.totals;
-  const tiles = totals
+  const allTiles = totals
     ? [
         { key: "sale", label: "Actual Sale", value: totals.sale_usd, type: "usd", negativeRed: false },
         { key: "cost", label: "Actual Cost", value: totals.cost_usd, type: "usd", negativeRed: false },
@@ -102,8 +117,12 @@ export default function TurnoverTab({ period, interval, basis }) {
         { key: "margin", label: "Margin", value: totals.margin, type: "percent" },
       ]
     : [];
+  const tiles = visibleMetrics(allTiles, showMatched);
 
-  const isEmpty = !!data && (!rows.length || rows.every((row) => !row.sale && !row.cost && !row.profit));
+  const isEmpty =
+    !!data &&
+    (!rows.length ||
+      rows.every((row) => !row.sale && (!showMatched || (!row.cost && !row.profit))));
 
   const moneyCell = (value, { negativeRed = false } = {}) => (
     <Td isNumeric color={negativeRed && value < 0 ? negativeColor : undefined}>
@@ -135,9 +154,13 @@ export default function TurnoverTab({ period, interval, basis }) {
               <Tr>
                 <Th>Period</Th>
                 <Th isNumeric>Actual Sale USD</Th>
-                <Th isNumeric>Actual Cost USD</Th>
-                <Th isNumeric>Actual Profit USD</Th>
-                <Th isNumeric>Margin</Th>
+                {showMatched ? (
+                  <>
+                    <Th isNumeric>Actual Cost USD</Th>
+                    <Th isNumeric>Actual Profit USD</Th>
+                    <Th isNumeric>Margin</Th>
+                  </>
+                ) : null}
               </Tr>
             </Thead>
             <Tbody>
@@ -145,22 +168,30 @@ export default function TurnoverTab({ period, interval, basis }) {
                 <Tr key={row.key}>
                   <Td whiteSpace="nowrap">{row.label}</Td>
                   {moneyCell(row.sale)}
-                  {moneyCell(row.cost)}
-                  {moneyCell(row.profit, { negativeRed: true })}
-                  <Td isNumeric color={row.margin != null && row.margin < 0 ? negativeColor : undefined}>
-                    {formatMarginPct(row.margin)}
-                  </Td>
+                  {showMatched ? (
+                    <>
+                      {moneyCell(row.cost)}
+                      {moneyCell(row.profit, { negativeRed: true })}
+                      <Td isNumeric color={row.margin != null && row.margin < 0 ? negativeColor : undefined}>
+                        {formatMarginPct(row.margin)}
+                      </Td>
+                    </>
+                  ) : null}
                 </Tr>
               ))}
               {totals ? (
                 <Tr fontWeight="700" bg={headBg}>
                   <Td>Total</Td>
                   {moneyCell(totals.sale_usd)}
-                  {moneyCell(totals.cost_usd)}
-                  {moneyCell(totals.profit_usd, { negativeRed: true })}
-                  <Td isNumeric color={totals.margin != null && totals.margin < 0 ? negativeColor : undefined}>
-                    {formatMarginPct(totals.margin)}
-                  </Td>
+                  {showMatched ? (
+                    <>
+                      {moneyCell(totals.cost_usd)}
+                      {moneyCell(totals.profit_usd, { negativeRed: true })}
+                      <Td isNumeric color={totals.margin != null && totals.margin < 0 ? negativeColor : undefined}>
+                        {formatMarginPct(totals.margin)}
+                      </Td>
+                    </>
+                  ) : null}
                 </Tr>
               ) : null}
             </Tbody>
@@ -171,7 +202,7 @@ export default function TurnoverTab({ period, interval, basis }) {
             {period.label}
           </Text>
         ) : null}
-        <DashboardUndatedNote undated={data?.undated} />
+        <DashboardUndatedNote undated={data?.undated} includeCost={showMatched} />
       </Box>
     </DashboardPanel>
   );

@@ -1,6 +1,6 @@
 # 012-dashboard-matched-cost-profit: show Cost / Profit / Margin only where they are matched per Shipping Order
 
-Status: Spec (awaiting CP1)
+Status: Implemented T1-T8 (CP1 approved with all recommended answers Q1-Q6; CP2 approved). Browser-unverified (no login).
 Branch: `staging` (no feature branch, CLAUDE.md hard rule). No commits by the architect.
 Source: the client says that on Master Ledger > Dashboards the per-month and per-client profit and margin are
 "wrong and misleading". The cause is the dates. A cost counts in the month of the **agent invoice**, and a sale counts in

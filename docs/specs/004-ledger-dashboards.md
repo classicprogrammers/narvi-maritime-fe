@@ -474,3 +474,5 @@ The backend is implemented. Its shapes differ from the proposed ones; the normal
   unassigned_usd, total_usd } }], available_fy }`. `regions` is an array of strings; the old region-object path is only
   used when its entries are objects. FY total per region = `totals.<region>_usd` when present, else sum of months;
   unassigned = sum of each FY's `totals.unassigned_usd` (else of months).
+
+> Update (spec 012): under Count by = "Invoice dates", Cost/Profit/Margin are hidden on Turnover, Client Stats, Client Turnover (and Sale/Profit/Margin on Agents); they show under "By Shipping Order". See docs/specs/012-dashboard-matched-cost-profit.md.

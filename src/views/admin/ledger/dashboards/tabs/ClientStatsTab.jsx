@@ -24,6 +24,7 @@ import DashboardUndatedNote from "components/ledger/dashboards/DashboardUndatedN
 import useLedgerDashboard from "hooks/useLedgerDashboard";
 import { dashboardBasisParams } from "utils/ledgerDashboardFilters";
 import { buildMoneyBarOptions, formatMarginPct, pivotByBucket, sortRows } from "utils/ledgerDashboardData";
+import { showMatchedMetrics, visibleMetrics, visibleSortKey } from "utils/ledgerDashboardMetrics";
 import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
 
 const TOP_N = 10;
@@ -72,23 +73,31 @@ export default function ClientStatsTab({ period, interval, basis }) {
   const rows = useMemo(() => data?.rows ?? [], [data]);
   const buckets = useMemo(() => data?.buckets ?? [], [data]);
   const totals = data?.totals;
-  const metricLabel = METRICS.find((m) => m.key === metric)?.label ?? "";
+  const showMatched = showMatchedMetrics(basis);
+  // Hidden metrics map to turnover at render time; the user's saved choice is kept (spec 012 AC4).
+  const effectiveSortKey = visibleSortKey(sort.key, showMatched);
+  const effectiveMetric = visibleSortKey(metric, showMatched);
+  const metricLabel = METRICS.find((m) => m.key === effectiveMetric)?.label ?? "";
 
-  const tiles = [
+  const allTiles = [
     { key: "sale", label: "Turnover", value: totals?.sale_usd, type: "usd", negativeRed: false },
     { key: "cost", label: "Cost", value: totals?.cost_usd, type: "usd", negativeRed: false },
     { key: "profit", label: "Profit", value: totals?.profit_usd, type: "usd" },
     { key: "margin", label: "Margin", value: totals?.margin, type: "percent" },
   ];
+  const tiles = visibleMetrics(allTiles, showMatched);
 
-  const sortedRows = useMemo(() => sortRows(rows, sort.key, sort.order), [rows, sort]);
+  const sortedRows = useMemo(
+    () => sortRows(rows, effectiveSortKey, sort.order),
+    [rows, effectiveSortKey, sort.order]
+  );
 
   // Pivot: clients x buckets for the chosen metric. Sorted by client name or the row's metric total.
   const pivotRows = useMemo(() => {
     const keys = buckets.map((bucket) => bucket.key);
-    const pivoted = pivotByBucket(rows, keys, metric);
-    return sortRows(pivoted, sort.key === "client_name" ? "client_name" : metric, sort.order);
-  }, [rows, buckets, metric, sort]);
+    const pivoted = pivotByBucket(rows, keys, effectiveMetric);
+    return sortRows(pivoted, effectiveSortKey === "client_name" ? "client_name" : effectiveMetric, sort.order);
+  }, [rows, buckets, effectiveMetric, effectiveSortKey, sort.order]);
 
   const topRows = useMemo(() => sortRows(rows, "sale_usd", "desc").slice(0, TOP_N), [rows]);
   const chartSeries = useMemo(
@@ -129,7 +138,7 @@ export default function ClientStatsTab({ period, interval, basis }) {
     <LedgerSortableHeader
       label={label}
       sortKey={field}
-      sortBy={sort.key}
+      sortBy={effectiveSortKey}
       sortOrder={sort.order}
       onSort={handleSort}
       isNumeric={isNumeric}
@@ -150,9 +159,9 @@ export default function ClientStatsTab({ period, interval, basis }) {
         <Tr>
           {renderSortTh("client_name", "Client", { isNumeric: false, sticky: true })}
           {renderSortTh("sale_usd", "Turnover USD")}
-          {renderSortTh("cost_usd", "Cost USD")}
-          {renderSortTh("profit_usd", "Profit USD")}
-          {renderSortTh("margin", "Margin")}
+          {showMatched ? renderSortTh("cost_usd", "Cost USD") : null}
+          {showMatched ? renderSortTh("profit_usd", "Profit USD") : null}
+          {showMatched ? renderSortTh("margin", "Margin") : null}
         </Tr>
       </Thead>
       <Tbody>
@@ -162,13 +171,17 @@ export default function ClientStatsTab({ period, interval, basis }) {
               <TruncatedText value={row.client_name} />
             </Td>
             <Td isNumeric>{money(row.sale_usd)}</Td>
-            <Td isNumeric>{money(row.cost_usd)}</Td>
-            <Td isNumeric color={colorFor(row.profit_usd)}>
-              {money(row.profit_usd)}
-            </Td>
-            <Td isNumeric color={colorFor(row.margin)}>
-              {formatMarginPct(row.margin)}
-            </Td>
+            {showMatched ? <Td isNumeric>{money(row.cost_usd)}</Td> : null}
+            {showMatched ? (
+              <Td isNumeric color={colorFor(row.profit_usd)}>
+                {money(row.profit_usd)}
+              </Td>
+            ) : null}
+            {showMatched ? (
+              <Td isNumeric color={colorFor(row.margin)}>
+                {formatMarginPct(row.margin)}
+              </Td>
+            ) : null}
           </Tr>
         ))}
         <Tr bg={totalsBg} fontWeight="700">
@@ -176,13 +189,17 @@ export default function ClientStatsTab({ period, interval, basis }) {
             Total
           </Td>
           <Td isNumeric>{money(totals?.sale_usd)}</Td>
-          <Td isNumeric>{money(totals?.cost_usd)}</Td>
-          <Td isNumeric color={colorFor(totals?.profit_usd)}>
-            {money(totals?.profit_usd)}
-          </Td>
-          <Td isNumeric color={colorFor(totals?.margin)}>
-            {formatMarginPct(totals?.margin)}
-          </Td>
+          {showMatched ? <Td isNumeric>{money(totals?.cost_usd)}</Td> : null}
+          {showMatched ? (
+            <Td isNumeric color={colorFor(totals?.profit_usd)}>
+              {money(totals?.profit_usd)}
+            </Td>
+          ) : null}
+          {showMatched ? (
+            <Td isNumeric color={colorFor(totals?.margin)}>
+              {formatMarginPct(totals?.margin)}
+            </Td>
+          ) : null}
         </Tr>
       </Tbody>
     </Table>
@@ -198,7 +215,7 @@ export default function ClientStatsTab({ period, interval, basis }) {
               {bucket.label}
             </Th>
           ))}
-          {renderSortTh(metric, metric === "margin" ? "Total margin" : "Total USD")}
+          {renderSortTh(effectiveMetric, effectiveMetric === "margin" ? "Total margin" : "Total USD")}
         </Tr>
       </Thead>
       <Tbody>
@@ -209,11 +226,11 @@ export default function ClientStatsTab({ period, interval, basis }) {
             </Td>
             {row.values.map((value, i) => (
               <Td key={buckets[i]?.key ?? i} isNumeric color={colorFor(value)}>
-                {renderMetricCell(metric, value)}
+                {renderMetricCell(effectiveMetric, value)}
               </Td>
             ))}
-            <Td isNumeric fontWeight="600" color={colorFor(row[metric])}>
-              {renderMetricCell(metric, row[metric])}
+            <Td isNumeric fontWeight="600" color={colorFor(row[effectiveMetric])}>
+              {renderMetricCell(effectiveMetric, row[effectiveMetric])}
             </Td>
           </Tr>
         ))}
@@ -227,8 +244,8 @@ export default function ClientStatsTab({ period, interval, basis }) {
               —
             </Td>
           ))}
-          <Td isNumeric color={colorFor(totals?.[metric])}>
-            {renderMetricCell(metric, totals?.[metric])}
+          <Td isNumeric color={colorFor(totals?.[effectiveMetric])}>
+            {renderMetricCell(effectiveMetric, totals?.[effectiveMetric])}
           </Td>
         </Tr>
       </Tbody>
@@ -238,7 +255,7 @@ export default function ClientStatsTab({ period, interval, basis }) {
   return (
     <Box>
       <DashboardStatTiles tiles={tiles} />
-      <DashboardUndatedNote undated={data?.undated} mt={0} mb={4} />
+      <DashboardUndatedNote undated={data?.undated} includeCost={showMatched} mt={0} mb={4} />
 
       <DashboardPanel
         title="Top 10 clients by turnover"
@@ -267,20 +284,22 @@ export default function ClientStatsTab({ period, interval, basis }) {
         onRetry={reload}
         actions={
           <Flex gap={3} align="center" wrap="wrap">
-            <ButtonGroup size="sm" isAttached variant="outline" aria-label="Metric">
-              {METRICS.map((item) => (
-                <Button
-                  key={item.key}
-                  colorScheme={metric === item.key ? "blue" : undefined}
-                  variant={metric === item.key ? "solid" : "outline"}
-                  isDisabled={!byPeriod}
-                  onClick={() => setMetric(item.key)}
-                  aria-pressed={metric === item.key}
-                >
-                  {item.label}
-                </Button>
-              ))}
-            </ButtonGroup>
+            {showMatched ? (
+              <ButtonGroup size="sm" isAttached variant="outline" aria-label="Metric">
+                {METRICS.map((item) => (
+                  <Button
+                    key={item.key}
+                    colorScheme={metric === item.key ? "blue" : undefined}
+                    variant={metric === item.key ? "solid" : "outline"}
+                    isDisabled={!byPeriod}
+                    onClick={() => setMetric(item.key)}
+                    aria-pressed={metric === item.key}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </ButtonGroup>
+            ) : null}
             <Button
               size="sm"
               colorScheme="blue"

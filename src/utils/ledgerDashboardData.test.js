@@ -147,4 +147,21 @@ describe("formatUndatedNote", () => {
     expect(formatUndatedNote({ sale: { count: 0, usd: 0 }, cost: {} })).toBe("");
     expect(formatUndatedNote({ sale: null, cost: { count: 0 } })).toBe("");
   });
+  test("includeCost false keeps the sales part only", () => {
+    const opts = { includeCost: false };
+    expect(formatUndatedNote({ sale: { count: 2, usd: 1200.5 }, cost: { count: 1, usd: 10 } }, opts)).toBe(
+      "2 sales records ($1,200.50) without a date are not included"
+    );
+    expect(formatUndatedNote({ sale: { count: 1, usd: 5 }, cost: { count: 4, usd: 10 } }, opts)).toBe(
+      "1 sales record ($5.00) without a date is not included"
+    );
+    expect(formatUndatedNote({ sale: { count: 0, usd: 0 }, cost: { count: 1, usd: 10 } }, opts)).toBe("");
+    expect(formatUndatedNote({ count: 3, sale_usd: 1200.5, cost_usd: 10, profit_usd: 5 }, opts)).toBe(
+      "3 records without a date are not included (Sale $1,200.50)"
+    );
+  });
+  test("includeCost true matches the default", () => {
+    const undated = { sale: { count: 2, usd: 1200.5 }, cost: { count: 1, usd: 10 } };
+    expect(formatUndatedNote(undated, { includeCost: true })).toBe(formatUndatedNote(undated));
+  });
 });

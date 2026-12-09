@@ -6,6 +6,7 @@ import DashboardStatTiles from "components/ledger/dashboards/DashboardStatTiles"
 import DashboardUndatedNote from "components/ledger/dashboards/DashboardUndatedNote";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
 import { dashboardBasisParams } from "utils/ledgerDashboardFilters";
+import { showMatchedMetrics, visibleMetrics } from "utils/ledgerDashboardMetrics";
 import { getDashboardClientTurnover } from "api/ledgerDashboard";
 import { fillBuckets, formatMarginPct, hasMatchingBucket, buildMoneyBarOptions, topNWithOther } from "utils/ledgerDashboardData";
 import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
@@ -33,6 +34,7 @@ export default function ClientTurnoverTab({ period, interval, basis, clientId, c
   const negativeColor = useColorModeValue("red.500", "red.300");
 
   const hasClient = Boolean(clientId);
+  const showMatched = showMatchedMetrics(basis);
   const params = useMemo(
     () => ({
       date_from: period?.date_from,
@@ -90,12 +92,15 @@ export default function ClientTurnoverTab({ period, interval, basis, clientId, c
 
   const totals = data?.totals;
   const tiles = totals
-    ? [
-        { key: "sale", label: "Turnover", value: totals.sale_usd, type: "usd", negativeRed: false },
-        { key: "cost", label: "Cost", value: totals.cost_usd, type: "usd", negativeRed: false },
-        { key: "profit", label: "Profit", value: totals.profit_usd, type: "usd" },
-        { key: "margin", label: "Margin", value: totals.margin, type: "percent" },
-      ]
+    ? visibleMetrics(
+        [
+          { key: "sale", label: "Turnover", value: totals.sale_usd, type: "usd", negativeRed: false },
+          { key: "cost", label: "Cost", value: totals.cost_usd, type: "usd", negativeRed: false },
+          { key: "profit", label: "Profit", value: totals.profit_usd, type: "usd" },
+          { key: "margin", label: "Margin", value: totals.margin, type: "percent" },
+        ],
+        showMatched
+      )
     : [];
   // Ignore a previous client's response while the newly picked client loads.
   const dataClientName = String(data?.client?.id) === String(clientId) ? data?.client?.name : "";
@@ -127,9 +132,13 @@ export default function ClientTurnoverTab({ period, interval, basis, clientId, c
                 <Tr>
                   <Th>Vessel</Th>
                   <Th isNumeric>Turnover</Th>
-                  <Th isNumeric>Cost</Th>
-                  <Th isNumeric>Profit</Th>
-                  <Th isNumeric>Margin</Th>
+                  {showMatched ? (
+                    <>
+                      <Th isNumeric>Cost</Th>
+                      <Th isNumeric>Profit</Th>
+                      <Th isNumeric>Margin</Th>
+                    </>
+                  ) : null}
                 </Tr>
               </Thead>
               <Tbody>
@@ -139,30 +148,38 @@ export default function ClientTurnoverTab({ period, interval, basis, clientId, c
                       <TruncatedText value={v.vessel_name || NO_VESSEL_LABEL} />
                     </Td>
                     <Td isNumeric>{formatDashboardMoney(v.sale_usd, "—")}</Td>
-                    <Td isNumeric>{formatDashboardMoney(v.cost_usd, "—")}</Td>
-                    <Td isNumeric color={moneyColor(v.profit_usd)}>
-                      {formatDashboardMoney(v.profit_usd, "—")}
-                    </Td>
-                    <Td isNumeric color={moneyColor(v.margin)}>
-                      {formatMarginPct(v.margin)}
-                    </Td>
+                    {showMatched ? (
+                      <>
+                        <Td isNumeric>{formatDashboardMoney(v.cost_usd, "—")}</Td>
+                        <Td isNumeric color={moneyColor(v.profit_usd)}>
+                          {formatDashboardMoney(v.profit_usd, "—")}
+                        </Td>
+                        <Td isNumeric color={moneyColor(v.margin)}>
+                          {formatMarginPct(v.margin)}
+                        </Td>
+                      </>
+                    ) : null}
                   </Tr>
                 ))}
                 <Tr fontWeight="bold">
                   <Td>Total</Td>
                   <Td isNumeric>{formatDashboardMoney(totals.sale_usd, "—")}</Td>
-                  <Td isNumeric>{formatDashboardMoney(totals.cost_usd, "—")}</Td>
-                  <Td isNumeric color={moneyColor(totals.profit_usd)}>
-                    {formatDashboardMoney(totals.profit_usd, "—")}
-                  </Td>
-                  <Td isNumeric color={moneyColor(totals.margin)}>
-                    {formatMarginPct(totals.margin)}
-                  </Td>
+                  {showMatched ? (
+                    <>
+                      <Td isNumeric>{formatDashboardMoney(totals.cost_usd, "—")}</Td>
+                      <Td isNumeric color={moneyColor(totals.profit_usd)}>
+                        {formatDashboardMoney(totals.profit_usd, "—")}
+                      </Td>
+                      <Td isNumeric color={moneyColor(totals.margin)}>
+                        {formatMarginPct(totals.margin)}
+                      </Td>
+                    </>
+                  ) : null}
                 </Tr>
               </Tbody>
             </Table>
           </TableContainer>
-          <DashboardUndatedNote undated={data?.undated} />
+          <DashboardUndatedNote undated={data?.undated} includeCost={showMatched} />
         </>
       ) : null}
     </DashboardPanel>

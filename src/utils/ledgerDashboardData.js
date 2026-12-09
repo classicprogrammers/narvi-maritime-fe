@@ -46,7 +46,8 @@ export const dashboardErrorMessage = (error) => {
 };
 
 // Note for records the backend could not place in a period. "" when there are none.
-export const formatUndatedNote = (undated) => {
+// includeCost false: sales part only (cost / profit are hidden when not matched per shipping order, see 012).
+export const formatUndatedNote = (undated, { includeCost = true } = {}) => {
   // Implemented shape: { sale: {count, usd}, cost: {count, usd} }
   if (undated && (undated.sale || undated.cost)) {
     const part = (side, noun) => {
@@ -55,9 +56,9 @@ export const formatUndatedNote = (undated) => {
       const usd = toNumber(side?.usd);
       return `${n} ${noun} record${n === 1 ? "" : "s"}${usd === null ? "" : ` ($${formatDashboardMoney(usd)})`}`;
     };
-    const parts = [part(undated.sale, "sales"), part(undated.cost, "cost")].filter(Boolean);
+    const parts = [part(undated.sale, "sales"), includeCost ? part(undated.cost, "cost") : ""].filter(Boolean);
     if (!parts.length) return "";
-    const total = (toNumber(undated.sale?.count) || 0) + (toNumber(undated.cost?.count) || 0);
+    const total = (toNumber(undated.sale?.count) || 0) + (includeCost ? toNumber(undated.cost?.count) || 0 : 0);
     return `${parts.join(" and ")} without a date ${total === 1 ? "is" : "are"} not included`;
   }
   const count = toNumber(undated?.count);
@@ -67,6 +68,7 @@ export const formatUndatedNote = (undated) => {
     ["cost_usd", "Cost"],
     ["profit_usd", "Profit"],
   ]
+    .filter(([key]) => includeCost || key === "sale_usd")
     .filter(([key]) => toNumber(undated[key]) !== null)
     .map(([key, label]) => `${label} $${formatDashboardMoney(undated[key])}`);
   const text = `${count} record${count === 1 ? "" : "s"} without a date ${count === 1 ? "is" : "are"} not included`;

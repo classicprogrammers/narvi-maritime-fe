@@ -23,10 +23,13 @@ import useLedgerDashboard from "hooks/useLedgerDashboard";
 import { dashboardBasisParams } from "utils/ledgerDashboardFilters";
 import { getDashboardAgents } from "api/ledgerDashboard";
 import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
+import { showMatchedMetrics } from "utils/ledgerDashboardMetrics";
 import { buildMoneyBarOptions, formatMarginPct, pivotByBucket, sortRows, topNWithOther } from "utils/ledgerDashboardData";
 
 const TOP_N = 15;
 const BAR_HEIGHT = 28;
+// Hidden in unmatched mode (spec 012 AC6); Cost, invoices and agents stay.
+const HIDDEN_KEYS = ["sale", "profit", "margin"];
 
 const money = (value) => formatDashboardMoney(value, "—");
 
@@ -53,6 +56,7 @@ function TruncatedText({ value, maxW = "220px", fontWeight }) {
 // Props from the page: { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }
 export default function AgentsTab({ period, interval, basis }) {
   const [byPeriod, setByPeriod] = useState(false);
+  const showMatched = showMatchedMetrics(basis);
   const headBg = useColorModeValue("gray.50", "gray.700");
   const cellBg = useColorModeValue("white", "gray.800");
   const borderColor = useColorModeValue("gray.200", "gray.700");
@@ -93,7 +97,7 @@ export default function AgentsTab({ period, interval, basis }) {
   );
 
   const totals = data?.totals;
-  const tiles = [
+  const allTiles = [
     { key: "sale", label: "Sale USD", value: totals?.sale_usd, type: "usd", negativeRed: false },
     { key: "cost", label: "Cost USD", value: totals?.cost_usd, type: "usd", negativeRed: false },
     { key: "profit", label: "Profit USD", value: totals?.profit_usd, type: "usd" },
@@ -101,6 +105,7 @@ export default function AgentsTab({ period, interval, basis }) {
     { key: "invoices", label: "Agent invoices", value: totals?.invoice_count, type: "count" },
     { key: "agents", label: "Agents", value: totals?.agent_count, type: "count" },
   ];
+  const tiles = showMatched ? allTiles : allTiles.filter((tile) => !HIDDEN_KEYS.includes(tile.key));
 
   const thProps = { bg: headBg, borderColor, whiteSpace: "nowrap" };
   const negativeIf = (value) => (value != null && Number(value) < 0 ? negativeColor : undefined);
@@ -164,18 +169,24 @@ export default function AgentsTab({ period, interval, basis }) {
                 <Th {...thProps} isNumeric>
                   Agent invoices
                 </Th>
-                <Th {...thProps} isNumeric>
-                  Sale USD
-                </Th>
+                {showMatched ? (
+                  <Th {...thProps} isNumeric>
+                    Sale USD
+                  </Th>
+                ) : null}
                 <Th {...thProps} isNumeric>
                   T/O (Cost USD)
                 </Th>
-                <Th {...thProps} isNumeric>
-                  Profit USD
-                </Th>
-                <Th {...thProps} isNumeric>
-                  Margin
-                </Th>
+                {showMatched ? (
+                  <>
+                    <Th {...thProps} isNumeric>
+                      Profit USD
+                    </Th>
+                    <Th {...thProps} isNumeric>
+                      Margin
+                    </Th>
+                  </>
+                ) : null}
               </Tr>
             )}
           </Thead>
@@ -204,18 +215,24 @@ export default function AgentsTab({ period, interval, basis }) {
                     <Td isNumeric borderColor={borderColor}>
                       {row.invoice_count}
                     </Td>
-                    <Td isNumeric borderColor={borderColor}>
-                      {money(row.sale_usd)}
-                    </Td>
+                    {showMatched ? (
+                      <Td isNumeric borderColor={borderColor}>
+                        {money(row.sale_usd)}
+                      </Td>
+                    ) : null}
                     <Td isNumeric borderColor={borderColor}>
                       {money(row.cost_usd)}
                     </Td>
-                    <Td isNumeric borderColor={borderColor} color={negativeIf(row.profit_usd)}>
-                      {money(row.profit_usd)}
-                    </Td>
-                    <Td isNumeric borderColor={borderColor} color={negativeIf(row.margin)}>
-                      {formatMarginPct(row.margin)}
-                    </Td>
+                    {showMatched ? (
+                      <>
+                        <Td isNumeric borderColor={borderColor} color={negativeIf(row.profit_usd)}>
+                          {money(row.profit_usd)}
+                        </Td>
+                        <Td isNumeric borderColor={borderColor} color={negativeIf(row.margin)}>
+                          {formatMarginPct(row.margin)}
+                        </Td>
+                      </>
+                    ) : null}
                   </Tr>
                 ))}
             {!byPeriod && totals ? (
@@ -224,18 +241,24 @@ export default function AgentsTab({ period, interval, basis }) {
                 <Td isNumeric borderColor={borderColor}>
                   {totals.invoice_count}
                 </Td>
-                <Td isNumeric borderColor={borderColor}>
-                  {money(totals.sale_usd)}
-                </Td>
+                {showMatched ? (
+                  <Td isNumeric borderColor={borderColor}>
+                    {money(totals.sale_usd)}
+                  </Td>
+                ) : null}
                 <Td isNumeric borderColor={borderColor}>
                   {money(totals.cost_usd)}
                 </Td>
-                <Td isNumeric borderColor={borderColor} color={negativeIf(totals.profit_usd)}>
-                  {money(totals.profit_usd)}
-                </Td>
-                <Td isNumeric borderColor={borderColor} color={negativeIf(totals.margin)}>
-                  {formatMarginPct(totals.margin)}
-                </Td>
+                {showMatched ? (
+                  <>
+                    <Td isNumeric borderColor={borderColor} color={negativeIf(totals.profit_usd)}>
+                      {money(totals.profit_usd)}
+                    </Td>
+                    <Td isNumeric borderColor={borderColor} color={negativeIf(totals.margin)}>
+                      {formatMarginPct(totals.margin)}
+                    </Td>
+                  </>
+                ) : null}
               </Tr>
             ) : null}
           </Tbody>
