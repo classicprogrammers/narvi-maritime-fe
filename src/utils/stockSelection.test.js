@@ -18,8 +18,8 @@ import {
 const row = (id, extra = {}) => ({ id, ...extra });
 
 describe('stockSelection gate', () => {
-  it('keeps the proposed ids filter off', () => {
-    expect(STOCK_LIST_IDS_FILTER_ENABLED).toBe(false);
+  it('has the confirmed ids filter on', () => {
+    expect(STOCK_LIST_IDS_FILTER_ENABLED).toBe(true);
   });
 });
 

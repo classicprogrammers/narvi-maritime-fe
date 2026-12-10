@@ -6,7 +6,7 @@ import {
   pickRequestedRows,
 } from "./stockSelection";
 
-// Loads stock rows by id in chunks (PROPOSED `ids` filter, see stockSelection.js gate).
+// Loads stock rows by id in chunks (`ids` filter of GET /api/stock/list, see stockSelection.js gate).
 // fetchPage(params) is injected (the screen passes getStockListApi).
 // Resolves to { rows, missingIds, unsupported, errors }.
 export const loadStockItemsByIds = async ({
@@ -42,6 +42,15 @@ export const loadStockItemsByIds = async ({
 
   if (unsupported) console.warn("Stock list ignored the ids filter; using saved copies of the selected rows.");
   return { rows, missingIds, unsupported, errors };
+};
+
+// Text for the View Selected error alert. The API layer already turns the backend message
+// (e.g. HTTP 400 "ids must be a comma separated list of numbers.") into Error.message.
+export const describeStockLoadErrors = (errors) => {
+  const base = "Could not load the latest rows.";
+  const first = (Array.isArray(errors) ? errors : []).find((err) => err && err.message);
+  const detail = first ? String(first.message).trim() : "";
+  return detail ? `${base} ${detail} Showing saved copies of the selected items.` : `${base} Showing saved copies of the selected items.`;
 };
 
 export default loadStockItemsByIds;

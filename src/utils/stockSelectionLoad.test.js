@@ -1,4 +1,4 @@
-import { loadStockItemsByIds } from './stockSelectionLoad';
+import { describeStockLoadErrors, loadStockItemsByIds } from './stockSelectionLoad';
 
 const idsOf = (n, start = 1) => Array.from({ length: n }, (_, i) => start + i);
 const okPage = (params) => ({ stock_list: params.ids.map((id) => ({ id })) });
@@ -76,5 +76,16 @@ describe('loadStockItemsByIds', () => {
     const out = await loadStockItemsByIds({ ids: [], fetchPage });
     expect(fetchPage).not.toHaveBeenCalled();
     expect(out).toEqual({ rows: [], missingIds: [], unsupported: false, errors: [] });
+  });
+});
+
+describe('describeStockLoadErrors', () => {
+  it('shows the backend message of a 400', () => {
+    const msg = describeStockLoadErrors([new Error('ids must be a comma separated list of numbers.')]);
+    expect(msg).toBe('Could not load the latest rows. ids must be a comma separated list of numbers. Showing saved copies of the selected items.');
+  });
+
+  it('falls back to a generic message', () => {
+    expect(describeStockLoadErrors([])).toBe('Could not load the latest rows. Showing saved copies of the selected items.');
   });
 });

@@ -1,7 +1,7 @@
 # 014 Stock list: select across vessel searches, View Selected, edit
 
-Status: DRAFT, waiting at CP1. Branch `staging` (no feature branch). Frontend only. One backend request (PROPOSED `ids`
-filter on `GET /api/stock/list`); the frontend degrades without it (section "Gating").
+Status: DRAFT, waiting at CP1. Branch `staging` (no feature branch). Frontend only. One backend request (`ids`
+filter on `GET /api/stock/list`, now CONFIRMED, see "Backend answers" at the end); the frontend degrades without it (section "Gating").
 
 Source: client sheet "New Features" line 67, confirmed by the client. Flow wanted:
 1. Search vessel A, tick items. 2. Search vessel B, tick more (A's ticks stay). 3. Press VIEW SELECTED: every ticked item
@@ -173,11 +173,10 @@ Stored per scope: `{ ids: number[] (pick order), snapshots: { [id]: row }, isVie
   `selectedViewMissingIds`, per tab (or one object keyed by tab).
 - `shippingOrdersFromStock` must be built from the rows on screen (View Selected rows when on), not only `stockList`.
 - API (`src/api/stock.js`, `getStockListApi`): accept `ids` (array or comma string) and send it as comma-separated
-  `ids` via `formatIdsParam`; omitted when empty. Nothing else changes. **`ids` is PROPOSED until the backend confirms.**
-- Gate: `STOCK_LIST_IDS_FILTER_ENABLED = false` in `src/utils/stockSelection.js`. Flip to `true` only after the backend
-  confirms (developer + user). No other code path sends `ids`.
+  `ids` via `formatIdsParam`; omitted when empty. Nothing else changes. **`ids` is CONFIRMED by the backend.**
+- Gate: `STOCK_LIST_IDS_FILTER_ENABLED` in `src/utils/stockSelection.js` (was `false` until confirmed; now `true`). No other code path sends `ids`.
 
-### Proposed contract (PROPOSED, not confirmed; do not copy into API_CONTRACT.md until confirmed)
+### Contract (CONFIRMED, now in API_CONTRACT.md "Stock list ids filter")
 `GET /api/stock/list?ids=101,102,103&active=all&sort_by=<as today>&page=1&page_size=3`
 -> same envelope as today (`status`, `stock_list[]`, `total_count`, `page`, `page_size`, `total_pages`, `has_next`,
 `has_previous`, `stock_status_options`), only rows whose `id` is in `ids`; unknown ids left out; bad ids -> 400.
@@ -202,7 +201,7 @@ Stored per scope: `{ ids: number[] (pick order), snapshots: { [id]: row }, isVie
 > Until you confirm, the frontend keeps `ids` switched off and shows saved copies of the selected rows instead.
 
 ## Gating (frontend behaviour before the backend confirms)
-| Feature | Gate off (now) | Gate on (BR1-BR3 confirmed) |
+| Feature | Gate off (fallback / before confirmation) | Gate on (BR1-BR5 confirmed; ACTIVE now) |
 |---|---|---|
 | Cross-search selection, count badge, Clear, persistence across Back, clear on reload/logout | works | works |
 | View Selected | snapshots + "may be out of date" line | fresh rows by `ids` |
@@ -230,7 +229,7 @@ Stored per scope: `{ ids: number[] (pick order), snapshots: { [id]: row }, isVie
 ## Pure logic (src/utils, with unit tests)
 `src/utils/stockSelection.js`:
 - Constants: `STOCK_SELECTION_MAX = 500`, `STOCK_EDIT_MAX = 100`, `STOCK_IDS_CHUNK_SIZE = 100`,
-  `STOCK_IDS_CONCURRENCY = 2`, `STOCK_LIST_IDS_FILTER_ENABLED = false`.
+  `STOCK_IDS_CONCURRENCY = 2`, `STOCK_LIST_IDS_FILTER_ENABLED = true` (confirmed).
 - `normalizeStockId(value)` -> positive integer or `null`.
 - `addToSelection(state, rows, max)` -> `{ state, added, skipped }` (ids in pick order + snapshots; dedupe; cap).
 - `removeFromSelection(state, ids)` -> state (ids and snapshots removed; `isViewingSelected` false when empty).
@@ -326,3 +325,12 @@ uncommitted work. T0 is for the user, not the developer.
   All button, its five actions + Selected totals use the resolved items. Verify: AC9.
 - T12 `npm run check` (compare with baseline, R5); browser walk of AC1-16 with a login; ARCHITECTURE.md note via
   `/update-docs`.
+
+## Backend answers (T0, confirmed; T10 done)
+- BR1: `ids=101,102,103` = stock list record ids (not `stock_item_id`); same row shape and envelope; works with `page`, `page_size`, `sort_by`, `sort_order`.
+- BR2: with `active=all` every status is returned (also without `active`; `active=true/false` still filter). Other filters are ANDed (we send none).
+- BR3: unknown, deleted or not-permitted ids are silently left out; compare `total_count` / returned rows with the ids sent to find the missing ones.
+- BR4: invalid ids -> HTTP 400 `{status:"error", message:"ids must be a comma separated list of numbers."}`. Empty `ids=` is ignored.
+- BR5: up to 500 ids per request; we keep chunks of 100 with `page=1&page_size=<ids in chunk>`.
+- BR6: do NOT use `GET /api/stock/list/single?stock_id=` as a fallback (different payload); use `ids` with one id.
+- T10 result: `STOCK_LIST_IDS_FILTER_ENABLED = true`; PROPOSED wording removed from code; a failed load shows the backend message in the View Selected error Alert (`describeStockLoadErrors`); the `getStockListApi` error modal still also appears (unchanged).

@@ -81,7 +81,7 @@ import {
     readStockSelection,
     writeStockSelection,
 } from "../../../utils/stockSelectionStore";
-import { loadStockItemsByIds } from "../../../utils/stockSelectionLoad";
+import { describeStockLoadErrors, loadStockItemsByIds } from "../../../utils/stockSelectionLoad";
 import {
     getStockBulkSaveResultData,
     showStockBulkSaveToasts,
@@ -641,6 +641,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
     const [selectedViewRows, setSelectedViewRows] = useState([]);
     const [selectedViewStatus, setSelectedViewStatus] = useState("idle"); // idle | loading | ready | error | unsupported
     const [selectedViewMissingIds, setSelectedViewMissingIds] = useState([]);
+    const [selectedViewErrorText, setSelectedViewErrorText] = useState("");
     const [selectedViewReloadKey, setSelectedViewReloadKey] = useState(0);
     const [isEditSelectedLoading, setIsEditSelectedLoading] = useState(false);
     // Merged PDF of the selected rows: { preset: "cipl" | "all", ids } while the modal is open
@@ -749,6 +750,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
     const [clientSelectedViewRows, setClientSelectedViewRows] = useState([]);
     const [clientSelectedViewStatus, setClientSelectedViewStatus] = useState("idle"); // idle | loading | ready | error | unsupported
     const [clientSelectedViewMissingIds, setClientSelectedViewMissingIds] = useState([]);
+    const [clientSelectedViewErrorText, setClientSelectedViewErrorText] = useState("");
     const [clientSelectedViewReloadKey, setClientSelectedViewReloadKey] = useState(0);
     const clientViewSelectedRowsRef = useRef(clientViewSelectedRows);
     clientViewSelectedRowsRef.current = clientViewSelectedRows;
@@ -919,6 +921,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                     setSelectedViewStatus("unsupported");
                 } else if (result.errors.length > 0) {
                     setSelectedViewMissingIds([]);
+                    setSelectedViewErrorText(describeStockLoadErrors(result.errors));
                     setSelectedViewStatus("error");
                 } else {
                     setSelectedViewMissingIds(result.missingIds);
@@ -926,7 +929,9 @@ export default function Stocks({ variant = "stocks" } = {}) {
                 }
             })
             .catch(() => {
-                if (!cancelled) setSelectedViewStatus("error");
+                if (cancelled) return;
+                setSelectedViewErrorText("");
+                setSelectedViewStatus("error");
             });
         return () => {
             cancelled = true;
@@ -1007,6 +1012,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                     setClientSelectedViewStatus("unsupported");
                 } else if (result.errors.length > 0) {
                     setClientSelectedViewMissingIds([]);
+                    setClientSelectedViewErrorText(describeStockLoadErrors(result.errors));
                     setClientSelectedViewStatus("error");
                 } else {
                     setClientSelectedViewMissingIds(result.missingIds);
@@ -1014,7 +1020,9 @@ export default function Stocks({ variant = "stocks" } = {}) {
                 }
             })
             .catch(() => {
-                if (!cancelled) setClientSelectedViewStatus("error");
+                if (cancelled) return;
+                setClientSelectedViewErrorText("");
+                setClientSelectedViewStatus("error");
             });
         return () => {
             cancelled = true;
@@ -6626,7 +6634,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                             <Alert status="error" borderRadius="md">
                                                 <AlertIcon />
                                                 <AlertDescription flex="1">
-                                                    Could not load the latest rows. Showing saved copies of the selected items.
+                                                    {selectedViewErrorText || describeStockLoadErrors([])}
                                                 </AlertDescription>
                                                 <Button size="sm" onClick={() => setSelectedViewReloadKey((key) => key + 1)}>Retry</Button>
                                             </Alert>
@@ -7188,7 +7196,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                             <Alert status="error" borderRadius="md">
                                                 <AlertIcon />
                                                 <AlertDescription flex="1">
-                                                    Could not load the latest rows. Showing saved copies of the selected items.
+                                                    {clientSelectedViewErrorText || describeStockLoadErrors([])}
                                                 </AlertDescription>
                                                 <Button size="sm" onClick={() => setClientSelectedViewReloadKey((key) => key + 1)}>Retry</Button>
                                             </Alert>

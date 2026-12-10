@@ -9,9 +9,8 @@ export const STOCK_SELECTION_MAX = 500;
 export const STOCK_EDIT_MAX = 100;
 export const STOCK_IDS_CHUNK_SIZE = 100;
 export const STOCK_IDS_CONCURRENCY = 2;
-// PROPOSED: the `ids` filter on GET /api/stock/list is not confirmed by the backend yet.
-// Flip to true only after the backend confirms (spec 014, T10).
-export const STOCK_LIST_IDS_FILTER_ENABLED = false;
+// The `ids` filter on GET /api/stock/list is confirmed by the backend (spec 014, T10).
+export const STOCK_LIST_IDS_FILTER_ENABLED = true;
 
 export const createEmptySelection = () => ({ ids: [], snapshots: {}, isViewingSelected: false });
 

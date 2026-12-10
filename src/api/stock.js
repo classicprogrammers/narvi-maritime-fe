@@ -230,7 +230,7 @@ export const getStockListApi = async (params = {}) => {
 
     const requestParams = {};
 
-    // PROPOSED filter: comma-separated stock list record ids (spec 014); omitted when empty
+    // ids filter: comma-separated stock list record ids (spec 014); omitted when empty
     const idsParam = formatIdsParam(params.ids);
     if (idsParam) requestParams.ids = idsParam;
 
