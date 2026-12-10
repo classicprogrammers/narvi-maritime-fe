@@ -1,4 +1,5 @@
 import api from "./axios";
+import { getApiEndpoint } from "../config/api";
 import { extractClientsFromPayload } from "../utils/portalClients";
 
 export async function getClientDashboard() {
@@ -33,9 +34,61 @@ export function normalizeClientDashboard(data) {
   };
 }
 
+const toNum = (value) => {
+  const n = Number(value);
+  return value == null || value === "" || value === false || !Number.isFinite(n) ? 0 : n;
+};
+
+const normalizeVesselBuckets = (buckets) =>
+  (Array.isArray(buckets) ? buckets : [])
+    .filter((b) => b && b.key != null)
+    .map((b) => ({ key: String(b.key), sale_usd: toNum(b.sale_usd), invoice_count: toNum(b.invoice_count) }));
+
+// Copies only the documented USD sale fields; cost / profit / margin are never read.
+export function normalizeVesselInvoices(data) {
+  const payload = [data?.result?.data, data?.data, data?.result, data].find(
+    (c) => c && typeof c === "object" && !Array.isArray(c)
+  ) || {};
+  const totals = payload.totals && typeof payload.totals === "object" ? payload.totals : null;
+  const undated = payload.undated && typeof payload.undated === "object" ? payload.undated : null;
+  return {
+    rows: (Array.isArray(payload.rows) ? payload.rows : []).map((row) => ({
+      vessel_id: row?.vessel_id == null || row.vessel_id === false || row.vessel_id === "" ? null : row.vessel_id,
+      vessel: row?.vessel == null || row.vessel === false ? "" : String(row.vessel),
+      sale_usd: toNum(row?.sale_usd),
+      invoice_count: toNum(row?.invoice_count),
+      buckets: normalizeVesselBuckets(row?.buckets),
+    })),
+    totals: totals
+      ? {
+          sale_usd: toNum(totals.sale_usd),
+          invoice_count: toNum(totals.invoice_count),
+          buckets: normalizeVesselBuckets(totals.buckets),
+        }
+      : null,
+    undated: undated ? { count: toNum(undated.count), sale_usd: toNum(undated.sale_usd) } : null,
+  };
+}
+
+// GET /api/client/dashboard/vessel-invoices: date_from, date_to, interval (month|quarter|year|total), optional client_id
+export async function getClientVesselInvoices(params = {}) {
+  const requestParams = {};
+  ["date_from", "date_to", "interval", "client_id"].forEach((key) => {
+    const value = params[key];
+    if (value != null && String(value).trim() !== "") requestParams[key] = value;
+  });
+  const response = await api.get(getApiEndpoint("CLIENT_DASHBOARD_VESSEL_INVOICES"), { params: requestParams });
+  const data = response?.data || response;
+  const failure = data?.result?.status === "error" ? data.result : data?.status === "error" ? data : null;
+  if (failure) throw new Error(failure.message || "Failed to load vessel invoices.");
+  return normalizeVesselInvoices(data);
+}
+
 const clientDashboardApi = {
   getClientDashboard,
   normalizeClientDashboard,
+  getClientVesselInvoices,
+  normalizeVesselInvoices,
 };
 
 export default clientDashboardApi;

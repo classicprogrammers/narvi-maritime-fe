@@ -27,7 +27,7 @@ export const validateMergeIds = (ids) => {
   return null;
 };
 
-// Preview JSON -> { fileCount, pageCount, included, skipped }
+// Preview JSON -> { fileCount, pageCount, included, skipped, documentTypes }
 export const normalizeMergePreview = (data) => {
   const payload = data?.result && typeof data.result === "object" && data.result.included ? data.result : data || {};
   const included = Array.isArray(payload.included) ? payload.included : [];
@@ -37,6 +37,7 @@ export const normalizeMergePreview = (data) => {
     pageCount: Number(payload.page_count) || included.reduce((sum, f) => sum + (Number(f.pages) || 0), 0),
     included,
     skipped,
+    documentTypes: Array.isArray(payload.document_types) ? payload.document_types : [],
   };
 };
 
@@ -48,3 +49,49 @@ export const pickAttachmentIds = (included, ticked) => {
 };
 
 export const mergeFilename = (prefix = "merged") => `${prefix}-${new Date().toISOString().slice(0, 10)}.pdf`;
+
+// Client portal stock merge: presets offered to the client (BR3a)
+export const PORTAL_MERGE_PRESET_OPTIONS = [
+  { value: "client", label: "Client PDF (no MSDS)" },
+  { value: "cipl", label: "CI/PL documents only" },
+  { value: "all", label: "All documents" },
+];
+
+// What the preview echoes back: { preset, excludeTypes } (null / [] when absent)
+export const readMergeEcho = (data) => {
+  const payload = data?.result && typeof data.result === "object" && data.result.included ? data.result : data || {};
+  return {
+    preset: payload.preset || null,
+    excludeTypes: Array.isArray(payload.exclude_types) ? payload.exclude_types.map(String) : [],
+  };
+};
+
+// Document types to show as "Leave out" chips: preview document_types (else types of the included files)
+// plus those already left out
+export const mergeExcludeChipTypes = (included, excluded, documentTypes) => {
+  const seen = [];
+  const present = (documentTypes || []).length
+    ? documentTypes.map((t) => t?.key)
+    : (included || []).map((f) => f?.document_type);
+  [...present, ...(excluded || [])].forEach((type) => {
+    if (type != null && type !== "" && !seen.includes(String(type))) seen.push(String(type));
+  });
+  return seen;
+};
+
+// Merge response headers (axios lower-cases them) -> counts
+export const parseMergeHeaders = (headers = {}) => ({
+  fileCount: Number(headers["x-merge-files"]) || null,
+  skippedCount: Number(headers["x-merge-skipped"]) || 0,
+  itemsWithoutPdf: Number(headers["x-merge-items-without-pdf"]) || 0,
+  notAvailable: Number(headers["x-merge-not-available"]) || 0,
+});
+
+// Toast text after a download
+export const mergeDownloadMessage = ({ itemsWithoutPdf = 0, notAvailable = 0 } = {}) => {
+  const left = [
+    itemsWithoutPdf ? `${itemsWithoutPdf} item(s) have no PDF` : "",
+    notAvailable ? `${notAvailable} not available` : "",
+  ].filter(Boolean);
+  return { text: left.length ? `Merged PDF downloaded. ${left.join(", ")}.` : "Merged PDF downloaded.", hasWarnings: left.length > 0 };
+};

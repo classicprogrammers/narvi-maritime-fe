@@ -63,17 +63,17 @@ import {
 } from "api/ledgerCost";
 import { useMasterData } from "hooks/useMasterData";
 import { useSaveWithDraft } from "hooks/useSaveWithDraft";
-import {
-  buildLedgerBulkRetryRequests,
-  getFailedBulkIds,
-  isLedgerBulkPartialFailure,
-  ledgerBulkRecordId,
-} from "utils/ledgerBulkDraft";
+import { ledgerBulkRecordId } from "utils/ledgerBulkDraft";
+import { buildChunkedBulkRetryRequests, runBulkInChunks, throwIfAllFailed } from "utils/ledgerBulkChunks";
+import { LEDGER_FETCH_ALL_MAX, LEDGER_SELECTION_MAX } from "utils/ledgerSelection";
 import useLedgerAgentOptions from "hooks/useLedgerAgentOptions";
 import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import SearchableSelect from "components/forms/SearchableSelect";
 import LedgerAutoTag from "components/ledger/LedgerAutoTag";
 import LedgerBulkEditModal from "components/ledger/LedgerBulkEditModal";
+import LedgerFetchAllSwitch from "components/ledger/LedgerFetchAllSwitch";
+import LedgerSelectAllButton from "components/ledger/LedgerSelectAllButton";
+import useLedgerSelectAll from "hooks/useLedgerSelectAll";
 import CostSelectionSummary from "./CostSelectionSummary";
 import LedgerDateRangeFilterModal from "components/ledger/LedgerDateRangeFilterModal";
 import LedgerRecordViewModal from "components/ledger/LedgerRecordViewModal";
@@ -89,7 +89,6 @@ import {
 } from "utils/ledgerEditNav";
 import { readCostInvoiceFile, validateCostInvoiceFile } from "utils/ledgerCostInvoiceFile";
 import {
-  BULK_MAX_IDS,
   COST_BULK_FIELDS,
   buildBulkUpdatePayload,
   validateBulkSelection,
@@ -149,6 +148,7 @@ const defaultCostListState = {
   sortOrder: DEFAULT_LEDGER_SORT.sortOrder,
   page: 1,
   pageSize: 50,
+  fetchAll: false,
   showAdvancedFilters: false,
 };
 
@@ -262,6 +262,8 @@ export default function LedgerCost() {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(savedState.showAdvancedFilters);
   const [page, setPage] = useState(savedState.page);
   const [pageSize, setPageSize] = useState(savedState.pageSize);
+  // Fetch all: one page_size "all" request (only with a filter, see canFetchAll); remembered for the session
+  const [fetchAll, setFetchAll] = useState(Boolean(savedState.fetchAll));
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [hasNext, setHasNext] = useState(false);
@@ -272,6 +274,7 @@ export default function LedgerCost() {
   const [viewRow, setViewRow] = useState(null);
   const [showCancelled, setShowCancelled] = useState(false);
   const [isBulkSaving, setIsBulkSaving] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState(null);
   const [listError, setListError] = useState("");
   const dateApplyPendingRef = useRef(false);
 
@@ -295,12 +298,21 @@ export default function LedgerCost() {
   const mutedColor = useColorModeValue("gray.500", "gray.400");
   const labelColor = useColorModeValue("gray.700", "gray.200");
 
+  const activeDateCount = countActiveDateRanges(dateRanges, COST_DATE_FILTER_FIELDS);
+  const advancedFilterCount =
+    [soNumber, agentId, clientId, vesselId, currencyId, agentPaidStatus, destination, bizCategory, soDoneStatus, clientCaseRef].filter(
+      (value) => value != null && String(value).trim() !== ""
+    ).length + activeDateCount;
+  const hasAdvancedFilters = advancedFilterCount > 0;
+  // Fetch all only counts while a filter or search is applied
+  const useAll = fetchAll && (hasAdvancedFilters || searchQuery !== "");
+
   const loadRecords = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await getLedgerCosts({
         page,
-        page_size: pageSize,
+        page_size: useAll ? "all" : pageSize,
         search: searchQuery,
         so_number: soNumberQuery,
         biz_category: normalizeBizCategory(bizCategory),
@@ -320,6 +332,15 @@ export default function LedgerCost() {
       setRecords(Array.isArray(data.data) ? data.data : []);
       if (Array.isArray(data.columns) && data.columns.length) setServerColumns(data.columns);
       setTotalCount(data.total_count || 0);
+      if (useAll && (data.truncated || Number(data.total_count) > LEDGER_FETCH_ALL_MAX)) {
+        setFetchAll(false);
+        toast({
+          title: `Too many matching records (${Number(data.total_count).toLocaleString()}). Fetch all is off, narrow the filters.`,
+          status: "warning",
+          duration: 6000,
+          isClosable: true,
+        });
+      }
       setTotalPages(data.total_pages || 0);
       setHasNext(Boolean(data.has_next));
       setHasPrevious(Boolean(data.has_previous));
@@ -346,6 +367,7 @@ export default function LedgerCost() {
       });
       setListError(message);
       dateApplyPendingRef.current = false;
+      if (useAll) setFetchAll(false);
       // Restore the previous sort if the sort request failed
       const good = lastGoodSortRef.current;
       if (good.sortBy !== sortBy || good.sortOrder !== sortOrder) {
@@ -363,6 +385,7 @@ export default function LedgerCost() {
   }, [
     page,
     pageSize,
+    useAll,
     searchQuery,
     soNumberQuery,
     bizCategory,
@@ -433,6 +456,7 @@ export default function LedgerCost() {
       sortOrder,
       page,
       pageSize,
+      fetchAll,
       showAdvancedFilters,
     });
   }, [
@@ -453,8 +477,14 @@ export default function LedgerCost() {
     sortOrder,
     page,
     pageSize,
+    fetchAll,
     showAdvancedFilters,
   ]);
+
+  // Fetch all switches off by itself when the filters are cleared
+  useEffect(() => {
+    if (fetchAll && !hasAdvancedFilters && searchQuery === "") setFetchAll(false);
+  }, [fetchAll, hasAdvancedFilters, searchQuery]);
 
   const isFirstSearchRun = useRef(true);
   useEffect(() => {
@@ -610,8 +640,8 @@ export default function LedgerCost() {
   const selectedOnPage = pageIds.filter((rowId) => selectedIds.includes(rowId));
   const allOnPageSelected = pageIds.length > 0 && selectedOnPage.length === pageIds.length;
   const someOnPageSelected = selectedOnPage.length > 0 && !allOnPageSelected;
-  const selectionError = validateBulkSelection(selectedIds);
-  const overBulkLimit = selectedIds.length > BULK_MAX_IDS;
+  const selectionError = validateBulkSelection(selectedIds, LEDGER_SELECTION_MAX);
+  const overBulkLimit = selectedIds.length > LEDGER_SELECTION_MAX;
 
   const toggleRow = (rowId) => {
     setSelectedIds((prev) => (prev.includes(rowId) ? prev.filter((x) => x !== rowId) : [...prev, rowId]));
@@ -640,17 +670,19 @@ export default function LedgerCost() {
   };
 
   const handleBulkSubmit = async (enabledValues) => {
-    const invalid = validateBulkSelection(selectedIds);
+    const invalid = validateBulkSelection(selectedIds, LEDGER_SELECTION_MAX);
     if (invalid) {
       setBulkError(invalid);
       return;
     }
     setIsBulkSaving(true);
     setBulkError("");
+    setBulkProgress(null);
     try {
       const payload = buildBulkUpdatePayload(selectedIds, enabledValues, COST_BULK_FIELDS);
-      // Retry request: all ids, narrowed to the failed ones when the result reports a partial save.
-      const draftRequests = buildLedgerBulkRetryRequests("bulkUpdateLedgerCosts", payload);
+      // Retry requests: all ids in chunks of BULK_MAX_IDS, narrowed to the failed ids after a partial save.
+      const draftRequests = buildChunkedBulkRetryRequests("bulkUpdateLedgerCosts", payload);
+      let lastError = null;
       const result = await saveWithDraft({
         module: "ledgerCostBulk",
         mode: "update",
@@ -658,22 +690,45 @@ export default function LedgerCost() {
         label: `${payload.ids.length} cost record${payload.ids.length === 1 ? "" : "s"}`,
         formState: null,
         requests: draftRequests,
-        // bulkUpdateLedgerCosts throws on failure; a partial result is detected from the ids it confirms.
-        isFailure: (res) => isLedgerBulkPartialFailure(payload, res),
+        // Chunks are sent one after another; a chunk that fails or is not confirmed ends up in failedIds.
+        isFailure: (res) => res.failedIds.length > 0,
         call: async () => {
-          const res = await bulkUpdateLedgerCosts(payload);
-          const failedIds = getFailedBulkIds(payload, res);
-          if (failedIds.length) {
-            draftRequests.splice(0, draftRequests.length, ...buildLedgerBulkRetryRequests("bulkUpdateLedgerCosts", payload, failedIds));
+          const res = await runBulkInChunks({
+            ids: payload.ids,
+            values: payload.values,
+            call: async (chunk) => {
+              try {
+                return await bulkUpdateLedgerCosts(chunk);
+              } catch (error) {
+                lastError = error;
+                throw error;
+              }
+            },
+            onProgress: setBulkProgress,
+          });
+          if (res.failedIds.length) {
+            draftRequests.splice(
+              0,
+              draftRequests.length,
+              ...buildChunkedBulkRetryRequests("bulkUpdateLedgerCosts", payload, res.failedIds)
+            );
           }
-          return res;
+          return throwIfAllFailed(
+            res,
+            payload.ids.length,
+            lastError,
+            lastError ? extractApiMessage(lastError, "Bulk update failed.") : undefined
+          );
         },
       });
+      const failedCount = result.failedIds.length;
       toast({
-        title: "Success",
-        description: `Updated ${result.updated_count} records (${(result.updated_fields || []).join(", ")})`,
-        status: "success",
-        duration: 4000,
+        title: failedCount ? "Partly updated" : "Success",
+        description: failedCount
+          ? `Updated ${result.updated_count} records, ${failedCount} not updated${result.message ? ` (${result.message})` : ""}. Retry them from Drafts.`
+          : `Updated ${result.updated_count} records (${(result.updated_fields || []).join(", ")})`,
+        status: failedCount ? "warning" : "success",
+        duration: failedCount ? 7000 : 4000,
         isClosable: true,
       });
       onBulkClose();
@@ -683,6 +738,7 @@ export default function LedgerCost() {
       setBulkError(extractApiMessage(error, "Bulk update failed."));
     } finally {
       setIsBulkSaving(false);
+      setBulkProgress(null);
     }
   };
 
@@ -743,12 +799,6 @@ export default function LedgerCost() {
     name: item.name || item.destination || `Destination ${item.id}`,
   }));
 
-  const activeDateCount = countActiveDateRanges(dateRanges, COST_DATE_FILTER_FIELDS);
-  const advancedFilterCount =
-    [soNumber, agentId, clientId, vesselId, currencyId, agentPaidStatus, destination, bizCategory, soDoneStatus, clientCaseRef].filter(
-      (value) => value != null && String(value).trim() !== ""
-    ).length + activeDateCount;
-  const hasAdvancedFilters = advancedFilterCount > 0;
   // Same filter values the list sends; the summary endpoint takes them as its request body
   const summaryFilters = useMemo(
     () => ({
@@ -783,6 +833,30 @@ export default function LedgerCost() {
     ]
   );
   const isAdvancedPanelOpen = showAdvancedFilters || hasAdvancedFilters;
+
+  // Select all N matching: loaded rows with Fetch all on, otherwise one page_size "all" request with the list filters
+  const fetchAllRecords = useCallback(async () => {
+    const data = await getLedgerCosts({
+      ...summaryFilters,
+      // fields=id carries no state, so cancelled rows are left out by the filter
+      state: "active",
+      fields: "id",
+      sort_by: sortBy,
+      sort_order: sortOrder,
+      page: 1,
+      page_size: "all",
+    });
+    return data;
+  }, [summaryFilters, sortBy, sortOrder]);
+  const { selectAll, isSelectingAll } = useLedgerSelectAll({
+    loadedRecords: records,
+    useLoaded: useAll,
+    totalCount,
+    fetchAllRecords,
+    isCancelled: isLedgerCancelled,
+    selectedIds,
+    setSelectedIds,
+  });
 
   const handleToggleAdvancedFilters = () => {
     if (hasAdvancedFilters) {
@@ -1163,9 +1237,22 @@ export default function LedgerCost() {
               </FormLabel>
             </FormControl>
 
+            <Box w={{ base: "100%", sm: "auto" }} pb="6px">
+              <LedgerFetchAllSwitch
+                isChecked={fetchAll}
+                hasFilters={hasAdvancedFilters || searchQuery !== ""}
+                totalCount={totalCount}
+                onChange={(checked) => {
+                  setFetchAll(checked);
+                  setPage(1);
+                }}
+              />
+            </Box>
+
             <FormControl w={{ base: "100%", sm: "160px" }}>
               <FormLabel {...filterLabelProps}>Page Size</FormLabel>
               <Select
+                isDisabled={useAll}
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));
@@ -1403,7 +1490,7 @@ export default function LedgerCost() {
         </Box>
 
         <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" overflow="hidden">
-          {selectedIds.length > 0 && (
+          {(selectedIds.length > 0 || totalCount > 0) && (
             <Flex
               px={4}
               py={3}
@@ -1413,6 +1500,9 @@ export default function LedgerCost() {
               borderBottom="1px"
               borderColor={tableBorderColor}
             >
+              <LedgerSelectAllButton totalCount={totalCount} isLoading={isSelectingAll} isDisabled={isLoading} onClick={selectAll} />
+              {selectedIds.length > 0 && (
+                <>
               <Text fontSize="sm" fontWeight="600">
                 {selectedIds.length} item(s) selected
               </Text>
@@ -1451,6 +1541,8 @@ export default function LedgerCost() {
                 <Text fontSize="xs" color="red.500">
                   {selectionError}
                 </Text>
+              )}
+                </>
               )}
             </Flex>
           )}
@@ -1667,9 +1759,9 @@ export default function LedgerCost() {
               >
                 <Text fontSize="sm" color="gray.500">
                   {totalCount} record{totalCount === 1 ? "" : "s"}
-                  {totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ""}
+                  {!useAll && totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ""}
                 </Text>
-                {totalPages > 1 && (
+                {!useAll && totalPages > 1 && (
                   <HStack spacing={1} wrap="wrap">
                     <Button size="sm" variant="outline" onClick={() => setPage(1)} isDisabled={!hasPrevious}>
                       First
@@ -1748,6 +1840,8 @@ export default function LedgerCost() {
         onClose={onBulkClose}
         fields={COST_BULK_FIELDS}
         count={selectedIds.length}
+        maxIds={LEDGER_SELECTION_MAX}
+        progress={bulkProgress}
         onSubmit={handleBulkSubmit}
         isSubmitting={isBulkSaving}
         error={bulkError}

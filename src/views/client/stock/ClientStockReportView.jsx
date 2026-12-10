@@ -59,7 +59,8 @@ import {
 } from "constants/stockStatus";
 import { getAttachmentEntriesNewestFirst } from "utils/stockReportAttachmentsUi";
 import { getClientStockListMergePdf } from "api/mergePdf";
-import { mergeFilename, validateMergeIds } from "utils/mergePdf";
+import { mergeDownloadMessage, validateMergeIds } from "utils/mergePdf";
+import StockMergePdfModal from "components/stock-list/StockMergePdfModal";
 import { normalizeLegacyStockReportFilename } from "utils/stockReportPdf";
 import { getWarehouseDisplayText } from "utils/stockUpdatePayload";
 import StockListAttachmentsCell from "components/stock-list/StockListAttachmentsCell";
@@ -521,6 +522,8 @@ function ClientStockReportView() {
   const [hubFilterOptions, setHubFilterOptions] = useState([]);
   const [selectedRowIds, setSelectedRowIds] = useState([]);
   const [isBulkReportLoading, setIsBulkReportLoading] = useState(false);
+  // Stock record ids shown in the client PDF merge preview; null = modal closed
+  const [clientPdfIds, setClientPdfIds] = useState(null);
   const [reportPreviewItems, setReportPreviewItems] = useState([]);
   const [activePreviewIndex, setActivePreviewIndex] = useState(0);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
@@ -1068,37 +1071,28 @@ function ClientStockReportView() {
     }
   };
 
-  // ONE merged PDF of all selected items (their PDFs except MSDS, in the order selected, built by the server)
-  const handleDownloadClientPdf = async () => {
-    const selectedRows = pagedRows.filter((row) => selectedRowIds.includes(row.id));
+  // ONE merged PDF of all selected items, built by the server. Opens the preview modal; the modal downloads.
+  const handleDownloadClientPdf = () => {
+    // processedRows, not pagedRows: in local mode, rows ticked on other pages must be included
+    const selectedRows = processedRows.filter((row) => selectedRowIds.includes(row.id));
     const ids = selectedRows.map((row) => row.stockRecordId ?? row.stockItemId);
     const problem = validateMergeIds(ids);
     if (problem) {
       toast({ title: "Client PDF", description: problem, status: "info", duration: 3000, isClosable: true });
       return;
     }
-    setIsBulkReportLoading(true);
-    try {
-      const { blob, itemsWithoutPdf, notAvailable } = await getClientStockListMergePdf(ids);
-      const url = URL.createObjectURL(blob);
-      triggerBrowserDownload(url, mergeFilename("stock"));
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      const left = [
-        itemsWithoutPdf ? `${itemsWithoutPdf} item(s) have no PDF` : "",
-        notAvailable ? `${notAvailable} item(s) not available` : "",
-      ].filter(Boolean);
-      toast({
-        title: "Download started",
-        description: left.length ? `Merged PDF downloaded. ${left.join(", ")}.` : "Merged PDF downloaded.",
-        status: left.length ? "warning" : "success",
-        duration: left.length ? 4000 : 2500,
-        isClosable: true,
-      });
-    } catch (e) {
-      toast({ title: "No PDF to download", description: e?.message || "Failed to build the PDF.", status: "warning", duration: 4000, isClosable: true });
-    } finally {
-      setIsBulkReportLoading(false);
-    }
+    setClientPdfIds(ids);
+  };
+
+  const handleClientPdfDownloaded = (result) => {
+    const { text, hasWarnings } = mergeDownloadMessage(result);
+    toast({
+      title: "Download started",
+      description: text,
+      status: hasWarnings ? "warning" : "success",
+      duration: hasWarnings ? 4000 : 2500,
+      isClosable: true,
+    });
   };
 
   const handleDownloadSelectedReports = async () => {
@@ -1971,6 +1965,19 @@ function ClientStockReportView() {
       </Modal>
 
       {galleryModal}
+      {clientPdfIds && (
+        <StockMergePdfModal
+          isOpen
+          onClose={() => setClientPdfIds(null)}
+          ids={clientPdfIds}
+          preset="client"
+          title="Client PDF of the selected stock"
+          fetchMerge={getClientStockListMergePdf}
+          showOptions
+          filenamePrefix="stock"
+          onDownloaded={handleClientPdfDownloaded}
+        />
+      )}
     </Box>
   );
 }

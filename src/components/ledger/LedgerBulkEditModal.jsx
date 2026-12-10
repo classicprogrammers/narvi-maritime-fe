@@ -30,6 +30,8 @@ import DateField from "components/forms/DateField";
 // { [key]: value | { auto: true } } for ticked fields only (pass to buildBulkUpdatePayload).
 // renderAgentPicker(value, onChange, isDisabled) renders the agent control (see useLedgerAgentOptions).
 // currencyOptions: [{ id, name }].
+// maxIds: most records one action may hold (above BULK_MAX_IDS the screen sends them in chunks).
+// progress: { done, total } while chunks are being sent (shown on the button), or null.
 const LedgerBulkEditModal = ({
   isOpen,
   onClose,
@@ -40,6 +42,8 @@ const LedgerBulkEditModal = ({
   error = "",
   renderAgentPicker,
   currencyOptions = [],
+  maxIds = BULK_MAX_IDS,
+  progress = null,
 }) => {
   const [enabled, setEnabled] = useState({});
   const [values, setValues] = useState({});
@@ -56,7 +60,8 @@ const LedgerBulkEditModal = ({
   }, [isOpen]);
 
   const tickedKeys = useMemo(() => fields.filter((f) => enabled[f.key]).map((f) => f.key), [fields, enabled]);
-  const overLimit = count > BULK_MAX_IDS;
+  const overLimit = count > maxIds;
+  const isChunked = count > BULK_MAX_IDS;
   const fieldErrors = useMemo(() => {
     const errs = {};
     fields.forEach((f) => {
@@ -71,7 +76,7 @@ const LedgerBulkEditModal = ({
   const hasFieldErrors = Object.keys(fieldErrors).length > 0;
 
   let reason = "";
-  if (overLimit) reason = `Bulk edit supports up to ${BULK_MAX_IDS} records.`;
+  if (overLimit) reason = `Bulk edit supports up to ${maxIds} records.`;
   else if (tickedKeys.length === 0) reason = "Tick at least one field to update.";
   else if (hasFieldErrors) reason = "Fix the highlighted fields.";
 
@@ -144,7 +149,9 @@ const LedgerBulkEditModal = ({
           ) : null}
           <Alert status="info" variant="subtle" borderRadius="md" mb="4" fontSize="sm">
             <AlertIcon />
-            Only fields with Change ticked are updated. All changes apply together or not at all.
+            {isChunked
+              ? `Only fields with Change ticked are updated. Records are sent in batches of ${BULK_MAX_IDS}, one after another. If a batch fails, sending stops: earlier batches stay saved, and the failed and unsent records are kept in Drafts to retry.`
+              : "Only fields with Change ticked are updated. All changes apply together or not at all."}
           </Alert>
           <VStack align="stretch" spacing="4">
             {fields.map((field) => (
@@ -195,7 +202,11 @@ const LedgerBulkEditModal = ({
             size="sm"
             leftIcon={<MdCheck />}
             isLoading={isSubmitting}
-            loadingText="Updating..."
+            loadingText={
+              isChunked && progress && progress.total > 0
+                ? `Updating ${progress.done.toLocaleString()} of ${progress.total.toLocaleString()}...`
+                : "Updating..."
+            }
             isDisabled={Boolean(reason)}
             onClick={submit}
           >

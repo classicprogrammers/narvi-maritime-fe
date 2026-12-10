@@ -63,12 +63,12 @@ import {
   applySavedRecord,
   buildRowUpdate,
   patchEditRow,
-  pickRecordsByIds,
   recordToEditRow,
   rowsToSave,
   saveSummary,
   shouldPreviewAuto,
 } from "utils/ledgerEditRows";
+import { loadLedgerRecordsByIds } from "utils/ledgerEditLoad";
 import { mapWithConcurrency } from "utils/mapWithConcurrency";
 import {
   BIZ_CATEGORY_OPTIONS,
@@ -135,6 +135,7 @@ export default function CostEditTablePage() {
   const [isLoading, setIsLoading] = useState(ids.length > 0);
   const [loadedCount, setLoadedCount] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveProgress, setSaveProgress] = useState(null);
   const [retryingKeys, setRetryingKeys] = useState([]);
   const [currencies, setCurrencies] = useState(() => getCached(MASTER_KEYS.CURRENCIES) ?? []);
   const rowsRef = useRef(rows);
@@ -159,32 +160,37 @@ export default function CostEditTablePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // One request for all selected ids. If it fails, load per row (at most LOAD_CONCURRENCY in flight).
+  // Ids load in chunks of 100 (at most 3 requests at once). Ids of a failed chunk load one by one
+  // (at most LOAD_CONCURRENCY in flight). Ids a chunk did not return get a "Record not found" row.
   const loadAll = useCallback(async (targetIds) => {
     setIsLoading(true);
     setLoadedCount(0);
-    try {
-      const batch = await getLedgerCosts({ ids: targetIds, page_size: targetIds.length });
-      const rows = pickRecordsByIds(targetIds, batch.data).map((record, index) => {
-        const id = targetIds[index];
-        if (!record) return makeLoadErrorRow(id, new Error("Record not found"));
-        try {
-          return recordToEditRow(COST_ADAPTER, record, String(id));
-        } catch (error) {
-          return makeLoadErrorRow(id, error);
-        }
-      });
-      setLoadedCount(targetIds.length);
-      return rows;
-    } catch {
-      // fall through to per-row loading
-    }
-    const results = await mapWithConcurrency(targetIds, LOAD_CONCURRENCY, async (id) => {
-      const row = await loadRow(id);
-      setLoadedCount((n) => n + 1);
-      return row;
+    const { byId, failedIds } = await loadLedgerRecordsByIds({
+      ids: targetIds,
+      fetchPage: getLedgerCosts,
+      onProgress: (count) => setLoadedCount(count),
     });
-    return results.map((result, index) => (result.ok ? result.value : makeLoadErrorRow(targetIds[index], result.error)));
+    const singles = {};
+    if (failedIds.length) {
+      const results = await mapWithConcurrency(failedIds, LOAD_CONCURRENCY, async (id) => {
+        const row = await loadRow(id);
+        setLoadedCount((n) => n + 1);
+        return row;
+      });
+      results.forEach((result, index) => {
+        singles[String(failedIds[index])] = result.ok ? result.value : makeLoadErrorRow(failedIds[index], result.error);
+      });
+    }
+    return targetIds.map((id) => {
+      if (singles[String(id)]) return singles[String(id)];
+      const record = byId[String(id)];
+      if (!record) return makeLoadErrorRow(id, new Error("Record not found"));
+      try {
+        return recordToEditRow(COST_ADAPTER, record, String(id));
+      } catch (error) {
+        return makeLoadErrorRow(id, error);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -527,9 +533,11 @@ export default function CostEditTablePage() {
     const targets = rowsToSave(COST_ADAPTER, rowsRef.current);
     if (targets.length === 0) return;
     setIsSaving(true);
+    setSaveProgress({ done: 0, total: targets.length });
     const results = [];
     const finish = (row, patch) => {
       results.push({ ...row, ...patch });
+      setSaveProgress({ done: results.length, total: targets.length });
       updateRow(row.key, (current) => ({ ...current, ...patch }));
     };
 
@@ -604,6 +612,7 @@ export default function CostEditTablePage() {
     }
 
     setIsSaving(false);
+    setSaveProgress(null);
     const summary = saveSummary(results);
     toast({
       title: summary.text,
@@ -706,6 +715,7 @@ export default function CostEditTablePage() {
               renderCell={renderCell}
               selectOptions={{ biz_category: BIZ_CATEGORY_OPTIONS }}
               isSaving={isSaving}
+              saveProgress={saveProgress}
               pendingCount={dirtyCount}
               renderActions={renderActions}
               isRowDisabled={(row) =>

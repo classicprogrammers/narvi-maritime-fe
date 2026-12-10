@@ -103,11 +103,12 @@ export const buildBulkUpdatePayload = (ids, enabledValues, fields) => {
 };
 
 // Returns an error message or null
-export const validateBulkSelection = (ids) => {
+// max: ids allowed in one bulk action (screens that send in chunks pass a larger limit)
+export const validateBulkSelection = (ids, max = BULK_MAX_IDS) => {
   const count = (ids || []).length;
   if (count === 0) return "Select at least one record.";
-  if (count > BULK_MAX_IDS) {
-    return `Bulk edit supports up to ${BULK_MAX_IDS} records. Clear some rows.`;
+  if (count > max) {
+    return `Bulk edit supports up to ${max} records. Clear some rows.`;
   }
   return null;
 };

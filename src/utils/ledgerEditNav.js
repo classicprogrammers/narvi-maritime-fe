@@ -1,6 +1,6 @@
 import { readPersistedFilters, writePersistedFilters } from "./persistedFilters";
 
-export const LEDGER_EDIT_MAX_ROWS = 50;
+export const LEDGER_EDIT_MAX_ROWS = 200;
 
 const VIEW_SCREEN_KEYS = {
   cost: "ledgerCostEditView",

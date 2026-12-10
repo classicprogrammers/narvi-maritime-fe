@@ -32,6 +32,7 @@ import {
   getDashboardCardRoute,
   getJobStatusRouteFromPieSlice,
 } from "./clientDashboardNavigation";
+import VesselInvoicesCard from "./VesselInvoicesCard";
 
 const PIE_COLORS = ["#174693", "#01B574", "#FFB547", "#39B8FF", "#E53E3E", "#805AD5"];
 
@@ -384,6 +385,8 @@ function ClientDashboard() {
               )}
             </Box>
           </SimpleGrid>
+
+          <VesselInvoicesCard />
         </>
       )}
     </Box>

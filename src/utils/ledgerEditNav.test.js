@@ -26,7 +26,7 @@ describe("parseEditIds", () => {
   });
 
   it("caps at the max and flags truncation", () => {
-    const many = Array.from({ length: 60 }, (_, i) => i + 1).join(",");
+    const many = Array.from({ length: LEDGER_EDIT_MAX_ROWS + 10 }, (_, i) => i + 1).join(",");
     const res = parseEditIds(`?ids=${many}`);
     expect(res.ids).toHaveLength(LEDGER_EDIT_MAX_ROWS);
     expect(res.ids[0]).toBe(1);
@@ -34,7 +34,7 @@ describe("parseEditIds", () => {
   });
 
   it("does not flag truncation at exactly the max", () => {
-    const exact = Array.from({ length: 50 }, (_, i) => i + 1).join(",");
+    const exact = Array.from({ length: LEDGER_EDIT_MAX_ROWS }, (_, i) => i + 1).join(",");
     expect(parseEditIds(`?ids=${exact}`).truncated).toBe(false);
   });
 });
@@ -104,13 +104,13 @@ describe("validateEditSelection", () => {
   });
 
   it("rejects more than the max", () => {
-    expect(validateEditSelection(Array.from({ length: 51 }, (_, i) => i))).toBe(
-      "Edit supports up to 50 records. Clear some rows."
+    expect(validateEditSelection(Array.from({ length: LEDGER_EDIT_MAX_ROWS + 1 }, (_, i) => i))).toBe(
+      "Edit supports up to 200 records. Clear some rows."
     );
   });
 
-  it("accepts 1..50", () => {
+  it("accepts 1..max", () => {
     expect(validateEditSelection([1])).toBeNull();
-    expect(validateEditSelection(Array.from({ length: 50 }, (_, i) => i))).toBeNull();
+    expect(validateEditSelection(Array.from({ length: LEDGER_EDIT_MAX_ROWS }, (_, i) => i))).toBeNull();
   });
 });

@@ -82,6 +82,7 @@ const columnWidth = (column) => {
 // Edit mode (all optional; create mode ignores them except saveLabel / pendingCount / statusBadges):
 //   mode="edit" hides Add Row / Clear, keeps saved rows editable and pins the Save bar to the bottom;
 //   statusBadges: { [status]: { label, colorScheme, variant? } } merged over the defaults;
+//   saveProgress: { done, total } while rows are saved one by one (Save button shows "Saving x of y");
 //   pendingCount / saveLabel: Save button count and label (edit default "Save changes (n)");
 //   renderActions(row): replaces the actions column content; isRowDisabled(row): row cells read-only.
 const LedgerEntryTable = ({
@@ -96,6 +97,7 @@ const LedgerEntryTable = ({
   selectOptions = {},
   getOpenHref,
   isSaving = false,
+  saveProgress = null,
   isLoading = false,
   mode = "create",
   statusBadges,
@@ -225,7 +227,11 @@ const LedgerEntryTable = ({
           leftIcon={<MdCheck />}
           onClick={onSaveAll}
           isLoading={isSaving}
-          loadingText="Saving..."
+          loadingText={
+            saveProgress && saveProgress.total > 0
+              ? `Saving ${saveProgress.done} of ${saveProgress.total}...`
+              : "Saving..."
+          }
           isDisabled={pending === 0}
           title={!isEdit && pending === 0 ? "Add at least one filled row" : undefined}
           {...(isEdit ? { ml: "auto", w: { base: "100%", sm: "auto" } } : {})}

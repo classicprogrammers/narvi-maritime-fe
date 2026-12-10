@@ -1,5 +1,5 @@
 import api from "./axios";
-import { buildMergeRequestBody } from "../utils/mergePdf";
+import { buildMergeRequestBody, parseMergeHeaders } from "../utils/mergePdf";
 
 // Error bodies of a blob request arrive as a Blob; read the message out of it
 const blobErrorMessage = async (error, fallback) => {
@@ -22,14 +22,7 @@ const toPdfResult = async (response) => {
     const json = JSON.parse(await blob.text());
     throw new Error(json?.message || json?.result?.message || "Failed to build the merged PDF");
   }
-  const headers = response.headers || {};
-  return {
-    blob,
-    fileCount: Number(headers["x-merge-files"]) || null,
-    skippedCount: Number(headers["x-merge-skipped"]) || 0,
-    itemsWithoutPdf: Number(headers["x-merge-items-without-pdf"]) || 0,
-    notAvailable: Number(headers["x-merge-not-available"]) || 0,
-  };
+  return { blob, ...parseMergeHeaders(response.headers || {}) };
 };
 
 // Client portal, one item. preview: JSON { file_count, page_count, included, skipped } instead of the PDF.
@@ -47,10 +40,17 @@ export const getClientStockMergePdf = async (stockId, { preview = false } = {}) 
   }
 };
 
-// Client portal, several items in ONE merged PDF (files follow the order of ids; MSDS left out).
-export const getClientStockListMergePdf = async (ids) => {
-  const body = buildMergeRequestBody({ ids });
+// Client portal, several items in ONE merged PDF (files follow the order of ids).
+// The backend never merges or lists invoice files for the client.
+// Takes an id array (client preset, no MSDS) or options: ids, preset, excludeTypes, attachmentIds, preview, download.
+export const getClientStockListMergePdf = async (idsOrOptions) => {
+  const options = Array.isArray(idsOrOptions) ? { ids: idsOrOptions } : idsOrOptions || {};
+  const body = buildMergeRequestBody(options);
   try {
+    if (options.preview) {
+      const response = await api.post("/api/client/stock/merge-pdf", body);
+      return response.data;
+    }
     return toPdfResult(await api.post("/api/client/stock/merge-pdf", body, { responseType: "blob" }));
   } catch (error) {
     throw new Error(await blobErrorMessage(error, "Failed to build the merged PDF"));

@@ -159,3 +159,22 @@ describe("invoice summary", () => {
     await expect(getLedgerInvoiceSummary({ ids: ["x"] })).rejects.toThrow("ids must be numbers");
   });
 });
+
+describe("getLedgerInvoices fields and truncated", () => {
+  afterEach(() => jest.clearAllMocks());
+
+  test("passes fields=id with page_size all and keeps truncated", async () => {
+    api.get.mockResolvedValue({ data: { status: "success", data: [{ id: 1 }], total_count: 6000, truncated: true } });
+    const res = await getLedgerInvoices({ page_size: "all", fields: "id", state: "active" });
+    expect(api.get).toHaveBeenCalledWith("/api/ledger/invoice", {
+      params: { page: 1, page_size: "all", fields: "id", state: "active" },
+    });
+    expect(res.truncated).toBe(true);
+    expect(res.total_count).toBe(6000);
+  });
+
+  test("truncated is false when the server omits it", async () => {
+    api.get.mockResolvedValue({ data: { status: "success", data: [] } });
+    expect((await getLedgerInvoices()).truncated).toBe(false);
+  });
+});

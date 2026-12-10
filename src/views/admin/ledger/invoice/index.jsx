@@ -56,15 +56,15 @@ import InvoiceSelectionSummary from "./InvoiceSelectionSummary";
 import { useMasterData } from "hooks/useMasterData";
 import useLedgerIssuerOptions from "hooks/useLedgerIssuerOptions";
 import { useSaveWithDraft } from "hooks/useSaveWithDraft";
-import {
-  buildLedgerBulkRetryRequests,
-  getFailedBulkIds,
-  isLedgerBulkPartialFailure,
-  ledgerBulkRecordId,
-} from "utils/ledgerBulkDraft";
+import { ledgerBulkRecordId } from "utils/ledgerBulkDraft";
+import { buildChunkedBulkRetryRequests, runBulkInChunks, throwIfAllFailed } from "utils/ledgerBulkChunks";
+import { LEDGER_FETCH_ALL_MAX, LEDGER_SELECTION_MAX } from "utils/ledgerSelection";
 import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import SearchableSelect from "components/forms/SearchableSelect";
 import LedgerBulkEditModal from "components/ledger/LedgerBulkEditModal";
+import LedgerFetchAllSwitch from "components/ledger/LedgerFetchAllSwitch";
+import LedgerSelectAllButton from "components/ledger/LedgerSelectAllButton";
+import useLedgerSelectAll from "hooks/useLedgerSelectAll";
 import LedgerRecordViewModal from "components/ledger/LedgerRecordViewModal";
 import LedgerInvoiceViewFiles from "components/ledger/LedgerInvoiceViewFiles";
 import LedgerDateRangeFilterModal from "components/ledger/LedgerDateRangeFilterModal";
@@ -121,6 +121,7 @@ const defaultInvoiceListState = {
   sortOrder: DEFAULT_LEDGER_SORT.sortOrder,
   page: 1,
   pageSize: 50,
+  fetchAll: false,
   showAdvancedFilters: false,
 };
 
@@ -216,6 +217,7 @@ export default function LedgerInvoice() {
   const [sortOrder, setSortOrder] = useState(savedState.sortOrder);
   const [selectedIds, setSelectedIds] = useState([]);
   const [isBulkSubmitting, setIsBulkSubmitting] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState(null);
   const [viewRow, setViewRow] = useState(null);
   const [showCancelled, setShowCancelled] = useState(false);
   const [bulkError, setBulkError] = useState("");
@@ -225,6 +227,8 @@ export default function LedgerInvoice() {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(savedState.showAdvancedFilters);
   const [page, setPage] = useState(savedState.page);
   const [pageSize, setPageSize] = useState(savedState.pageSize);
+  // Fetch all: one page_size "all" request (only with a filter, see useAll); remembered for the session
+  const [fetchAll, setFetchAll] = useState(Boolean(savedState.fetchAll));
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [hasNext, setHasNext] = useState(false);
@@ -250,12 +254,21 @@ export default function LedgerInvoice() {
   const soColor = useColorModeValue("blue.700", "blue.200");
   const mutedColor = useColorModeValue("gray.500", "gray.400");
 
+  const activeDateCount = countActiveDateRanges(dateRanges, INVOICE_DATE_FILTER_FIELDS);
+  const advancedFilterCount =
+    [soNumber, invoiceNumber, clientId, issuedById, destination, paymentStatus, soDoneStatus, clientCaseRef].filter(
+      (value) => value != null && String(value).trim() !== ""
+    ).length + activeDateCount;
+  const hasAdvancedFilters = advancedFilterCount > 0;
+  // Fetch all only counts while a filter or search is applied
+  const useAll = fetchAll && (hasAdvancedFilters || searchQuery !== "");
+
   const loadRecords = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await getLedgerInvoices({
         page,
-        page_size: pageSize,
+        page_size: useAll ? "all" : pageSize,
         search: searchQuery,
         so_number: soNumberQuery,
         invoice_number: invoiceNumberQuery,
@@ -273,6 +286,15 @@ export default function LedgerInvoice() {
       setRecords(Array.isArray(data.data) ? data.data : []);
       if (Array.isArray(data.columns) && data.columns.length) setServerColumns(data.columns);
       setTotalCount(data.total_count || 0);
+      if (useAll && (data.truncated || Number(data.total_count) > LEDGER_FETCH_ALL_MAX)) {
+        setFetchAll(false);
+        toast({
+          title: `Too many matching records (${Number(data.total_count).toLocaleString()}). Fetch all is off, narrow the filters.`,
+          status: "warning",
+          duration: 6000,
+          isClosable: true,
+        });
+      }
       setTotalPages(data.total_pages || 0);
       setHasNext(Boolean(data.has_next));
       setHasPrevious(Boolean(data.has_previous));
@@ -303,6 +325,7 @@ export default function LedgerInvoice() {
         setDateError(message);
         setDateRanges(previous);
       }
+      if (useAll) setFetchAll(false);
       // Restore the previous sort if the request failed
       const lastGood = lastGoodSortRef.current;
       if (lastGood.sortBy !== sortBy || lastGood.sortOrder !== sortOrder) {
@@ -320,6 +343,7 @@ export default function LedgerInvoice() {
   }, [
     page,
     pageSize,
+    useAll,
     searchQuery,
     soNumberQuery,
     invoiceNumberQuery,
@@ -375,6 +399,7 @@ export default function LedgerInvoice() {
       sortOrder,
       page,
       pageSize,
+      fetchAll,
       showAdvancedFilters,
     });
   }, [
@@ -393,8 +418,14 @@ export default function LedgerInvoice() {
     sortOrder,
     page,
     pageSize,
+    fetchAll,
     showAdvancedFilters,
   ]);
+
+  // Fetch all switches off by itself when the filters are cleared
+  useEffect(() => {
+    if (fetchAll && !hasAdvancedFilters && searchQuery === "") setFetchAll(false);
+  }, [fetchAll, hasAdvancedFilters, searchQuery]);
 
   // Selection is cleared on any search, filter or sort change
   const dateRangesKey = JSON.stringify(dateRanges);
@@ -502,7 +533,7 @@ export default function LedgerInvoice() {
   const pageIds = records.filter((row) => !isLedgerCancelled(row)).map((row) => row.id);
   const allPageSelected = pageIds.length > 0 && pageIds.every((rowId) => selectedIds.includes(rowId));
   const somePageSelected = pageIds.some((rowId) => selectedIds.includes(rowId));
-  const selectionError = validateBulkSelection(selectedIds);
+  const selectionError = validateBulkSelection(selectedIds, LEDGER_SELECTION_MAX);
   const isOverBulkLimit = selectedIds.length > 0 && Boolean(selectionError);
 
   const toggleRow = (rowId) =>
@@ -521,7 +552,7 @@ export default function LedgerInvoice() {
   };
 
   const handleBulkSubmit = async (enabledValues) => {
-    const problem = validateBulkSelection(selectedIds);
+    const problem = validateBulkSelection(selectedIds, LEDGER_SELECTION_MAX);
     if (problem) {
       setBulkError(problem);
       return;
@@ -530,9 +561,11 @@ export default function LedgerInvoice() {
     payload.values = normalizeInvoiceBulkValues(payload.values);
     setIsBulkSubmitting(true);
     setBulkError("");
+    setBulkProgress(null);
     try {
-      // Retry request: all ids, narrowed to the failed ones when the result reports a partial save.
-      const draftRequests = buildLedgerBulkRetryRequests("bulkUpdateLedgerInvoices", payload);
+      // Retry requests: all ids in chunks of BULK_MAX_IDS, narrowed to the failed ids after a partial save.
+      const draftRequests = buildChunkedBulkRetryRequests("bulkUpdateLedgerInvoices", payload);
+      let lastError = null;
       const result = await saveWithDraft({
         module: "ledgerInvoiceBulk",
         mode: "update",
@@ -540,23 +573,46 @@ export default function LedgerInvoice() {
         label: `${payload.ids.length} invoice record${payload.ids.length === 1 ? "" : "s"}`,
         formState: null,
         requests: draftRequests,
-        // bulkUpdateLedgerInvoices throws on failure; a partial result is detected from the ids it confirms.
-        isFailure: (res) => isLedgerBulkPartialFailure(payload, res),
+        // Chunks are sent one after another; a chunk that fails or is not confirmed ends up in failedIds.
+        isFailure: (res) => res.failedIds.length > 0,
         call: async () => {
-          const res = await bulkUpdateLedgerInvoices(payload);
-          const failedIds = getFailedBulkIds(payload, res);
-          if (failedIds.length) {
-            draftRequests.splice(0, draftRequests.length, ...buildLedgerBulkRetryRequests("bulkUpdateLedgerInvoices", payload, failedIds));
+          const res = await runBulkInChunks({
+            ids: payload.ids,
+            values: payload.values,
+            call: async (chunk) => {
+              try {
+                return await bulkUpdateLedgerInvoices(chunk);
+              } catch (error) {
+                lastError = error;
+                throw error;
+              }
+            },
+            onProgress: setBulkProgress,
+          });
+          if (res.failedIds.length) {
+            draftRequests.splice(
+              0,
+              draftRequests.length,
+              ...buildChunkedBulkRetryRequests("bulkUpdateLedgerInvoices", payload, res.failedIds)
+            );
           }
-          return res;
+          return throwIfAllFailed(
+            res,
+            payload.ids.length,
+            lastError,
+            lastError ? extractApiMessage(lastError, "Bulk update failed.") : undefined
+          );
         },
       });
+      const failedCount = result.failedIds.length;
       const fields = Array.isArray(result.updated_fields) ? result.updated_fields.join(", ") : "";
       toast({
-        title: "Success",
-        description: `Updated ${result.updated_count} records${fields ? ` (${fields})` : ""}`,
-        status: "success",
-        duration: 4000,
+        title: failedCount ? "Partly updated" : "Success",
+        description: failedCount
+          ? `Updated ${result.updated_count} records, ${failedCount} not updated${result.message ? ` (${result.message})` : ""}. Retry them from Drafts.`
+          : `Updated ${result.updated_count} records${fields ? ` (${fields})` : ""}`,
+        status: failedCount ? "warning" : "success",
+        duration: failedCount ? 7000 : 4000,
         isClosable: true,
       });
       onBulkClose();
@@ -566,6 +622,7 @@ export default function LedgerInvoice() {
       setBulkError(extractApiMessage(error, "Bulk update failed."));
     } finally {
       setIsBulkSubmitting(false);
+      setBulkProgress(null);
     }
   };
 
@@ -624,12 +681,6 @@ export default function LedgerInvoice() {
     name: item.name || item.destination || `Destination ${item.id}`,
   }));
 
-  const activeDateCount = countActiveDateRanges(dateRanges, INVOICE_DATE_FILTER_FIELDS);
-  const advancedFilterCount =
-    [soNumber, invoiceNumber, clientId, issuedById, destination, paymentStatus, soDoneStatus, clientCaseRef].filter(
-      (value) => value != null && String(value).trim() !== ""
-    ).length + activeDateCount;
-  const hasAdvancedFilters = advancedFilterCount > 0;
   // Same filter values the list sends (the summary endpoint takes them as its request body and ignores state/sort)
   const summaryFilters = useMemo(
     () => ({
@@ -658,6 +709,30 @@ export default function LedgerInvoice() {
     ]
   );
   const isAdvancedPanelOpen = showAdvancedFilters || hasAdvancedFilters;
+
+  // Select all N matching: loaded rows with Fetch all on, otherwise one page_size "all" request with the list filters
+  const fetchAllRecords = useCallback(async () => {
+    const data = await getLedgerInvoices({
+      ...summaryFilters,
+      // fields=id carries no state, so cancelled rows are left out by the filter
+      state: "active",
+      fields: "id",
+      sort_by: sortBy,
+      sort_order: sortOrder,
+      page: 1,
+      page_size: "all",
+    });
+    return data;
+  }, [summaryFilters, sortBy, sortOrder]);
+  const { selectAll, isSelectingAll } = useLedgerSelectAll({
+    loadedRecords: records,
+    useLoaded: useAll,
+    totalCount,
+    fetchAllRecords,
+    isCancelled: isLedgerCancelled,
+    selectedIds,
+    setSelectedIds,
+  });
 
   const handleToggleAdvancedFilters = () => {
     if (hasAdvancedFilters) {
@@ -934,9 +1009,22 @@ export default function LedgerInvoice() {
               </FormLabel>
             </FormControl>
 
+            <Box w={{ base: "100%", sm: "auto" }} pb="6px">
+              <LedgerFetchAllSwitch
+                isChecked={fetchAll}
+                hasFilters={hasAdvancedFilters || searchQuery !== ""}
+                totalCount={totalCount}
+                onChange={(checked) => {
+                  setFetchAll(checked);
+                  setPage(1);
+                }}
+              />
+            </Box>
+
             <FormControl w={{ base: "100%", sm: "160px" }}>
               <FormLabel {...filterLabelProps}>Page Size</FormLabel>
               <Select
+                isDisabled={useAll}
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));
@@ -1129,8 +1217,11 @@ export default function LedgerInvoice() {
             </VStack>
           ) : (
             <>
-              {selectedIds.length > 0 && (
+              {(selectedIds.length > 0 || totalCount > 0) && (
                 <Flex px={4} py={3} wrap="wrap" gap={3} align="center" borderBottom="1px" borderColor={tableBorderColor}>
+                  <LedgerSelectAllButton totalCount={totalCount} isLoading={isSelectingAll} onClick={selectAll} />
+                  {selectedIds.length > 0 && (
+                    <>
                   <Text fontSize="sm" fontWeight="600">
                     {selectedIds.length} item(s) selected
                   </Text>
@@ -1169,6 +1260,8 @@ export default function LedgerInvoice() {
                     <Text fontSize="xs" color="red.500">
                       {selectionError}
                     </Text>
+                  )}
+                    </>
                   )}
                 </Flex>
               )}
@@ -1346,9 +1439,9 @@ export default function LedgerInvoice() {
               >
                 <Text fontSize="sm" color="gray.500">
                   {totalCount} record{totalCount === 1 ? "" : "s"}
-                  {totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ""}
+                  {!useAll && totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ""}
                 </Text>
-                {totalPages > 1 && (
+                {!useAll && totalPages > 1 && (
                   <HStack spacing={1} wrap="wrap">
                     <Button size="sm" variant="outline" onClick={() => setPage(1)} isDisabled={!hasPrevious}>
                       First
@@ -1409,6 +1502,8 @@ export default function LedgerInvoice() {
         onClose={onBulkClose}
         fields={INVOICE_BULK_FIELDS_UI}
         count={selectedIds.length}
+        maxIds={LEDGER_SELECTION_MAX}
+        progress={bulkProgress}
         onSubmit={handleBulkSubmit}
         isSubmitting={isBulkSubmitting}
         error={bulkError}
