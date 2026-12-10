@@ -19,6 +19,7 @@ import { clearAgentState } from "../slices/vendorSlice";
 import { clearStockState } from "../slices/stockSlice";
 import { clearShippingOrdersState } from "../slices/shippingOrdersSlice";
 import { clearMasterData } from "../../utils/masterDataCache";
+import { clearStockSelection } from "../../utils/stockSelectionStore";
 import {
   getAuthContextFromPath,
   getStoredAuth,
@@ -88,6 +89,7 @@ export const signupUser = (userData) => async (dispatch) => {
 export const logoutUser = () => (dispatch) => {
   const context = getAuthContextFromPath();
   clearMasterData();
+  clearStockSelection();
   dispatch(clearCustomerState());
   dispatch(clearAgentState());
   dispatch(clearStockState());

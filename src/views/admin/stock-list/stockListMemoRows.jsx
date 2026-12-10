@@ -1,5 +1,6 @@
 import React, { memo } from "react";
 import { getWarehouseDisplayText } from "../../../utils/stockUpdatePayload";
+import { getStockRowKey } from "../../../utils/stockSelection";
 import {
     Badge,
     Box,
@@ -585,7 +586,7 @@ function ClientViewTableRowInner({
 }) {
     const statusStyle = getStockRowStatusStyle(item.stock_status, tableRowBg, tableTextColor);
     const rowBg = statusStyle.bgColor || statusStyle.lightBg || tableRowBg;
-    const itemId = item.id || item.stock_item_id;
+    const itemId = getStockRowKey(item);
 
     return (
         <Tr bg={rowBg} sx={COLORED_STATUS_ROW_SX}>
@@ -936,9 +937,9 @@ function ClientViewDataTableInner({
 }) {
     const allItemsSelected =
         displayedItems.length > 0 &&
-        displayedItems.every((item) => selectedRows.has(item.id || item.stock_item_id));
+        displayedItems.every((item) => selectedRows.has(getStockRowKey(item)));
     const someItemsSelected = displayedItems.some((item) =>
-        selectedRows.has(item.id || item.stock_item_id)
+        selectedRows.has(getStockRowKey(item))
     );
 
     return (
@@ -977,10 +978,10 @@ function ClientViewDataTableInner({
             </Thead>
             <Tbody>
                 {displayedItems.map((item) => {
-                    const itemId = item.id || item.stock_item_id;
+                    const itemId = getStockRowKey(item);
                     return (
                         <ClientViewTableRow
-                            key={itemId}
+                            key={itemId ?? item.stock_item_id}
                             item={item}
                             isSelected={selectedRows.has(itemId)}
                             columns={columns}

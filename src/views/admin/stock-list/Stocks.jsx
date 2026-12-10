@@ -62,7 +62,26 @@ import { MdRefresh, MdEdit, MdAdd, MdClose, MdCheck, MdCancel, MdVisibility, MdF
 import { useStock } from "../../../redux/hooks/useStock";
 import { useSaveWithDraft } from "../../../hooks/useSaveWithDraft";
 import { isStockSaveFailure, narrowRequestsToFailedLines } from "../../../utils/stockDraft";
-import { updateStockItemApi, downloadStockItemAttachmentApi } from "../../../api/stock";
+import { updateStockItemApi, downloadStockItemAttachmentApi, getStockListApi } from "../../../api/stock";
+import {
+    STOCK_LIST_IDS_FILTER_ENABLED,
+    STOCK_SELECTION_MAX,
+    addToSelection,
+    classifySelectedItems,
+    formatSelectionLabel,
+    getStockRowKey,
+    refreshSnapshots,
+    removeFromSelection,
+    resolveSelectedItems,
+    validateEditSelection,
+} from "../../../utils/stockSelection";
+import {
+    clearStockSelection,
+    getStockSelectionScope,
+    readStockSelection,
+    writeStockSelection,
+} from "../../../utils/stockSelectionStore";
+import { loadStockItemsByIds } from "../../../utils/stockSelectionLoad";
 import {
     getStockBulkSaveResultData,
     showStockBulkSaveToasts,
@@ -608,7 +627,22 @@ export default function Stocks({ variant = "stocks" } = {}) {
     const isMainDb = variant === "main-db";
     const history = useHistory();
     const location = useLocation();
-    const [selectedRows, setSelectedRows] = useState(new Set());
+    // Selection of tab 0 spans several searches and survives edit + Back (in-memory store, spec 014)
+    const stockViewSelectionScope = getStockSelectionScope(variant, 0);
+    const [initialStockViewSelection] = useState(() => readStockSelection(stockViewSelectionScope));
+    const [selectedRows, setSelectedRows] = useState(() => new Set(initialStockViewSelection.ids));
+    // Row copies of the selected items, so they can be shown/edited/exported when they are not in the current search
+    const [selectionSnapshots, setSelectionSnapshots] = useState(initialStockViewSelection.snapshots);
+    // View selected items - filter table instead of modal
+    const [isViewingSelected, setIsViewingSelected] = useState(
+        initialStockViewSelection.isViewingSelected && initialStockViewSelection.ids.length > 0
+    );
+    // Rows loaded by id for View Selected (only when the ids filter is enabled), and their load state
+    const [selectedViewRows, setSelectedViewRows] = useState([]);
+    const [selectedViewStatus, setSelectedViewStatus] = useState("idle"); // idle | loading | ready | error | unsupported
+    const [selectedViewMissingIds, setSelectedViewMissingIds] = useState([]);
+    const [selectedViewReloadKey, setSelectedViewReloadKey] = useState(0);
+    const [isEditSelectedLoading, setIsEditSelectedLoading] = useState(false);
     // Merged PDF of the selected rows: { preset: "cipl" | "all", ids } while the modal is open
     const [mergePdfRequest, setMergePdfRequest] = useState(null);
     const [savedState] = useState(() => {
@@ -653,9 +687,46 @@ export default function Stocks({ variant = "stocks" } = {}) {
         has_previous,
     } = useStock();
 
+    const [sortOption, setSortOption] = useState(savedState.sortOption);
+    const selectedRowsRef = useRef(selectedRows);
+    selectedRowsRef.current = selectedRows;
+
+    // Snapshot mode: the rows come from saved copies (ids filter off, ignored by the backend, or the load failed)
+    const selectedViewUsesSnapshots =
+        !STOCK_LIST_IDS_FILTER_ENABLED || selectedViewStatus === "unsupported" || selectedViewStatus === "error";
+    const selectedViewLoading =
+        isViewingSelected &&
+        STOCK_LIST_IDS_FILTER_ENABLED &&
+        (selectedViewStatus === "idle" || selectedViewStatus === "loading");
+    // Selected ids the server did not return (only known when the ids filter works)
+    const stockViewMissingIds = useMemo(
+        () => (selectedViewStatus === "ready" ? selectedViewMissingIds.filter((id) => selectedRows.has(id)) : []),
+        [selectedViewStatus, selectedViewMissingIds, selectedRows]
+    );
+
+    // All selected items (all searches, pick order): fetched rows > loaded rows > saved copies; missing ids left out
+    const stockViewSelectedResolved = useMemo(() => {
+        const missing = new Set(stockViewMissingIds);
+        let ids = Array.from(selectedRows).filter((id) => !missing.has(id));
+        if (selectedViewRows.length > 0 && isApiDrivenStockSortOption(sortOption)) {
+            // Keep the server order of the rows loaded by id
+            const fetchedOrder = selectedViewRows.map((row) => row.id).filter((id) => ids.includes(id));
+            const fetchedSet = new Set(fetchedOrder);
+            ids = [...fetchedOrder, ...ids.filter((id) => !fetchedSet.has(id))];
+        }
+        return resolveSelectedItems(ids, { loaded: stockList, fetched: selectedViewRows, snapshots: selectionSnapshots });
+    }, [selectedRows, stockViewMissingIds, selectedViewRows, sortOption, stockList, selectionSnapshots]);
+    const stockViewSelectedItems = stockViewSelectedResolved.items;
+    const stockViewSkippedCount = stockViewMissingIds.length + stockViewSelectedResolved.missingIds.length;
+
+    // Only set while View Selected is on, so ticking a checkbox does not change dependent memo/callback identities
+    const stockViewViewItems = isViewingSelected && selectedRows.size > 0 ? stockViewSelectedItems : null;
+
     const shippingOrdersFromStock = useMemo(
-        () => collectShippingOrdersFromStockItems(stockList),
-        [stockList]
+        () => collectShippingOrdersFromStockItems(
+            stockViewViewItems ? [...stockList, ...stockViewViewItems] : stockList
+        ),
+        [stockList, stockViewViewItems]
     );
 
     // Filters - separate for each view (initialized from sessionStorage so they persist across navigation)
@@ -667,7 +738,20 @@ export default function Stocks({ variant = "stocks" } = {}) {
     const [clientViewClient, setClientViewClient] = useState(savedState.clientViewClient);
     const [clientViewStatuses, setClientViewStatuses] = useState(() => new Set(savedState.clientViewStatuses));
     const [clientViewFilterType, setClientViewFilterType] = useState(savedState.clientViewFilterType);
-    const [clientViewSelectedRows, setClientViewSelectedRows] = useState(new Set());
+    // Selection of tab 1 (view for clients): own scope, spans several searches, survives edit + Back (spec 014)
+    const clientViewSelectionScope = getStockSelectionScope(variant, 1);
+    const [initialClientViewSelection] = useState(() => readStockSelection(clientViewSelectionScope));
+    const [clientViewSelectedRows, setClientViewSelectedRows] = useState(() => new Set(initialClientViewSelection.ids));
+    const [clientSelectionSnapshots, setClientSelectionSnapshots] = useState(initialClientViewSelection.snapshots);
+    const [clientIsViewingSelected, setClientIsViewingSelected] = useState(
+        initialClientViewSelection.isViewingSelected && initialClientViewSelection.ids.length > 0
+    );
+    const [clientSelectedViewRows, setClientSelectedViewRows] = useState([]);
+    const [clientSelectedViewStatus, setClientSelectedViewStatus] = useState("idle"); // idle | loading | ready | error | unsupported
+    const [clientSelectedViewMissingIds, setClientSelectedViewMissingIds] = useState([]);
+    const [clientSelectedViewReloadKey, setClientSelectedViewReloadKey] = useState(0);
+    const clientViewSelectedRowsRef = useRef(clientViewSelectedRows);
+    clientViewSelectedRowsRef.current = clientViewSelectedRows;
     const [clientViewSearchClient, setClientViewSearchClient] = useState(savedState.clientViewSearchClient);
     const [clientViewSearchVessel, setClientViewSearchVessel] = useState(savedState.clientViewSearchVessel);
     const [clientViewVesselFilter, setClientViewVesselFilter] = useState(savedState.clientViewVesselFilter);
@@ -729,7 +813,6 @@ export default function Stocks({ variant = "stocks" } = {}) {
         () => getStatusOptionsForActiveFilter(stockStatusOptions, stockViewActiveFilter),
         [stockStatusOptions, stockViewActiveFilter]
     );
-    const [sortOption, setSortOption] = useState(savedState.sortOption);
     const [clientSortOption, setClientSortOption] = useState(savedState.clientSortOption || "none");
 
     useEffect(() => {
@@ -738,6 +821,8 @@ export default function Stocks({ variant = "stocks" } = {}) {
         setActiveTab(0);
         setShowFilters(true);
         setStockViewPage(1);
+        // A search arriving from a link ends View Selected (spec 014)
+        setIsViewingSelected(false);
         if (fromUrl.stockViewStockItemId != null) setStockViewStockItemId(fromUrl.stockViewStockItemId);
         if (fromUrl.stockViewVessel != null) setStockViewVessel(fromUrl.stockViewVessel);
         if (fromUrl.stockViewActiveFilter != null) setStockViewActiveFilter(fromUrl.stockViewActiveFilter);
@@ -791,6 +876,151 @@ export default function Stocks({ variant = "stocks" } = {}) {
         }, storageKey);
     }, [storageKey, activeTab, stockViewPage, clientViewPage, vesselViewClient, vesselViewVessel, vesselViewStatuses, clientViewClient, clientViewStatuses, clientViewFilterType, clientViewSearchClient, clientViewSearchVessel, clientViewVesselFilter, clientViewViaHub1, stockViewClient, stockViewVessel, stockViewStatus, stockViewStockItemId, stockViewDateOnStock, stockViewDaysOnStock, createDateFrom, createDateTo, daysRangeFrom, daysRangeTo, fetchAllStockList, stockViewFilterSO, stockViewFilterSI, stockViewFilterSICombined, stockViewFilterDI, stockViewFilterPO, stockViewFilterReqNo, stockViewFilterWarehouseNew, stockViewSearchFilter, stockViewHasDestination, stockViewViaHub1, stockViewViaHub2, stockViewApDestination, stockViewOrigin, stockViewActiveFilter, stockViewEmptyFilters, sortOption, clientSortOption]);
 
+    // Keep the in-memory selection store in step with the tab 0 selection (survives edit page + Back, gone on reload)
+    useEffect(() => {
+        writeStockSelection(stockViewSelectionScope, {
+            ids: Array.from(selectedRows),
+            snapshots: selectionSnapshots,
+            isViewingSelected,
+        });
+    }, [stockViewSelectionScope, selectedRows, selectionSnapshots, isViewingSelected]);
+
+    // Refresh the saved copies of selected items whenever a list loads
+    useEffect(() => {
+        setSelectionSnapshots((prev) =>
+            refreshSnapshots({ ids: Array.from(selectedRowsRef.current), snapshots: prev, isViewingSelected: false }, stockList).snapshots
+        );
+    }, [stockList]);
+
+    // View Selected: load the selected ids across searches (ids filter) or use the saved copies (filter off)
+    useEffect(() => {
+        if (!isViewingSelected) {
+            setSelectedViewRows((prev) => (prev.length > 0 ? [] : prev));
+            setSelectedViewMissingIds((prev) => (prev.length > 0 ? [] : prev));
+            setSelectedViewStatus("idle");
+            return undefined;
+        }
+        if (!STOCK_LIST_IDS_FILTER_ENABLED) return undefined;
+        let cancelled = false;
+        setSelectedViewStatus("loading");
+        loadStockItemsByIds({
+            ids: Array.from(selectedRowsRef.current),
+            fetchPage: getStockListApi,
+            sortBy: mapStockSortOptionToApiSortBy(sortOption),
+        })
+            .then((result) => {
+                if (cancelled) return;
+                setSelectedViewRows(result.rows);
+                setSelectionSnapshots((prev) =>
+                    refreshSnapshots({ ids: Array.from(selectedRowsRef.current), snapshots: prev, isViewingSelected: false }, result.rows).snapshots
+                );
+                if (result.unsupported) {
+                    setSelectedViewMissingIds([]);
+                    setSelectedViewStatus("unsupported");
+                } else if (result.errors.length > 0) {
+                    setSelectedViewMissingIds([]);
+                    setSelectedViewStatus("error");
+                } else {
+                    setSelectedViewMissingIds(result.missingIds);
+                    setSelectedViewStatus("ready");
+                }
+            })
+            .catch(() => {
+                if (!cancelled) setSelectedViewStatus("error");
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [isViewingSelected, selectedViewReloadKey, sortOption]);
+
+    // Tab 1 (view for clients) selection: same approach as tab 0 above, own scope and own View Selected state
+    const clientSelectedViewUsesSnapshots =
+        !STOCK_LIST_IDS_FILTER_ENABLED || clientSelectedViewStatus === "unsupported" || clientSelectedViewStatus === "error";
+    const clientSelectedViewLoading =
+        clientIsViewingSelected &&
+        STOCK_LIST_IDS_FILTER_ENABLED &&
+        (clientSelectedViewStatus === "idle" || clientSelectedViewStatus === "loading");
+    const clientViewMissingIds = useMemo(
+        () => (clientSelectedViewStatus === "ready" ? clientSelectedViewMissingIds.filter((id) => clientViewSelectedRows.has(id)) : []),
+        [clientSelectedViewStatus, clientSelectedViewMissingIds, clientViewSelectedRows]
+    );
+    // All selected items (all searches, pick order): fetched rows > loaded rows > saved copies; missing ids left out
+    const clientViewSelectedResolved = useMemo(() => {
+        const missing = new Set(clientViewMissingIds);
+        let ids = Array.from(clientViewSelectedRows).filter((id) => !missing.has(id));
+        if (clientSelectedViewRows.length > 0 && isApiDrivenStockSortOption(clientSortOption)) {
+            // Keep the server order of the rows loaded by id
+            const fetchedOrder = clientSelectedViewRows.map((row) => row.id).filter((id) => ids.includes(id));
+            const fetchedSet = new Set(fetchedOrder);
+            ids = [...fetchedOrder, ...ids.filter((id) => !fetchedSet.has(id))];
+        }
+        return resolveSelectedItems(ids, { loaded: stockList, fetched: clientSelectedViewRows, snapshots: clientSelectionSnapshots });
+    }, [clientViewSelectedRows, clientViewMissingIds, clientSelectedViewRows, clientSortOption, stockList, clientSelectionSnapshots]);
+    const clientViewSelectedItems = clientViewSelectedResolved.items;
+    const clientViewSkippedCount = clientViewMissingIds.length + clientViewSelectedResolved.missingIds.length;
+    // Only set while View Selected is on, so ticking a checkbox does not change dependent callback identities
+    const clientViewViewItems = clientIsViewingSelected && clientViewSelectedRows.size > 0 ? clientViewSelectedItems : null;
+    const clientViewShippingOrders = useMemo(
+        () => (clientIsViewingSelected
+            ? collectShippingOrdersFromStockItems([...stockList, ...(clientViewViewItems || [])])
+            : shippingOrdersFromStock),
+        [clientIsViewingSelected, stockList, clientViewViewItems, shippingOrdersFromStock]
+    );
+
+    useEffect(() => {
+        writeStockSelection(clientViewSelectionScope, {
+            ids: Array.from(clientViewSelectedRows),
+            snapshots: clientSelectionSnapshots,
+            isViewingSelected: clientIsViewingSelected,
+        });
+    }, [clientViewSelectionScope, clientViewSelectedRows, clientSelectionSnapshots, clientIsViewingSelected]);
+
+    useEffect(() => {
+        setClientSelectionSnapshots((prev) =>
+            refreshSnapshots({ ids: Array.from(clientViewSelectedRowsRef.current), snapshots: prev, isViewingSelected: false }, stockList).snapshots
+        );
+    }, [stockList]);
+
+    useEffect(() => {
+        if (!clientIsViewingSelected) {
+            setClientSelectedViewRows((prev) => (prev.length > 0 ? [] : prev));
+            setClientSelectedViewMissingIds((prev) => (prev.length > 0 ? [] : prev));
+            setClientSelectedViewStatus("idle");
+            return undefined;
+        }
+        if (!STOCK_LIST_IDS_FILTER_ENABLED) return undefined;
+        let cancelled = false;
+        setClientSelectedViewStatus("loading");
+        loadStockItemsByIds({
+            ids: Array.from(clientViewSelectedRowsRef.current),
+            fetchPage: getStockListApi,
+            sortBy: mapStockSortOptionToApiSortBy(clientSortOption),
+        })
+            .then((result) => {
+                if (cancelled) return;
+                setClientSelectedViewRows(result.rows);
+                setClientSelectionSnapshots((prev) =>
+                    refreshSnapshots({ ids: Array.from(clientViewSelectedRowsRef.current), snapshots: prev, isViewingSelected: false }, result.rows).snapshots
+                );
+                if (result.unsupported) {
+                    setClientSelectedViewMissingIds([]);
+                    setClientSelectedViewStatus("unsupported");
+                } else if (result.errors.length > 0) {
+                    setClientSelectedViewMissingIds([]);
+                    setClientSelectedViewStatus("error");
+                } else {
+                    setClientSelectedViewMissingIds(result.missingIds);
+                    setClientSelectedViewStatus("ready");
+                }
+            })
+            .catch(() => {
+                if (!cancelled) setClientSelectedViewStatus("error");
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [clientIsViewingSelected, clientSelectedViewReloadKey, clientSortOption]);
+
     // Dimensions modal state
     const { isOpen: isDimensionsModalOpen, onOpen: onDimensionsModalOpen, onClose: onDimensionsModalClose } = useDisclosure();
     const [selectedDimensions, setSelectedDimensions] = useState([]);
@@ -810,9 +1040,6 @@ export default function Stocks({ variant = "stocks" } = {}) {
     const onOpenPreviousReports = useEventCallback((entries, stockItemId) => {
         setStockReportHistoryContext({ entries, stockItemId });
     });
-
-    // View selected items - filter table instead of modal
-    const [isViewingSelected, setIsViewingSelected] = useState(false);
 
     const { clients, vessels, suppliers: vendors, destinations, currencies } = useMasterData();
     const { vesselOptions: clientViewVesselOptions, isLoadingVessels: isLoadingClientViewVessels } =
@@ -1035,6 +1262,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
     const [apiFetchTrigger, setApiFetchTrigger] = useState(0);
     const commitTextFilter = useEventCallback((setter, next) => {
         setter(next);
+        setIsViewingSelected(false);
         setStockViewPage(1);
         setClientViewPage(1);
         setApiFetchTrigger((t) => t + 1);
@@ -1059,6 +1287,11 @@ export default function Stocks({ variant = "stocks" } = {}) {
     );
 
     const requestStockListRefresh = useEventCallback(() => {
+        if (activeTab === 0) {
+            setIsViewingSelected(false);
+        } else {
+            setClientIsViewingSelected(false);
+        }
         setStockViewPage(1);
         setClientViewPage(1);
         setApiFetchTrigger((t) => t + 1);
@@ -1412,6 +1645,9 @@ export default function Stocks({ variant = "stocks" } = {}) {
             return;
         }
         lastDebouncedFiltersKeyRef.current = stockViewFilterDebounceKey;
+        // A new search ends View Selected (spec 014)
+        if (filterRef.current.activeTab === 0) setIsViewingSelected(false);
+        else setClientIsViewingSelected(false);
         if (filterDebounceRef.current) clearTimeout(filterDebounceRef.current);
         filterDebounceRef.current = setTimeout(() => {
             filterDebounceRef.current = null;
@@ -1746,11 +1982,45 @@ export default function Stocks({ variant = "stocks" } = {}) {
     };
 
     // Handle navigate to edit page with selected items
-    const handleNavigateToEdit = () => {
+    const handleNavigateToEdit = async () => {
         const selectedIds = Array.from(selectedRows);
         if (selectedIds.length > 0) {
-            // Filter the full data objects from filtered stock for selected items
-            const selectedItemsData = getFilteredStockByStatus().filter(item => selectedIds.includes(item.id));
+            // All selected items (all searches); with the ids filter on, fresh rows are loaded first
+            let selectedItemsData = stockViewSelectedItems;
+            let skippedCount = stockViewSkippedCount;
+            if (STOCK_LIST_IDS_FILTER_ENABLED) {
+                setIsEditSelectedLoading(true);
+                try {
+                    const result = await loadStockItemsByIds({
+                        ids: selectedIds,
+                        fetchPage: getStockListApi,
+                        sortBy: undefined,
+                    });
+                    const trustMissing = !result.unsupported && result.errors.length === 0;
+                    if (result.errors.length > 0) {
+                        toast({ title: "Could not load the latest rows", description: "Continuing with the rows already loaded.", status: "warning", duration: 3000, isClosable: true });
+                    }
+                    const missing = new Set(trustMissing ? result.missingIds : []);
+                    const resolved = resolveSelectedItems(selectedIds.filter((id) => !missing.has(id)), {
+                        loaded: stockList,
+                        fetched: result.rows,
+                        snapshots: selectionSnapshots,
+                    });
+                    selectedItemsData = resolved.items;
+                    skippedCount = missing.size + resolved.missingIds.length;
+                } catch {
+                    toast({ title: "Could not load the latest rows", description: "Continuing with the rows already loaded.", status: "warning", duration: 3000, isClosable: true });
+                } finally {
+                    setIsEditSelectedLoading(false);
+                }
+            }
+            if (selectedItemsData.length === 0) {
+                toast({ title: "No matching rows", description: "Please refresh selection and try again.", status: "warning", duration: 2200, isClosable: true });
+                return;
+            }
+            if (skippedCount > 0) {
+                toast({ title: "Some items skipped", description: `${skippedCount} selected item(s) could not be found and were left out.`, status: "warning", duration: 3000, isClosable: true });
+            }
             // Pass current filter state so it can be restored when navigating back
             const filterState = {
                 activeTab,
@@ -1922,8 +2192,6 @@ export default function Stocks({ variant = "stocks" } = {}) {
         });
     }, []);
 
-    const selectedRowsViewKey = isViewingSelected ? Array.from(selectedRows).join("|") : "";
-
     // Helper functions to add/remove prefixes for SO NUMBER, SI NUMBER, SI COMBINED, and DI NUMBER
     // These functions preserve internal spaces (e.g., "00021 1.1" remains "00021 1.1")
     const addSOPrefix = (value) => {
@@ -2005,10 +2273,9 @@ export default function Stocks({ variant = "stocks" } = {}) {
     const getFilteredStockByStatus = useCallback(() => {
         let filtered = [...stockList];
 
-        // If viewing selected items, filter to only show selected items
-        if (isViewingSelected && selectedRows.size > 0) {
-            const selectedIds = Array.from(selectedRows);
-            filtered = filtered.filter(item => selectedIds.includes(item.id));
+        // If viewing selected items, show all selected items (from every search), not only the loaded page
+        if (stockViewViewItems) {
+            filtered = [...stockViewViewItems];
         }
 
         // Status filter is applied by API only (status checkboxes -> status param); no frontend status filter
@@ -2141,16 +2408,15 @@ export default function Stocks({ variant = "stocks" } = {}) {
         }
 
         return filtered;
-    }, [stockList, sortOption, isViewingSelected, selectedRowsViewKey]);
+    }, [stockList, sortOption, stockViewViewItems]);
 
     // Filter stock list for By Vessel view (status filtering is done by API via status param only)
     const getFilteredStockByVessel = useCallback(() => {
         let filtered = [...stockList];
 
-        // If viewing selected items, filter to only show selected items
-        if (isViewingSelected && selectedRows.size > 0) {
-            const selectedIds = Array.from(selectedRows);
-            filtered = filtered.filter(item => selectedIds.includes(item.id));
+        // If viewing selected items, show all selected items (from every search)
+        if (stockViewViewItems) {
+            filtered = [...stockViewViewItems];
         }
 
         // Status filter is applied by API only; no frontend status filter
@@ -2162,7 +2428,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
         // Instead of grouping into an object, we'll return the sorted array directly
         // The grouping is handled in the render function, but for pagination we need a flat array
         return filtered; // Return sorted array directly instead of grouped object
-    }, [stockList, isViewingSelected, selectedRowsViewKey, sortStockItems]);
+    }, [stockList, stockViewViewItems, sortStockItems]);
 
     // Apply client view sorting option (frontend, for options not supported by API)
     const applyClientSortOption = (items) => {
@@ -2189,10 +2455,9 @@ export default function Stocks({ variant = "stocks" } = {}) {
     const getFilteredStockByClient = useCallback(() => {
         let filtered = [...stockList];
 
-        // If viewing selected items, filter to only show selected items
-        if (isViewingSelected && selectedRows.size > 0) {
-            const selectedIds = Array.from(selectedRows);
-            filtered = filtered.filter(item => selectedIds.includes(item.id));
+        // If viewing selected items, show all selected items (from every search), not only the loaded page
+        if (clientViewViewItems) {
+            filtered = [...clientViewViewItems];
         }
 
         // Status filter is applied by API only; no frontend status filter
@@ -2201,7 +2466,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
         // For "none", keep backend default order.
 
         return filtered;
-    }, [stockList, isViewingSelected, selectedRowsViewKey]);
+    }, [stockList, clientViewViewItems]);
 
 
     // Get filtered and grouped stock based on active tab
@@ -2227,13 +2492,6 @@ export default function Stocks({ variant = "stocks" } = {}) {
         () => (activeTab === 0 ? getFilteredStockByVessel() : getFilteredStockByClient()),
         [activeTab, getFilteredStockByVessel, getFilteredStockByClient]
     );
-
-    const clientViewSelectedItems = useMemo(() => {
-        if (clientViewSelectedRows.size === 0) return [];
-        return filteredAndSortedStock.filter((item) =>
-            clientViewSelectedRows.has(item.id || item.stock_item_id)
-        );
-    }, [filteredAndSortedStock, clientViewSelectedRows]);
 
     const clientViewSelectedTotals = useMemo(
         () => getSelectedStockTotals(clientViewSelectedItems),
@@ -2267,38 +2525,59 @@ export default function Stocks({ variant = "stocks" } = {}) {
     };
 
     // Handle row selection toggle for client view
+    const getClientViewSelectionState = () => ({
+        ids: Array.from(clientViewSelectedRows),
+        snapshots: clientSelectionSnapshots,
+        isViewingSelected: clientIsViewingSelected,
+    });
+
+    const applyClientViewSelection = (next) => {
+        setClientViewSelectedRows(new Set(next.ids));
+        setClientSelectionSnapshots(next.snapshots);
+        setClientIsViewingSelected(next.isViewingSelected);
+    };
+
+    // Adds rows (with a copy of each row) to the selection; warns when the limit cuts some off
+    const addRowsToClientViewSelection = (rows) => {
+        const { state, skipped } = addToSelection(getClientViewSelectionState(), rows, STOCK_SELECTION_MAX);
+        applyClientViewSelection(state);
+        if (skipped > 0) {
+            toast({
+                title: "Selection limit reached",
+                description: `Selection is limited to ${STOCK_SELECTION_MAX} items. ${skipped} were not added.`,
+                status: "warning",
+                duration: 3000,
+                isClosable: true,
+            });
+        }
+    };
+
+    const removeFromClientViewSelection = (ids) => {
+        applyClientViewSelection(removeFromSelection(getClientViewSelectionState(), ids));
+    };
+
+    // Handle row selection toggle for client view
     const handleClientViewRowToggle = useEventCallback((itemId) => {
-        setClientViewSelectedRows(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(itemId)) {
-                newSet.delete(itemId);
-            } else {
-                newSet.add(itemId);
-            }
-            return newSet;
-        });
+        if (clientViewSelectedRows.has(itemId)) {
+            removeFromClientViewSelection([itemId]);
+            return;
+        }
+        const row = displayedItems.find(item => getStockRowKey(item) === itemId);
+        if (row) addRowsToClientViewSelection([row]);
     });
 
     // Handle select all for client view (selects all items on current page)
     const handleClientViewSelectAll = useEventCallback(() => {
         if (activeTab === 1) {
-            const currentPageItems = displayedItems.map(item => item.id || item.stock_item_id);
+            const currentPageItems = displayedItems.map(getStockRowKey).filter(key => key != null);
             const allCurrentPageSelected = currentPageItems.every(id => clientViewSelectedRows.has(id));
 
             if (allCurrentPageSelected) {
                 // Deselect all items on current page
-                setClientViewSelectedRows(prev => {
-                    const newSet = new Set(prev);
-                    currentPageItems.forEach(id => newSet.delete(id));
-                    return newSet;
-                });
+                removeFromClientViewSelection(currentPageItems);
             } else {
                 // Select all items on current page
-                setClientViewSelectedRows(prev => {
-                    const newSet = new Set(prev);
-                    currentPageItems.forEach(id => newSet.add(id));
-                    return newSet;
-                });
+                addRowsToClientViewSelection(displayedItems);
             }
         }
     });
@@ -2306,18 +2585,21 @@ export default function Stocks({ variant = "stocks" } = {}) {
     // Handle select all button (selects all items on current page)
     const handleClientViewSelectAllClick = () => {
         if (activeTab === 1) {
-            const currentPageItems = displayedItems.map(item => item.id || item.stock_item_id);
-            setClientViewSelectedRows(prev => {
-                const newSet = new Set(prev);
-                currentPageItems.forEach(id => newSet.add(id));
-                return newSet;
-            });
+            addRowsToClientViewSelection(displayedItems);
         }
     };
 
     // Handle clear selection button
     const handleClientViewClearSelection = () => {
         setClientViewSelectedRows(new Set());
+        setClientSelectionSnapshots({});
+        setClientIsViewingSelected(false);
+        clearStockSelection(clientViewSelectionScope);
+    };
+
+    const handleClientViewBulkView = () => {
+        // Toggle view mode - show all selected items instead of the current search
+        setClientIsViewingSelected(prev => !prev);
     };
 
     // Copy selected rows as HTML table
@@ -2939,17 +3221,35 @@ export default function Stocks({ variant = "stocks" } = {}) {
         }
     };
 
+    // All selected items for copy / export (all searches); tells the user when some were left out
+    const takeClientViewSelectedItems = () => {
+        if (clientViewSkippedCount > 0) {
+            toast({ title: "Some items skipped", description: `${clientViewSkippedCount} selected item(s) could not be found and were left out.`, status: "warning", duration: 3000, isClosable: true });
+        }
+        return clientViewSelectedItems;
+    };
+
     const handleCopyClientViewSelectedRows = async () => {
         if (clientViewSelectedRows.size === 0) return;
-        const selectedItems = filteredAndSortedStock.filter((item) =>
-            clientViewSelectedRows.has(item.id || item.stock_item_id)
-        );
+        const selectedItems = takeClientViewSelectedItems();
+        if (selectedItems.length === 0) {
+            toast({ title: "No matching rows", description: "Please refresh selection and try again.", status: "warning", duration: 2200, isClosable: true });
+            return;
+        }
         await copyItemsToClipboard(selectedItems, (items) => buildClientViewCopyData(items, clientViewFilterType));
+    };
+
+    // All selected items for copy / export (all searches); tells the user when some were left out
+    const takeStockViewSelectedItems = () => {
+        if (stockViewSkippedCount > 0) {
+            toast({ title: "Some items skipped", description: `${stockViewSkippedCount} selected item(s) could not be found and were left out.`, status: "warning", duration: 3000, isClosable: true });
+        }
+        return stockViewSelectedItems;
     };
 
     const handleCopyStockViewSelectedRows = async () => {
         if (selectedRows.size === 0) return;
-        const selectedItems = allFilteredItems.filter((item) => selectedRows.has(item.id));
+        const selectedItems = takeStockViewSelectedItems();
         if (selectedItems.length === 0) {
             toast({ title: "No matching rows", description: "Please refresh selection and try again.", status: "warning", duration: 2200, isClosable: true });
             return;
@@ -2974,7 +3274,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
 
     const handleCopyCostRequestStockView = async () => {
         if (selectedRows.size === 0) return;
-        const selectedItems = allFilteredItems.filter((item) => selectedRows.has(item.id));
+        const selectedItems = takeStockViewSelectedItems();
         if (selectedItems.length === 0) {
             toast({ title: "No matching rows", description: "Please refresh selection and try again.", status: "warning", duration: 2200, isClosable: true });
             return;
@@ -2984,9 +3284,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
 
     const handleCopyCostRequestClientView = async () => {
         if (clientViewSelectedRows.size === 0) return;
-        const selectedItems = filteredAndSortedStock.filter((item) =>
-            clientViewSelectedRows.has(item.id || item.stock_item_id)
-        );
+        const selectedItems = takeClientViewSelectedItems();
         if (selectedItems.length === 0) {
             toast({ title: "No matching rows", description: "Please refresh selection and try again.", status: "warning", duration: 2200, isClosable: true });
             return;
@@ -3412,9 +3710,11 @@ export default function Stocks({ variant = "stocks" } = {}) {
             toast({ title: "No selection", description: "Select one or more rows first.", status: "warning", duration: 2000, isClosable: true });
             return;
         }
-        const selectedItems = filteredAndSortedStock.filter(item =>
-            clientViewSelectedRows.has(item.id || item.stock_item_id)
-        );
+        const selectedItems = takeClientViewSelectedItems();
+        if (selectedItems.length === 0) {
+            toast({ title: "No matching rows", description: "Please refresh selection and try again.", status: "warning", duration: 2200, isClosable: true });
+            return;
+        }
         await downloadPdfFile(selectedItems, "stocklist-client-view", clientViewFilterType);
     };
 
@@ -3423,9 +3723,11 @@ export default function Stocks({ variant = "stocks" } = {}) {
             toast({ title: "No selection", description: "Select one or more rows first.", status: "warning", duration: 2000, isClosable: true });
             return;
         }
-        const selectedItems = filteredAndSortedStock.filter(item =>
-            clientViewSelectedRows.has(item.id || item.stock_item_id)
-        );
+        const selectedItems = takeClientViewSelectedItems();
+        if (selectedItems.length === 0) {
+            toast({ title: "No matching rows", description: "Please refresh selection and try again.", status: "warning", duration: 2200, isClosable: true });
+            return;
+        }
         downloadExcelCsv(selectedItems, "stocklist-client-view", clientViewFilterType, (items) =>
             buildClientViewExcelExportData(items, clientViewFilterType)
         );
@@ -3438,7 +3740,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
             toast({ title: "No selection", description: "Select one or more rows first.", status: "warning", duration: 2000, isClosable: true });
             return;
         }
-        const selectedItems = allFilteredItems.filter(item => selectedRows.has(item.id));
+        const selectedItems = takeStockViewSelectedItems();
         if (selectedItems.length === 0) {
             toast({ title: "No matching rows", description: "Please refresh selection and try again.", status: "warning", duration: 2200, isClosable: true });
             return;
@@ -3461,7 +3763,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
             toast({ title: "No selection", description: "Select one or more rows first.", status: "warning", duration: 2000, isClosable: true });
             return;
         }
-        const selectedItems = allFilteredItems.filter(item => selectedRows.has(item.id));
+        const selectedItems = takeStockViewSelectedItems();
         if (selectedItems.length === 0) {
             toast({ title: "No matching rows", description: "Please refresh selection and try again.", status: "warning", duration: 2200, isClosable: true });
             return;
@@ -3475,37 +3777,62 @@ export default function Stocks({ variant = "stocks" } = {}) {
         history.push("/admin/stock-list/form");
     };
 
+    const getStockViewSelectionState = () => ({
+        ids: Array.from(selectedRows),
+        snapshots: selectionSnapshots,
+        isViewingSelected,
+    });
+
+    const applyStockViewSelection = (next) => {
+        setSelectedRows(new Set(next.ids));
+        setSelectionSnapshots(next.snapshots);
+        setIsViewingSelected(next.isViewingSelected);
+    };
+
+    // Adds rows (with a copy of each row) to the selection; warns when the limit cuts some off
+    const addRowsToStockViewSelection = (rows) => {
+        const { state, skipped } = addToSelection(getStockViewSelectionState(), rows, STOCK_SELECTION_MAX);
+        applyStockViewSelection(state);
+        if (skipped > 0) {
+            toast({
+                title: "Selection limit reached",
+                description: `Selection is limited to ${STOCK_SELECTION_MAX} items. ${skipped} were not added.`,
+                status: "warning",
+                duration: 3000,
+                isClosable: true,
+            });
+        }
+    };
+
+    const removeFromStockViewSelection = (ids) => {
+        applyStockViewSelection(removeFromSelection(getStockViewSelectionState(), ids));
+    };
+
+    const handleClearStockViewSelection = () => {
+        setSelectedRows(new Set());
+        setSelectionSnapshots({});
+        setIsViewingSelected(false);
+        clearStockSelection(stockViewSelectionScope);
+    };
+
     // Handle row selection
     const handleRowSelect = useEventCallback((itemId, isSelected) => {
-        setSelectedRows(prev => {
-            const newSet = new Set(prev);
-            if (isSelected) {
-                newSet.add(itemId);
-            } else {
-                newSet.delete(itemId);
-            }
-            return newSet;
-        });
+        if (!isSelected) {
+            removeFromStockViewSelection([itemId]);
+            return;
+        }
+        const row = displayedItems.find(item => item.id === itemId);
+        if (row) addRowsToStockViewSelection([row]);
     });
 
     // Handle select all
     const handleSelectAll = useEventCallback((isSelected) => {
         if (isSelected) {
             // Select all items on current page
-            const allIds = displayedItems.map(item => item.id);
-            setSelectedRows(prev => {
-                const newSet = new Set(prev);
-                allIds.forEach(id => newSet.add(id));
-                return newSet;
-            });
+            addRowsToStockViewSelection(displayedItems);
         } else {
             // Deselect all items on current page
-            const allIds = displayedItems.map(item => item.id);
-            setSelectedRows(prev => {
-                const newSet = new Set(prev);
-                allIds.forEach(id => newSet.delete(id));
-                return newSet;
-            });
+            removeFromStockViewSelection(displayedItems.map(item => item.id));
         }
     });
 
@@ -3526,6 +3853,18 @@ export default function Stocks({ variant = "stocks" } = {}) {
     const somePageItemsSelected = activeTab === 0
         ? displayedItems.some(item => selectedRows.has(item.id))
         : someItemsSelected;
+    const selectedOnPageCount = displayedItems.filter(item => selectedRows.has(item.id)).length;
+    const clientSelectedOnPageCount = displayedItems.filter(item => clientViewSelectedRows.has(getStockRowKey(item))).length;
+    const clientViewSelectedStatusGroups = useMemo(
+        () => (clientIsViewingSelected ? classifySelectedItems(clientViewSelectedItems) : { onInstruction: [], archived: [] }),
+        [clientIsViewingSelected, clientViewSelectedItems]
+    );
+    const stockViewEditLimitMessage = validateEditSelection(selectedRows.size);
+    // Selected items that are now on a Shipping/Delivery Instruction or archived (shown in View Selected)
+    const stockViewSelectedStatusGroups = useMemo(
+        () => (isViewingSelected ? classifySelectedItems(stockViewSelectedItems) : { onInstruction: [], archived: [] }),
+        [isViewingSelected, stockViewSelectedItems]
+    );
 
     // Handle inline edit start - for single row
     // Helper to extract ID value (handles false, null, undefined, objects, Odoo tuples, and primitives)
@@ -6105,7 +6444,9 @@ export default function Stocks({ variant = "stocks" } = {}) {
 
                                                 {/* Results Count */}
                                                 <Text fontSize="sm" color={tableTextColorSecondary}>
-                                                    {allFilteredItems.length} of {total_count > 0 ? total_count : stockList.length} stock items
+                                                    {isViewingSelected
+                                                        ? `${allFilteredItems.length} selected items`
+                                                        : `${allFilteredItems.length} of ${total_count > 0 ? total_count : stockList.length} stock items`}
                                                     {(stockViewClient || stockViewVessel || stockViewStatus || stockViewStockItemId || stockViewDateOnStock || stockViewDaysOnStock || stockViewViaHub1 || stockViewViaHub2 || stockViewApDestination || stockViewOrigin || stockViewFilterSO || stockViewFilterSI || stockViewFilterSICombined || stockViewFilterDI || stockViewFilterPO || stockViewFilterReqNo || stockViewFilterWarehouseNew || stockViewSearchFilter || stockViewHasDestination || vesselViewStatuses.size > 0 || isViewingSelected) && " (filtered)"}
                                                 </Text>
                                             </VStack>
@@ -6149,6 +6490,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                             onChange={(e) => {
                                                 if (!canFetchAllStockList) return;
                                                 setFetchAllStockList(e.target.checked);
+                                                setIsViewingSelected(false);
                                                 setStockViewPage(1);
                                                 setClientViewPage(1);
                                                 setApiFetchTrigger((t) => t + 1);
@@ -6175,9 +6517,9 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                     )}
                                     {selectedRows.size > 0 && (
                                         <>
-                                            <Text fontSize="sm" color={textColor} fontWeight="600">
-                                                {selectedRows.size} item(s) selected
-                                            </Text>
+                                            <Badge colorScheme="blue" fontSize="sm" px="2" py="1" borderRadius="md">
+                                                {formatSelectionLabel(selectedRows.size, selectedOnPageCount)}
+                                            </Badge>
                                             <Button
                                                 leftIcon={<Icon as={MdVisibility} />}
                                                 colorScheme={isViewingSelected ? "blue" : "green"}
@@ -6186,14 +6528,18 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                             >
                                                 {isViewingSelected ? "Show All" : "View Selected"}
                                             </Button>
-                                            <Button
-                                                leftIcon={<Icon as={MdEdit} />}
-                                                colorScheme="red"
-                                                size="sm"
-                                                onClick={handleNavigateToEdit}
-                                            >
-                                                Edit Selected
-                                            </Button>
+                                            <Tooltip label={stockViewEditLimitMessage} isDisabled={!stockViewEditLimitMessage} hasArrow shouldWrapChildren>
+                                                <Button
+                                                    leftIcon={<Icon as={MdEdit} />}
+                                                    colorScheme="red"
+                                                    size="sm"
+                                                    onClick={handleNavigateToEdit}
+                                                    isDisabled={Boolean(stockViewEditLimitMessage)}
+                                                    isLoading={isEditSelectedLoading}
+                                                >
+                                                    Edit Selected
+                                                </Button>
+                                            </Tooltip>
                                             <Button
                                                 leftIcon={<Icon as={MdContentCopy} />}
                                                 colorScheme="teal"
@@ -6251,16 +6597,77 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
-                                                onClick={() => {
-                                                    setSelectedRows(new Set());
-                                                    setIsViewingSelected(false);
-                                                }}
+                                                onClick={handleClearStockViewSelection}
                                             >
                                                 Clear Selection
                                             </Button>
                                         </>
                                     )}
                                 </Flex>
+
+                                {/* View Selected notices: source, missing items, items now on an instruction or archived */}
+                                {isViewingSelected && (
+                                    <VStack align="stretch" spacing="2" px="25px" mb="20px">
+                                        <Alert status="info" borderRadius="md">
+                                            <AlertIcon />
+                                            <Box flex="1">
+                                                <AlertDescription>
+                                                    Viewing {stockViewSelectedItems.length} selected items from all searches. Filters are not applied.
+                                                </AlertDescription>
+                                                {selectedViewUsesSnapshots && (
+                                                    <Text fontSize="sm">
+                                                        Showing items as they were when you selected them. Values edited since may be out of date.
+                                                    </Text>
+                                                )}
+                                            </Box>
+                                            <Button size="sm" onClick={handleBulkView}>Show All</Button>
+                                        </Alert>
+                                        {selectedViewStatus === "error" && (
+                                            <Alert status="error" borderRadius="md">
+                                                <AlertIcon />
+                                                <AlertDescription flex="1">
+                                                    Could not load the latest rows. Showing saved copies of the selected items.
+                                                </AlertDescription>
+                                                <Button size="sm" onClick={() => setSelectedViewReloadKey((key) => key + 1)}>Retry</Button>
+                                            </Alert>
+                                        )}
+                                        {stockViewMissingIds.length > 0 && (
+                                            <Alert status="warning" borderRadius="md">
+                                                <AlertIcon />
+                                                <AlertDescription flex="1">
+                                                    {stockViewMissingIds.length} selected items could not be found: ID {stockViewMissingIds.slice(0, 10).join(", ")}
+                                                    {stockViewMissingIds.length > 10 ? ` and ${stockViewMissingIds.length - 10} more` : ""}
+                                                </AlertDescription>
+                                                <Button size="sm" onClick={() => removeFromStockViewSelection(stockViewMissingIds)}>
+                                                    Remove from selection
+                                                </Button>
+                                            </Alert>
+                                        )}
+                                        {(stockViewSelectedStatusGroups.onInstruction.length > 0 || stockViewSelectedStatusGroups.archived.length > 0) && (
+                                            <Alert status="warning" borderRadius="md">
+                                                <AlertIcon />
+                                                <AlertDescription flex="1">
+                                                    {[
+                                                        stockViewSelectedStatusGroups.onInstruction.length > 0
+                                                            ? `${stockViewSelectedStatusGroups.onInstruction.length} on a Shipping or Delivery Instruction`
+                                                            : null,
+                                                        stockViewSelectedStatusGroups.archived.length > 0
+                                                            ? `${stockViewSelectedStatusGroups.archived.length} released, shipped, delivered or cancelled`
+                                                            : null,
+                                                    ].filter(Boolean).join("; ")}
+                                                </AlertDescription>
+                                                <Button
+                                                    size="sm"
+                                                    onClick={() => removeFromStockViewSelection(
+                                                        [...stockViewSelectedStatusGroups.onInstruction, ...stockViewSelectedStatusGroups.archived].map(getStockRowKey)
+                                                    )}
+                                                >
+                                                    Remove these from selection
+                                                </Button>
+                                            </Alert>
+                                        )}
+                                    </VStack>
+                                )}
 
                                 {/* Table with fields in exact order from image */}
                                 <Box
@@ -6277,7 +6684,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                         "&::-webkit-scrollbar-thumb:hover": { background: "gray.400" },
                                     }}
                                 >
-                                    {isLoading ? (
+                                    {isLoading || selectedViewLoading ? (
                                         stockTableLoading
                                     ) : displayedItems.length === 0 ? (
                                         <Center py="60px" px="25px">
@@ -6335,14 +6742,21 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                 </Box>
 
                                 {/* Pagination Controls for Stock View / Edit */}
-                                {allFilteredItems.length > 0 && stockViewUsesFetchAll && (
+                                {allFilteredItems.length > 0 && isViewingSelected && (
+                                    <Box px="25px" py={4}>
+                                        <Text fontSize="sm" color={textColor}>
+                                            Showing all {allFilteredItems.length} selected items
+                                        </Text>
+                                    </Box>
+                                )}
+                                {allFilteredItems.length > 0 && !isViewingSelected && stockViewUsesFetchAll && (
                                     <Box px="25px" py={4}>
                                         <Text fontSize="sm" color={textColor}>
                                             Showing all {allFilteredItems.length} matching records (fetch all)
                                         </Text>
                                     </Box>
                                 )}
-                                {allFilteredItems.length > 0 && !stockViewUsesFetchAll && (() => {
+                                {allFilteredItems.length > 0 && !isViewingSelected && !stockViewUsesFetchAll && (() => {
                                     const totalDisplay = total_count > 0 ? total_count : allFilteredItems.length;
                                     const apiTotalPages = total_pages > 0 ? total_pages : Math.ceil((total_count || 0) / PAGE_SIZE);
                                     const startRow = total_count > 0 ? (stockViewPage - 1) * PAGE_SIZE + 1 : 1;
@@ -6637,8 +7051,10 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                                 {/* Results Count + Fetch all */}
                                                 <HStack spacing="4" align="center" flexWrap="wrap" mt="3">
                                                     <Text fontSize="sm" color={tableTextColorSecondary}>
-                                                        {filteredAndSortedStock.length} of {total_count > 0 ? total_count : stockList.length} stock items
-                                                        {(clientViewClient || clientViewVesselFilter || clientViewViaHub1 || clientViewSearchClient || clientViewSearchVessel || createDateFrom || createDateTo || clientViewStatuses.size > 0) && " (filtered)"}
+                                                        {clientIsViewingSelected
+                                                            ? `${filteredAndSortedStock.length} selected items`
+                                                            : `${filteredAndSortedStock.length} of ${total_count > 0 ? total_count : stockList.length} stock items`}
+                                                        {(clientViewClient || clientViewVesselFilter || clientViewViaHub1 || clientViewSearchClient || clientViewSearchVessel || createDateFrom || createDateTo || clientViewStatuses.size > 0 || clientIsViewingSelected) && " (filtered)"}
                                                     </Text>
                                                     <HStack spacing="2" align="center" opacity={canFetchAllStockList ? 1 : 0.5}>
                                                         <Text fontSize="sm" color={textColor} fontWeight="600">
@@ -6652,6 +7068,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                                             onChange={(e) => {
                                                                 if (!canFetchAllStockList) return;
                                                                 setFetchAllStockList(e.target.checked);
+                                                                setClientIsViewingSelected(false);
                                                                 setStockViewPage(1);
                                                                 setClientViewPage(1);
                                                                 setApiFetchTrigger((t) => t + 1);
@@ -6697,9 +7114,17 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                             </Button>
                                             {clientViewSelectedRows.size > 0 && (
                                                 <>
-                                                    <Text fontSize="sm" color={tableTextColorSecondary}>
-                                                        {clientViewSelectedRows.size} item(s) selected
-                                                    </Text>
+                                                    <Badge colorScheme="blue" fontSize="sm" px="2" py="1" borderRadius="md">
+                                                        {formatSelectionLabel(clientViewSelectedRows.size, clientSelectedOnPageCount)}
+                                                    </Badge>
+                                                    <Button
+                                                        size="sm"
+                                                        leftIcon={<Icon as={MdVisibility} />}
+                                                        colorScheme={clientIsViewingSelected ? "blue" : "green"}
+                                                        onClick={handleClientViewBulkView}
+                                                    >
+                                                        {clientIsViewingSelected ? "Show All" : "View Selected"}
+                                                    </Button>
                                                     <Button
                                                         size="sm"
                                                         leftIcon={<Icon as={MdPrint} />}
@@ -6742,6 +7167,70 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                     </Flex>
                                 </Box>
 
+                                {/* View Selected notices: source, missing items, items now on an instruction or archived */}
+                                {clientIsViewingSelected && (
+                                    <VStack align="stretch" spacing="2" px="25px" mb="20px">
+                                        <Alert status="info" borderRadius="md">
+                                            <AlertIcon />
+                                            <Box flex="1">
+                                                <AlertDescription>
+                                                    Viewing {clientViewSelectedItems.length} selected items from all searches. Filters are not applied.
+                                                </AlertDescription>
+                                                {clientSelectedViewUsesSnapshots && (
+                                                    <Text fontSize="sm">
+                                                        Showing items as they were when you selected them. Values edited since may be out of date.
+                                                    </Text>
+                                                )}
+                                            </Box>
+                                            <Button size="sm" onClick={handleClientViewBulkView}>Show All</Button>
+                                        </Alert>
+                                        {clientSelectedViewStatus === "error" && (
+                                            <Alert status="error" borderRadius="md">
+                                                <AlertIcon />
+                                                <AlertDescription flex="1">
+                                                    Could not load the latest rows. Showing saved copies of the selected items.
+                                                </AlertDescription>
+                                                <Button size="sm" onClick={() => setClientSelectedViewReloadKey((key) => key + 1)}>Retry</Button>
+                                            </Alert>
+                                        )}
+                                        {clientViewMissingIds.length > 0 && (
+                                            <Alert status="warning" borderRadius="md">
+                                                <AlertIcon />
+                                                <AlertDescription flex="1">
+                                                    {clientViewMissingIds.length} selected items could not be found: ID {clientViewMissingIds.slice(0, 10).join(", ")}
+                                                    {clientViewMissingIds.length > 10 ? ` and ${clientViewMissingIds.length - 10} more` : ""}
+                                                </AlertDescription>
+                                                <Button size="sm" onClick={() => removeFromClientViewSelection(clientViewMissingIds)}>
+                                                    Remove from selection
+                                                </Button>
+                                            </Alert>
+                                        )}
+                                        {(clientViewSelectedStatusGroups.onInstruction.length > 0 || clientViewSelectedStatusGroups.archived.length > 0) && (
+                                            <Alert status="warning" borderRadius="md">
+                                                <AlertIcon />
+                                                <AlertDescription flex="1">
+                                                    {[
+                                                        clientViewSelectedStatusGroups.onInstruction.length > 0
+                                                            ? `${clientViewSelectedStatusGroups.onInstruction.length} on a Shipping or Delivery Instruction`
+                                                            : null,
+                                                        clientViewSelectedStatusGroups.archived.length > 0
+                                                            ? `${clientViewSelectedStatusGroups.archived.length} released, shipped, delivered or cancelled`
+                                                            : null,
+                                                    ].filter(Boolean).join("; ")}
+                                                </AlertDescription>
+                                                <Button
+                                                    size="sm"
+                                                    onClick={() => removeFromClientViewSelection(
+                                                        [...clientViewSelectedStatusGroups.onInstruction, ...clientViewSelectedStatusGroups.archived].map(getStockRowKey)
+                                                    )}
+                                                >
+                                                    Remove these from selection
+                                                </Button>
+                                            </Alert>
+                                        )}
+                                    </VStack>
+                                )}
+
                                 {/* Table with fields for client view only */}
                                 <Box
                                     overflowX="auto"
@@ -6756,7 +7245,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                         "&::-webkit-scrollbar-thumb:hover": { background: "gray.400" },
                                     }}
                                 >
-                                    {isLoading ? (
+                                    {isLoading || clientSelectedViewLoading ? (
                                         stockTableLoading
                                     ) : filteredAndSortedStock.length === 0 ? (
                                         <Center py="60px" px="25px">
@@ -6793,7 +7282,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                             tableHeaderBg={tableHeaderBg}
                                             tableRowBg={tableRowBg}
                                             tableTextColor={tableTextColor}
-                                            shippingOrders={shippingOrdersFromStock}
+                                            shippingOrders={clientViewShippingOrders}
                                             onSelectAll={handleClientViewSelectAll}
                                             onToggle={handleClientViewRowToggle}
                                             onPrint={handlePrintClientViewRow}
@@ -6802,14 +7291,21 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                 </Box>
 
                                 {/* Pagination Controls for Client View */}
-                                {allFilteredItems.length > 0 && clientViewUsesFetchAll && (
+                                {allFilteredItems.length > 0 && clientIsViewingSelected && (
+                                    <Box px="25px" py={4}>
+                                        <Text fontSize="sm" color={textColor}>
+                                            Showing all {allFilteredItems.length} selected items
+                                        </Text>
+                                    </Box>
+                                )}
+                                {allFilteredItems.length > 0 && !clientIsViewingSelected && clientViewUsesFetchAll && (
                                     <Box px="25px" py={4}>
                                         <Text fontSize="sm" color={textColor}>
                                             Showing all {allFilteredItems.length} matching records (fetch all)
                                         </Text>
                                     </Box>
                                 )}
-                                {allFilteredItems.length > 0 && !clientViewUsesFetchAll && (() => {
+                                {allFilteredItems.length > 0 && !clientIsViewingSelected && !clientViewUsesFetchAll && (() => {
                                     const totalDisplay = total_count > 0 ? total_count : allFilteredItems.length;
                                     const apiTotalPages = total_pages > 0 ? total_pages : Math.ceil((total_count || 0) / PAGE_SIZE);
                                     const startRow = total_count > 0 ? (clientViewPage - 1) * PAGE_SIZE + 1 : 1;

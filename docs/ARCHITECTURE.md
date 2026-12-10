@@ -51,6 +51,12 @@ Spec: `docs/specs/001-drafts.md`. When a create/update call fails, the user's in
 - **Column:** `TariffLastUpdated.jsx` exports the cell and `LAST_UPDATED_COLUMN`, added only to the screens' `SCREEN_COLUMNS`. `COLUMNS` still feeds the Excel/PDF exports, so exports do not get the column.
 - **`TariffTable`:** columns may now define `renderCell(row)` (returns a React node, bypasses `displayTariffValue`); `render` columns are unchanged.
 
+## Stock list selection across searches (frontend only)
+- **Logic:** `src/utils/stockSelection.js` (+ test): selection state `{ ids, snapshots, isViewingSelected }`, `addToSelection` (cap 500), `removeFromSelection`, `refreshSnapshots`, `resolveSelectedItems` (fetched > loaded > snapshot), `classifySelectedItems`, `chunkIds`, `getStockRowKey` (numeric `id`, else `stock_item_id:<x>`; prefixed keys are never sent as `ids`), `validateEditSelection` (Edit Selected max 100).
+- **Store:** `src/utils/stockSelectionStore.js` keeps the selection in a module-level in-memory map, one scope per screen/tab (`stocks:view`, `main-db:view`, `stocks:client`). It survives navigation (edit item, Back) and is gone after a reload; `logoutUser` calls `clearStockSelection()`.
+- **Loading by id:** `src/utils/stockSelectionLoad.js` `loadStockItemsByIds` (chunks of 100, 2 requests at a time, `active: "all"`, detects a backend that ignores `ids`). `getStockListApi` accepts an optional `ids` param. The `ids` filter is **PROPOSED, not confirmed by the backend**, so `STOCK_LIST_IDS_FILTER_ENABLED` (in `stockSelection.js`) is `false` and no request sends it; View Selected then shows the stored row copies with an "may be out of date" warning.
+- **Screen:** `views/admin/stock-list/Stocks.jsx` (Stock View/Edit, StockDB Main, "Stocklist view for clients") uses the resolved items for View Selected, Edit Selected, Copy, PDF/Excel export and Selected totals. Spec: `docs/specs/014-stock-multi-vessel-select.md`.
+
 ## Tooling gaps
 - ESLint plugin is disabled in `start`/`build`; use `npm run lint:changed`.
 - Few tests exist (`authStorage`, `portalClientSelection`, `portalClients`, `store`). See docs/TESTING.md.

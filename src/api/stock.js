@@ -4,6 +4,7 @@ import api from "./axios";
 import { sanitizeStockCreateLine } from "../utils/stockCreatePayload";
 import { isStockEmptyPresence, STOCK_EMPTY_FILTER_PARAMS } from "../utils/stockListFetchParams";
 import { buildStockListOptionsFilterParams } from "../utils/stockListOptionFilters";
+import { formatIdsParam } from "./ledgerShared";
 
 // Import the global modal system
 import { showApiModal } from "../components/ApiModal";
@@ -228,6 +229,10 @@ export const getStockListApi = async (params = {}) => {
     } = params;
 
     const requestParams = {};
+
+    // PROPOSED filter: comma-separated stock list record ids (spec 014); omitted when empty
+    const idsParam = formatIdsParam(params.ids);
+    if (idsParam) requestParams.ids = idsParam;
 
     const useFetchAll = fetch_all === true || fetch_all === "true";
     if (useFetchAll) {
