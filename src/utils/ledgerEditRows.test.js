@@ -125,7 +125,7 @@ describe.each([
   it("validate is reachable through the adapter", () => {
     const row = recordToEditRow(adapter, makeRecord());
     expect(adapter.validate(row.values, row.baseline)).toBeNull();
-    const broken = patchEditRow(adapter, row, { sale_order_id: "" });
+    const broken = patchEditRow(adapter, row, { currency_amount: "" });
     expect(adapter.validate(broken.values, broken.baseline)).toMatch(/required/);
   });
 });

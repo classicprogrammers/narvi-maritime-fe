@@ -185,7 +185,8 @@ export const bulkUpdateLedgerCosts = async ({ ids, values }) => {
   };
 };
 
-// duplicates: same agent + same SO (blocks saving). warnings: same agent on other SOs (operator confirms).
+// duplicates: same agent + same SO (blocks saving). warnings: confirm-only matches (other SOs, or the same SO
+// for agents flagged "Allow repeated invoice number"). sale_order_id is optional and left out when empty.
 export const checkLedgerCostInvoices = async ({ agent_id, sale_order_id, invoices, exclude_id }) => {
   const body = { agent_id, invoices };
   if (sale_order_id != null && sale_order_id !== "") body.sale_order_id = Number(sale_order_id);

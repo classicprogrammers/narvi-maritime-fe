@@ -27,6 +27,17 @@ describe("ledgerCostUtils auto fields", () => {
     expect(validateCostForm(base())).toBeNull();
   });
 
+  test("SO Number is optional, Agent and Currency Amount stay required", () => {
+    expect(validateCostForm({ ...base(), sale_order_id: "" })).toBeNull();
+    expect(validateCostForm({ ...base(), agent_id: "" })).toBe("Agent is required.");
+    expect(validateCostForm({ ...base(), currency_amount: "" })).toBe("Currency Amount is required.");
+  });
+
+  test("create without an SO sends sale_order_id as null; clearing the SO on update sends null", () => {
+    expect(buildCreatePayload({ ...base(), sale_order_id: "" }).sale_order_id).toBeNull();
+    expect(buildUpdatePayload({ ...base(), sale_order_id: "" }, base(), 9).sale_order_id).toBeNull();
+  });
+
   test("create omits automatic ROE and due date, sends manual ones", () => {
     const auto = buildCreatePayload({ ...base(), roe_invoice_date: "1.5", date_due_agent: "2026-11-01" });
     expect(auto).not.toHaveProperty("roe_invoice_date");

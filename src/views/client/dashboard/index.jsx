@@ -33,6 +33,12 @@ import {
   getJobStatusRouteFromPieSlice,
 } from "./clientDashboardNavigation";
 import VesselInvoicesCard from "./VesselInvoicesCard";
+import UnderDevelopmentNotice from "./UnderDevelopmentNotice";
+
+// Cards still under development show a notice instead of figures, so the portal never shows misleading numbers.
+// Stock value: item values are in mixed currencies until every item is converted to USD.
+const STOCK_VALUE_CARD_READY = false;
+const VESSEL_INVOICES_CARD_READY = false;
 
 const PIE_COLORS = ["#174693", "#01B574", "#FFB547", "#39B8FF", "#E53E3E", "#805AD5"];
 
@@ -336,16 +342,25 @@ function ClientDashboard() {
               <Text fontWeight="700" color={headingColor} mb={2}>
                 {primaryChart?.title ?? "Stock Value & Items Trend"}
               </Text>
-              <Text fontSize="sm" color={muted} mb={3}>
-                {primaryChart?.subtitle ?? "Monthly value and stock item movement."}
-              </Text>
-              <Box h={{ base: "240px", md: "260px" }} minW={0}>
-                <LineChart
-                  key={primaryChartKey}
-                  chartData={primaryTrendData}
-                  chartOptions={primaryTrendOptions}
+              {STOCK_VALUE_CARD_READY ? (
+                <>
+                  <Text fontSize="sm" color={muted} mb={3}>
+                    {primaryChart?.subtitle ?? "Monthly value and stock item movement."}
+                  </Text>
+                  <Box h={{ base: "240px", md: "260px" }} minW={0}>
+                    <LineChart
+                      key={primaryChartKey}
+                      chartData={primaryTrendData}
+                      chartOptions={primaryTrendOptions}
+                    />
+                  </Box>
+                </>
+              ) : (
+                <UnderDevelopmentNotice
+                  minH={{ base: "200px", md: "260px" }}
+                  message="Stock values are being converted to USD. This chart will be shown once all items are in USD."
                 />
-              </Box>
+              )}
             </Box>
 
             <Box
@@ -386,7 +401,24 @@ function ClientDashboard() {
             </Box>
           </SimpleGrid>
 
-          <VesselInvoicesCard />
+          {VESSEL_INVOICES_CARD_READY ? (
+            <VesselInvoicesCard />
+          ) : (
+            <Box
+              mt={5}
+              bg={cardBg}
+              border="1px solid"
+              borderColor={borderColor}
+              borderRadius="16px"
+              p={4}
+              boxShadow="0 10px 24px rgba(112, 144, 176, 0.08)"
+            >
+              <Text fontWeight="700" color={headingColor} mb={2}>
+                Invoice value per vessel
+              </Text>
+              <UnderDevelopmentNotice message="Monthly invoice value in USD per vessel for a calendar year." />
+            </Box>
+          )}
         </>
       )}
     </Box>

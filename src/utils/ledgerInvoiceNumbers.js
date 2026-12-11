@@ -88,4 +88,4 @@ export const invoiceWarningKey = (values) =>
 
 // Same agent + invoice number already booked on OTHER shipping orders (check-invoice `warnings`): one line for a table row
 export const formatOtherSoWarnings = (warnings, agentLabel) =>
-  `${(warnings || []).map((w) => formatDuplicateMessage(w, agentLabel)).join(" ")} This is allowed on a different SO. Save again to confirm.`;
+  `${(warnings || []).map((w) => formatDuplicateMessage(w, agentLabel)).join(" ")} This agent is allowed to repeat invoice numbers. Save again to confirm.`;

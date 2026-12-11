@@ -902,7 +902,7 @@ export default function LedgerCost() {
     const name = getMany2oneName(row.sale_order_id);
     if (name) return name;
     if (row.so_number) return String(row.so_number).startsWith("SO") ? row.so_number : `SO-${row.so_number}`;
-    return "-";
+    return "";
   };
 
   const dash = <Text color="gray.400">—</Text>;

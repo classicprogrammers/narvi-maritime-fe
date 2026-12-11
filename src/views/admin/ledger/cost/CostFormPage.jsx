@@ -1060,7 +1060,7 @@ export default function CostFormPage() {
                   ) : null}
                 </FormControl>
 
-                <FormControl gridColumn={{ xl: "span 4" }} isRequired>
+                <FormControl gridColumn={{ xl: "span 4" }}>
                   <FormLabel {...fieldLabelProps}>SO Number</FormLabel>
                   <SearchableSelect
                     value={form.sale_order_id === "" ? "" : String(form.sale_order_id)}

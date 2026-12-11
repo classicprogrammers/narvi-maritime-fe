@@ -49,7 +49,7 @@ const LedgerDuplicateInvoiceModal = ({
         <ModalHeader display="flex" alignItems="center" gap="2">
           <Icon as={MdWarning} color="orange.400" />
           {otherSo
-            ? "Invoice number already booked on another SO"
+            ? "Invoice number already booked"
             : onUseAnyway
               ? "Invoice number already used"
               : "Duplicate invoice number"}
@@ -57,7 +57,7 @@ const LedgerDuplicateInvoiceModal = ({
         <ModalBody>
           <Text fontSize="sm" color={muted} mb="3">
             {otherSo
-              ? "This agent already has these invoice numbers on other shipping orders. This is allowed on a different SO, so check the list below and confirm only if it is correct."
+              ? "This agent already has these invoice numbers on this or other shipping orders. This agent is allowed to repeat invoice numbers, so check the list below and confirm only if it is correct."
               : onUseAnyway
               ? "These numbers are already booked under another agent. Agents can occasionally use the same number, so check the agent and continue only if this is correct."
               : "These numbers are already booked for this agent on the same shipping order. Saving is blocked until they are changed."}

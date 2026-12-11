@@ -86,7 +86,7 @@ export const INVOICE_COLUMNS = [
 // type: so | agent | currency | number | roe | date | due | textarea | select | text | gst | bool
 // derived: muted read-only columns filled after pick or save
 export const COST_TABLE_ENTRY_COLUMNS = [
-  { key: "sale_order_id", label: "SO Number", type: "so", minW: "200px", required: true },
+  { key: "sale_order_id", label: "SO Number", type: "so", minW: "200px" },
   { key: "so_done_status", label: "SO Status", derived: true, minW: "120px" },
   { key: "client_case_invoice_ref", label: "Client Case / Invoice Ref", derived: true, minW: "160px" },
   { key: "agent_id", label: "Agent", type: "agent", minW: "420px", required: true },

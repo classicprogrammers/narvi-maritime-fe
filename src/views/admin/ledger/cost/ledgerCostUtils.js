@@ -384,9 +384,7 @@ export const buildUpdatePayload = (form, originalForm, recordId) => {
 };
 
 export const validateCostForm = (form) => {
-  if (toIdOrNull(form.sale_order_id) == null) {
-    return "SO Number is required.";
-  }
+  // SO Number is optional: some agent costs arrive before the shipping order exists
   if (toIdOrNull(form.agent_id) == null) {
     return "Agent is required.";
   }
