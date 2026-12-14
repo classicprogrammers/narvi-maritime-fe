@@ -3,6 +3,8 @@ import {
   buildSalesListParams,
   applyNumberedListEnter,
   buildSalesNoteCreatePayload,
+  buildSalesStatsParams,
+  formatConversionRate,
   buildSalesNoteUpdatePayload,
   formatIsoToDdMmYy,
   sanitizeSalesListState,
@@ -171,5 +173,55 @@ describe("applyNumberedListEnter", () => {
   });
   it("adds a plain newline on a blank line", () => {
     expect(applyNumberedListEnter("1. a\n", 5)).toEqual({ value: "1. a\n\n", cursor: 6 });
+  });
+});
+
+describe("quotation fields", () => {
+  const base = { client_id: 3, remarks: "", entry_date: "2026-11-18", follow_up_date: "" };
+  it("builds list params for category, vessel, SO number and converted", () => {
+    expect(
+      buildSalesListParams({ category: "quotation", vesselId: 5, soNumber: " SO1 ", converted: "false" })
+    ).toMatchObject({ category: "quotation", vessel_id: "5", so_number: "SO1", converted: "false" });
+    expect(buildSalesListParams({ category: "x", converted: "maybe" })).not.toHaveProperty("category");
+    expect(buildSalesListParams({ converted: "maybe" })).not.toHaveProperty("converted");
+  });
+  it("needs remarks or quotation text when the form has the quotation field", () => {
+    expect(validateSalesNoteForm({ ...base, quotation_text: " " }, "create").remarks).toBeTruthy();
+    expect(validateSalesNoteForm({ ...base, quotation_text: "Offer" }, "create")).toEqual({});
+  });
+  it("create sends quotation fields only when filled", () => {
+    expect(
+      buildSalesNoteCreatePayload({
+        ...base,
+        category: "quotation",
+        vessel_id: "4",
+        quotation_text: " Offer ",
+        so_number: "",
+        si_number: " SI9 ",
+      })
+    ).toMatchObject({ category: "quotation", vessel_id: 4, quotation_text: "Offer", si_number: "SI9" });
+    expect(buildSalesNoteCreatePayload({ ...base, vessel_id: "", so_number: "" })).not.toHaveProperty("vessel_id");
+  });
+  it("update clears vessel and SO number with null and empty text", () => {
+    expect(
+      buildSalesNoteUpdatePayload({ id: 1, ...base, category: "sales", vessel_id: "", so_number: "", quotation_text: "" })
+    ).toMatchObject({ vessel_id: null, so_number: "", quotation_text: "", category: "sales" });
+  });
+  it("formats conversion rate from ratio or percent", () => {
+    expect(formatConversionRate(0.256)).toBe("25.6%");
+    expect(formatConversionRate(40)).toBe("40%");
+    expect(formatConversionRate("x")).toBe("-");
+  });
+  it("builds stats params and keeps filters in persisted state", () => {
+    expect(buildSalesStatsParams({ clientId: 2, category: "quotation", dateFrom: "2026-01-01", dateTo: "bad" })).toEqual({
+      client_id: "2",
+      category: "quotation",
+      entry_date_from: "2026-01-01",
+    });
+    expect(sanitizeSalesListState({ category: "soa", converted: "true", vesselId: 3 })).toMatchObject({
+      category: "soa",
+      converted: "true",
+      vesselId: "3",
+    });
   });
 });

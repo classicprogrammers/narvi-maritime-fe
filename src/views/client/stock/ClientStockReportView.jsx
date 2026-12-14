@@ -515,6 +515,7 @@ function ClientStockReportView() {
   const [searchQuery, setSearchQuery] = useState("");
   const [poNumberQuery, setPoNumberQuery] = useState("");
   const [reqNoQuery, setReqNoQuery] = useState("");
+  const [soNumberQuery, setSoNumberQuery] = useState("");
   const [entries, setEntries] = useState("50");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -579,7 +580,6 @@ function ClientStockReportView() {
 
   const usesLocalSearchSort =
     Boolean(String(searchQuery || "").trim()) ||
-    Boolean(String(filters.soNumber || "").trim()) ||
     Boolean(filters.onlyWithSo) ||
     Boolean(clientSortOption && clientSortOption !== "none");
   const fetchPage = usesLocalSearchSort ? 1 : currentPage;
@@ -605,6 +605,7 @@ function ClientStockReportView() {
         hub: hubId == null && hubName ? hubName : undefined,
         po_text: poNumberQuery || undefined,
         req_no: reqNoQuery || undefined,
+        so_number: soNumberQuery || undefined,
         narvi_stock_destination: destinationId ?? undefined,
         destination: destinationId == null && destinationValue ? destinationValue : undefined,
         active: resolveStockListActiveParam(activeFilter),
@@ -621,6 +622,7 @@ function ClientStockReportView() {
       filters.toDate,
       poNumberQuery,
       reqNoQuery,
+      soNumberQuery,
       resolvedVesselId,
       searchQuery,
     ]
@@ -738,6 +740,17 @@ function ClientStockReportView() {
     return () => clearTimeout(timer);
   }, [filters.reqNo, reqNoQuery]);
 
+  // SO number text is matched by the server (partial match, keeps server paging)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const nextQuery = String(filters.soNumber || "").trim();
+      if (nextQuery === soNumberQuery) return;
+      setSoNumberQuery(nextQuery);
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [filters.soNumber, soNumberQuery]);
+
   useEffect(() => {
     fetchStock();
   }, [fetchStock]);
@@ -750,14 +763,11 @@ function ClientStockReportView() {
   const processedRows = useMemo(
     () =>
       applyClientStockSearchSort(
-        filterRowsBySoNumber(stockRows, {
-          soNumber: filters.soNumber,
-          onlyWithSo: filters.onlyWithSo,
-        }),
+        filterRowsBySoNumber(stockRows, { onlyWithSo: filters.onlyWithSo }),
         searchQuery,
         clientSortOption
       ),
-    [clientSortOption, filters.onlyWithSo, filters.soNumber, searchQuery, stockRows]
+    [clientSortOption, filters.onlyWithSo, searchQuery, stockRows]
   );
   const pageSize = Number(entries) || 50;
   const visibleTotalCount = usesLocalSearchSort ? processedRows.length : totalCount;
@@ -857,6 +867,7 @@ function ClientStockReportView() {
     setSearchQuery("");
     setPoNumberQuery("");
     setReqNoQuery("");
+    setSoNumberQuery("");
     setClientSortOption("none");
     setEntries("50");
     setCurrentPage(1);

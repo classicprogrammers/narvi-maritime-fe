@@ -39,6 +39,8 @@ import clientShippingOrdersApi from "api/clientShippingOrders";
 import clientVesselApi from "api/clientVessel";
 import SearchableSelect from "components/forms/SearchableSelect";
 import ShippingOrderStockList from "components/shipping-order/ShippingOrderStockList";
+import ShippingOrderQuotations from "components/shipping-order/ShippingOrderQuotations";
+import { readQuotations } from "utils/soQuotations";
 import ShippingOrderLedgerInvoices from "components/shipping-order/ShippingOrderLedgerInvoices";
 import { readEconomy } from "utils/ledgerEconomy";
 import { useStockAttachmentsGallery } from "hooks/useStockAttachmentsGallery";
@@ -286,6 +288,7 @@ function ClientShippingOrders() {
   const [isEditingOrder, setIsEditingOrder] = useState(false);
   // Invoices and invoice files of the open order; null until the detail response carries them
   const modalEconomy = useMemo(() => readEconomy(stockModal.order?._raw), [stockModal.order]);
+  const modalQuotations = useMemo(() => readQuotations(stockModal.order?._raw), [stockModal.order]);
   const filesCacheRef = useRef(new Map());
   const stockCacheRef = useRef(new Map());
   const ordersRequestIdRef = useRef(0);
@@ -1362,6 +1365,18 @@ function ClientShippingOrders() {
                 />
                 <ClientOrderChanges changes={stockModal.order.twoWay?.changes} />
               </>
+            ) : null}
+            {modalQuotations.length ? (
+              <Box
+                border="1px solid"
+                borderColor={borderColor}
+                borderRadius="12px"
+                p={5}
+                mb={5}
+                bg={cardBg}
+              >
+                <ShippingOrderQuotations quotations={modalQuotations} />
+              </Box>
             ) : null}
             {modalEconomy ? (
               <Box

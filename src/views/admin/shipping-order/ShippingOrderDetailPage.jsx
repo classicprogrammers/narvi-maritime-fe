@@ -29,6 +29,8 @@ import Card from "components/card/Card";
 import { useSaveWithDraft } from "hooks/useSaveWithDraft";
 import { getMsoApiError } from "utils/shippingOrderMso";
 import ShippingOrderStockList from "../../../components/shipping-order/ShippingOrderStockList";
+import ShippingOrderQuotations from "../../../components/shipping-order/ShippingOrderQuotations";
+import { readQuotations } from "../../../utils/soQuotations";
 import ShippingOrderLedgerInvoices from "../../../components/shipping-order/ShippingOrderLedgerInvoices";
 import ShippingOrderLedgerCosts from "../../../components/shipping-order/ShippingOrderLedgerCosts";
 import {
@@ -224,6 +226,7 @@ export default function ShippingOrderDetailPage() {
 
   // Invoices and invoice files of this SO (Master Ledger); null on a backend that does not send them yet
   const economy = useMemo(() => readEconomy(order?._raw), [order]);
+  const quotations = useMemo(() => readQuotations(order?._raw), [order]);
 
   const handleSendRemarkToClient = async (text) => {
     if (!order?.id) return false;
@@ -520,6 +523,12 @@ export default function ShippingOrderDetailPage() {
         onSend={handleSendRemarkToClient}
       />
       <ShippingOrderChangesPanel changes={twoWay.changes} viewer="admin" />
+
+      {quotations.length ? (
+        <Card p={{ base: 4, md: 6 }} bg={cardBg} border="1px" borderColor={borderColor} mb={6}>
+          <ShippingOrderQuotations quotations={quotations} showInternal />
+        </Card>
+      ) : null}
 
       <Card p={{ base: 4, md: 6 }} bg={cardBg} border="1px" borderColor={borderColor} mb={6}>
         <ShippingOrderLedgerInvoices

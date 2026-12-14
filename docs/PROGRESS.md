@@ -178,3 +178,7 @@ Client messages: (A) Cost DB/Invoice DB edit is capped at 50 rows (LEDGER_EDIT_M
 - Open client question: SOA in portal as separate tab after HUB Locations? (no frontend work until answered; SOA data = GET /api/ledger/invoice, staff only today).
 - Sales Notes v2 (category Sales/Quotations/SOA, vessel, pasted quotation text, SO/SI/DI number, visible on SO + portal): needs backend (fields + SO/portal read endpoint). Spec not written; waiting for backend answers, then CP1.
 - ROE provider: user is consulting the Singapore account; nothing to do until they reply.
+
+- 016 Sales Notes v2: backend answered (contract in docs/specs/016-sales-quotations.md). Spec written, WAITING AT CP1 (Q1-Q6 defaults).
+
+- 016 BUILT (uncommitted): T1-T9 done. Sales form (category, vessel, quotation paste, SO/SI/DI), list (category buttons, columns, vessel/SO/converted filters), Quotation statistics tab (SalesStatsPanel), staff SO detail + portal SO modal Quotations card (ShippingOrderQuotations), portal stock SO filter via server so_number. test:ci 97 suites pass, lint 0 errors. Browser-unverified (no login). Unconfirmed: vessel_id shape in SO quotations (id vs object, both handled), conversion_rate ratio vs percent (both handled).

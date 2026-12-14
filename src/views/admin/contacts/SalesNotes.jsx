@@ -9,11 +9,17 @@ import {
   AlertDialogOverlay,
   Box,
   Button,
+  Tab,
+  TabList,
+  TabPanel,
+  TabPanels,
+  Tabs,
   VStack,
   useColorModeValue,
 } from "@chakra-ui/react";
 
 import SalesNotesTable from "views/admin/contacts/components/SalesNotesTable";
+import SalesStatsPanel from "views/admin/contacts/components/SalesStatsPanel";
 import { FailureModal, SuccessModal } from "components/modals";
 import {
   deleteClientSale,
@@ -30,6 +36,7 @@ import {
   SALES_DATE_FILTER_FIELDS,
   SALES_SORT_KEYS,
   buildSalesListParams,
+  countActiveSalesExtraFilters,
   sanitizeSalesListState,
 } from "utils/salesNotes";
 
@@ -71,6 +78,11 @@ export default function SalesNotes() {
   const [search, setSearch] = useState(savedState.search.trim());
   const [dateRanges, setDateRanges] = useState(savedState.dateRanges);
   const [sort, setSort] = useState(savedState.sort);
+  const [category, setCategory] = useState(savedState.category || "");
+  const [vesselId, setVesselId] = useState(savedState.vesselId || "");
+  const [soNumberInput, setSoNumberInput] = useState(savedState.soNumber || "");
+  const [soNumber, setSoNumber] = useState((savedState.soNumber || "").trim());
+  const [converted, setConverted] = useState(savedState.converted || "");
 
   const [rows, setRows] = useState([]);
   const [pagination, setPagination] = useState(EMPTY_PAGINATION);
@@ -96,8 +108,29 @@ export default function SalesNotes() {
   const hasDateErrors = Object.keys(dateErrors).length > 0;
 
   useEffect(() => {
-    writePersistedSalesListState({ page, pageSize, search: searchInput, dateRanges, sort });
-  }, [page, pageSize, searchInput, dateRanges, sort]);
+    writePersistedSalesListState({
+      page,
+      pageSize,
+      search: searchInput,
+      dateRanges,
+      sort,
+      category,
+      vesselId,
+      soNumber: soNumberInput,
+      converted,
+    });
+  }, [page, pageSize, searchInput, dateRanges, sort, category, vesselId, soNumberInput, converted]);
+
+  // Debounced SO number filter, same as the search box
+  useEffect(() => {
+    const next = soNumberInput.trim();
+    if (next === soNumber) return undefined;
+    const timer = setTimeout(() => {
+      setSoNumber(next);
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [soNumberInput, soNumber]);
 
   // Debounced search: commit the trimmed text 400 ms after typing stops and go back to page 1
   useEffect(() => {
@@ -121,7 +154,19 @@ export default function SalesNotes() {
     const requestId = ++requestIdRef.current;
     setIsLoading(true);
     setLoadError("");
-    getClientSales(buildSalesListParams({ page, pageSize, search, dateRanges, sort }))
+    getClientSales(
+      buildSalesListParams({
+        page,
+        pageSize,
+        search,
+        dateRanges,
+        sort,
+        category,
+        vesselId,
+        soNumber,
+        converted,
+      })
+    )
       .then((res) => {
         if (requestId !== requestIdRef.current) return;
         setRows(res.data);
@@ -143,7 +188,7 @@ export default function SalesNotes() {
       .finally(() => {
         if (requestId === requestIdRef.current) setIsLoading(false);
       });
-  }, [page, pageSize, search, dateRanges, sort, reloadKey, hasDateErrors]);
+  }, [page, pageSize, search, dateRanges, sort, category, vesselId, soNumber, converted, reloadKey, hasDateErrors]);
 
   const handleDateChange = useCallback((name, value) => {
     setDateRanges((prev) => ({ ...prev, [name]: value }));
@@ -160,15 +205,23 @@ export default function SalesNotes() {
     setSearchInput("");
     setSearch("");
     setDateRanges({});
+    setCategory("");
+    setVesselId("");
+    setSoNumberInput("");
+    setSoNumber("");
+    setConverted("");
     setSort(DEFAULT_SALES_SORT);
     setPage(1);
     setReloadKey((key) => key + 1);
   }, []);
 
-  const hasActiveFilters = countActiveDateRanges(dateRanges, SALES_DATE_FILTER_FIELDS) > 0;
+  const hasActiveFilters =
+    countActiveDateRanges(dateRanges, SALES_DATE_FILTER_FIELDS) > 0 ||
+    countActiveSalesExtraFilters({ vesselId, soNumber: soNumberInput, converted }) > 0;
   const hasAnyFilterState =
     !!searchInput.trim() ||
     hasActiveFilters ||
+    !!category ||
     sort.sortBy !== DEFAULT_SALES_SORT.sortBy ||
     sort.sortOrder !== DEFAULT_SALES_SORT.sortOrder;
 
@@ -214,8 +267,32 @@ export default function SalesNotes() {
 
   return (
     <Box pt={{ base: "130px", md: "80px", xl: "80px" }}>
+      <Tabs variant="enclosed" colorScheme="blue" isLazy>
+        <TabList>
+          <Tab>Notes</Tab>
+          <Tab>Quotation statistics</Tab>
+        </TabList>
+        <TabPanels>
+          <TabPanel px={0}>
       <VStack spacing={6} align="stretch">
         <SalesNotesTable
+          category={category}
+          onCategoryChange={(value) => {
+            setCategory(value);
+            setPage(1);
+          }}
+          vesselId={vesselId}
+          onVesselChange={(value) => {
+            setVesselId(value);
+            setPage(1);
+          }}
+          soNumber={soNumberInput}
+          onSoNumberChange={setSoNumberInput}
+          converted={converted}
+          onConvertedChange={(value) => {
+            setConverted(value);
+            setPage(1);
+          }}
           rows={rows}
           isLoading={isLoading}
           error={loadError}
@@ -240,6 +317,12 @@ export default function SalesNotes() {
           followUpSavingIds={followUpSavingIds}
         />
       </VStack>
+          </TabPanel>
+          <TabPanel px={0}>
+            <SalesStatsPanel />
+          </TabPanel>
+        </TabPanels>
+      </Tabs>
 
       <SuccessModal
         isOpen={!!successMessage}

@@ -87,6 +87,7 @@ export const API_CONFIG = {
     CLIENT_SALES_CREATE: "/api/client/sales/create",
     CLIENT_SALES_UPDATE: "/api/client/sales/update",
     CLIENT_SALES_DELETE: "/api/client/sales/delete",
+    CLIENT_SALES_STATS: "/api/client/sales/stats",
     SHIPPING_ORDER_PACKAGE_CHECK: "/api/shipping/order/package/check",
     SHIPPING_ORDER_PACKAGE_MERGE: "/api/shipping/order/package/merge",
     // Carbon calculator

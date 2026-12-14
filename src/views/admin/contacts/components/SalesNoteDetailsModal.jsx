@@ -24,6 +24,13 @@ export default function SalesNoteDetailsModal({ isOpen, onClose, note, onEdit })
   const boxBg = useColorModeValue("gray.50", "gray.700");
 
   const clientName = note?.client_id?.name ?? note?.client_name ?? "";
+  const meta = [
+    note?.category_label,
+    note?.vessel_id?.name ?? note?.vessel_name,
+    note?.so_number && `SO: ${note.so_number}`,
+    note?.si_number && `SI: ${note.si_number}`,
+    note?.di_number && `DI: ${note.di_number}`,
+  ].filter(Boolean);
 
   const renderBlock = (label, value) => (
     <Box>
@@ -48,6 +55,12 @@ export default function SalesNoteDetailsModal({ isOpen, onClose, note, onEdit })
         <ModalCloseButton />
         <ModalBody py={5}>
           <VStack spacing={4} align="stretch">
+            {meta.length ? (
+              <Text fontSize="sm" color={mutedColor}>
+                {meta.join(" · ")}
+              </Text>
+            ) : null}
+            {note?.quotation_text ? renderBlock("Quotation", note.quotation_text) : null}
             {renderBlock("Remarks", note?.remarks)}
             {renderBlock("To-do remarks", note?.todo_remarks)}
           </VStack>

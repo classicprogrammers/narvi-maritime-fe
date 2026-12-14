@@ -9,6 +9,7 @@ import {
   IconButton,
   Input,
   InputGroup,
+  Select,
   InputLeftElement,
   InputRightElement,
   Switch,
@@ -36,14 +37,26 @@ import {
 import Card from "components/card/Card";
 import SalesNoteDetailsModal from "views/admin/contacts/components/SalesNoteDetailsModal";
 import DmyDateInput, { normalizeToIsoDate } from "components/forms/DmyDateInput";
-import { SALES_DATE_FILTER_FIELDS, formatIsoToDdMmYy } from "utils/salesNotes";
+import SearchableSelect from "components/forms/SearchableSelect";
+import { useMasterData } from "hooks/useMasterData";
+import {
+  SALES_CATEGORIES,
+  SALES_DATE_FILTER_FIELDS,
+  formatIsoToDdMmYy,
+  getSalesCategoryLabel,
+} from "utils/salesNotes";
 
 // header, sort key (null = not sortable), min width
 const COLUMNS = [
   { header: "Entry date", sortKey: "entry_date", minW: "110px" },
+  { header: "Category", sortKey: null, minW: "110px" },
   { header: "Client", sortKey: "client", minW: "180px" },
   { header: "Client code", sortKey: null, minW: "120px" },
+  { header: "Vessel", sortKey: null, minW: "150px" },
+  { header: "SO / SI / DI", sortKey: null, minW: "150px" },
+  { header: "Converted", sortKey: null, minW: "110px" },
   { header: "Follow up", sortKey: null, minW: "100px" },
+  { header: "Quotation", sortKey: null, minW: "260px" },
   { header: "Remarks", sortKey: null, minW: "260px" },
   { header: "To-do remarks", sortKey: null, minW: "220px" },
   { header: "Follow-up date", sortKey: "follow_up_date", minW: "130px" },
@@ -55,6 +68,14 @@ const text = (value) => (value == null || value === false || value === "" ? "-" 
 const dateText = (iso) => formatIsoToDdMmYy(iso) || "-";
 
 export default function SalesNotesTable({
+  category = "",
+  onCategoryChange,
+  vesselId = "",
+  onVesselChange,
+  soNumber = "",
+  onSoNumberChange,
+  converted = "",
+  onConvertedChange,
   rows = [],
   isLoading = false,
   error = "",
@@ -78,6 +99,11 @@ export default function SalesNotesTable({
 }) {
   const [showFilterFields, setShowFilterFields] = useState(() => hasActiveFilters);
   const [detailsNote, setDetailsNote] = useState(null);
+  const { vessels } = useMasterData();
+  const vesselOptions = (Array.isArray(vessels) ? vessels : []).map((vessel) => ({
+    ...vessel,
+    name: vessel.name || `Vessel ${vessel.id}`,
+  }));
 
   const textColor = useColorModeValue("secondaryGray.900", "white");
   const borderColor = useColorModeValue("gray.200", "whiteAlpha.100");
@@ -164,10 +190,31 @@ export default function SalesNotesTable({
         "-"
       );
     };
+    const refs = [
+      row.so_number && `SO: ${row.so_number}`,
+      row.si_number && `SI: ${row.si_number}`,
+      row.di_number && `DI: ${row.di_number}`,
+    ].filter(Boolean);
     return [
       dateText(row.entry_date),
+      <Badge key="cat" colorScheme={row.category === "quotation" ? "purple" : row.category === "soa" ? "orange" : "gray"}>
+        {row.category_label || getSalesCategoryLabel(row.category)}
+      </Badge>,
       text(clientName),
       text(clientCode),
+      text(row.vessel_id?.name ?? row.vessel_name),
+      refs.length ? (
+        <Box key="refs">
+          {refs.map((ref) => (
+            <Text key={ref}>{ref}</Text>
+          ))}
+        </Box>
+      ) : (
+        "-"
+      ),
+      <Badge key="conv" colorScheme={row.converted ? "green" : "gray"}>
+        {row.converted ? "Converted" : "No"}
+      </Badge>,
       canToggle ? (
         <HStack key="fu" spacing={2}>
           <Switch
@@ -185,6 +232,7 @@ export default function SalesNotesTable({
           {followUp ? "Yes" : "No"}
         </Badge>
       ),
+      renderLongText(row.quotation_text),
       renderLongText(row.remarks),
       renderLongText(row.todo_remarks),
       dateText(row.follow_up_date),
@@ -202,6 +250,21 @@ export default function SalesNotesTable({
           Add Note
         </Button>
       </Flex>
+
+      <HStack px="25px" mb="16px" spacing={2} flexWrap="wrap">
+        {[{ value: "", label: "All" }, ...SALES_CATEGORIES].map((c) => (
+          <Button
+            key={c.value || "all"}
+            size="sm"
+            borderRadius="full"
+            variant={category === c.value ? "solid" : "outline"}
+            colorScheme={category === c.value ? "blue" : "gray"}
+            onClick={() => onCategoryChange?.(c.value)}
+          >
+            {c.label}
+          </Button>
+        ))}
+      </HStack>
 
       <Box
         px="25px"
@@ -322,6 +385,75 @@ export default function SalesNotesTable({
                   ) : null}
                 </Box>
               ))}
+            </HStack>
+            <Text fontSize="sm" fontWeight="600" color={textColor} mt={5} mb={4}>
+              Filter by Vessel and Shipment
+            </Text>
+            <HStack spacing={6} flexWrap="wrap" align="flex-start">
+              <Box minW="260px" flex="1">
+                <Text fontSize="xs" color={tableTextColorSecondary} mb={1}>
+                  Vessel
+                </Text>
+                <HStack spacing={1}>
+                  <Box flex="1">
+                    <SearchableSelect
+                      value={vesselId}
+                      onChange={(value) => onVesselChange?.(value ?? "")}
+                      options={vesselOptions}
+                      placeholder="All vessels"
+                      size="md"
+                      bg={inputBg}
+                      color={inputText}
+                      borderColor={borderColor}
+                    />
+                  </Box>
+                  {vesselId ? (
+                    <IconButton
+                      aria-label="Clear vessel filter"
+                      size="xs"
+                      variant="ghost"
+                      icon={<Icon as={MdClose} />}
+                      onClick={() => onVesselChange?.("")}
+                    />
+                  ) : null}
+                </HStack>
+              </Box>
+              <Box minW="200px" flex="1">
+                <Text fontSize="xs" color={tableTextColorSecondary} mb={1}>
+                  SO Number
+                </Text>
+                <Input
+                  value={soNumber}
+                  onChange={(e) => onSoNumberChange?.(e.target.value)}
+                  placeholder="Search SO number"
+                  bg={inputBg}
+                  color={inputText}
+                  fontSize="sm"
+                  border="2px"
+                  borderColor={borderColor}
+                  borderRadius="8px"
+                  _focus={focusStyle}
+                />
+              </Box>
+              <Box minW="200px" flex="1">
+                <Text fontSize="xs" color={tableTextColorSecondary} mb={1}>
+                  Converted to shipment
+                </Text>
+                <Select
+                  value={converted}
+                  onChange={(e) => onConvertedChange?.(e.target.value)}
+                  bg={inputBg}
+                  color={inputText}
+                  fontSize="sm"
+                  border="2px"
+                  borderColor={borderColor}
+                  borderRadius="8px"
+                >
+                  <option value="">All</option>
+                  <option value="true">Converted (has SO number)</option>
+                  <option value="false">Not converted</option>
+                </Select>
+              </Box>
             </HStack>
           </Box>
         )}

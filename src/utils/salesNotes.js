@@ -64,6 +64,59 @@ export const DEFAULT_SALES_SORT = { sortBy: "entry_date", sortOrder: "desc" };
 
 export const DEFAULT_SALES_PAGE_SIZE = 50;
 
+export const SALES_CATEGORIES = [
+  { value: "sales", label: "Sales" },
+  { value: "quotation", label: "Quotation" },
+  { value: "soa", label: "SOA" },
+];
+export const DEFAULT_SALES_CATEGORY = "sales";
+export const isSalesCategory = (value) => SALES_CATEGORIES.some((c) => c.value === value);
+export const getSalesCategoryLabel = (value) =>
+  SALES_CATEGORIES.find((c) => c.value === value)?.label || "-";
+
+const CONVERTED_FILTER_VALUES = ["true", "false"];
+
+const trimText = (value) => String(value ?? "").trim();
+
+// Optional list filters: category, vessel_id, so_number, converted (only valid, non-empty ones)
+const buildExtraListParams = (state = {}) => {
+  const params = {};
+  if (isSalesCategory(state.category)) params.category = state.category;
+  const vesselId = trimText(state.vesselId);
+  if (vesselId) params.vessel_id = vesselId;
+  const soNumber = trimText(state.soNumber);
+  if (soNumber) params.so_number = soNumber;
+  if (CONVERTED_FILTER_VALUES.includes(String(state.converted))) {
+    params.converted = String(state.converted);
+  }
+  return params;
+};
+
+export const countActiveSalesExtraFilters = (state = {}) =>
+  Object.keys(buildExtraListParams(state)).length;
+
+// Quotation statistics: conversion_rate may arrive as a ratio (0-1) or a percent; show a percent
+export const formatConversionRate = (rate) => {
+  const n = Number(rate);
+  if (!Number.isFinite(n)) return "-";
+  const percent = n <= 1 ? n * 100 : n;
+  return `${Math.round(percent * 10) / 10}%`;
+};
+
+export const buildSalesStatsParams = (state = {}) => {
+  const params = {};
+  const clientId = trimText(state.clientId);
+  if (clientId) params.client_id = clientId;
+  const vesselId = trimText(state.vesselId);
+  if (vesselId) params.vessel_id = vesselId;
+  if (isSalesCategory(state.category)) params.category = state.category;
+  const from = trimText(state.dateFrom);
+  const to = trimText(state.dateTo);
+  if (from && isValidIsoDate(from)) params.entry_date_from = from;
+  if (to && isValidIsoDate(to)) params.entry_date_to = to;
+  return params;
+};
+
 // "2026-11-18" or "2026-11-18T10:00:00" -> "18/11/2026"; anything else -> ""
 export const formatIsoToDdMmYy = (iso) => {
   if (iso == null || iso === false) return "";
@@ -93,6 +146,7 @@ export const buildSalesListParams = (state = {}) => {
   if (search) params.search = search;
   return {
     ...params,
+    ...buildExtraListParams(state),
     ...buildDateRangeParams(state.dateRanges, SALES_DATE_FILTER_FIELDS),
   };
 };
@@ -118,7 +172,37 @@ export const validateSalesNoteForm = (form = {}, mode = "create") => {
   if (followUp && !isValidIsoDate(followUp)) {
     errors.follow_up_date = "Follow-up date is not a valid date";
   }
+  // The backend needs remarks or quotation text (only enforced when the form has the quotation field)
+  if (
+    form.quotation_text !== undefined &&
+    !trimText(form.remarks) &&
+    !trimText(form.quotation_text)
+  ) {
+    errors.remarks = "Enter remarks or the quotation text";
+  }
   return errors;
+};
+
+// New fields are sent only when the form has them. so_number "" clears the SO link;
+// vessel_id null clears the vessel. Create leaves empty values out.
+const buildQuotationFields = (form, { forUpdate }) => {
+  const out = {};
+  if (form.category !== undefined && isSalesCategory(form.category)) out.category = form.category;
+  if (form.vessel_id !== undefined) {
+    const vessel = trimText(form.vessel_id);
+    if (vessel) out.vessel_id = Number(vessel);
+    else if (forUpdate) out.vessel_id = null;
+  }
+  if (form.quotation_text !== undefined) {
+    const quotation = trimText(form.quotation_text);
+    if (quotation || forUpdate) out.quotation_text = quotation;
+  }
+  ["so_number", "si_number", "di_number"].forEach((key) => {
+    if (form[key] === undefined) return;
+    const value = trimText(form[key]);
+    if (value || forUpdate) out[key] = value;
+  });
+  return out;
 };
 
 export const buildSalesNoteCreatePayload = (form = {}) => {
@@ -131,7 +215,7 @@ export const buildSalesNoteCreatePayload = (form = {}) => {
   if (followUp) payload.follow_up_date = followUp;
   const todoRemarks = String(form.todo_remarks ?? "").trim();
   if (todoRemarks) payload.todo_remarks = todoRemarks;
-  return payload;
+  return { ...payload, ...buildQuotationFields(form, { forUpdate: false }) };
 };
 
 // Empty todo_remarks is sent as null: the backend clears it
@@ -141,6 +225,7 @@ export const buildSalesNoteUpdatePayload = (form = {}) => ({
   entry_date: normalizeToIsoDate(form.entry_date),
   follow_up_date: normalizeToIsoDate(form.follow_up_date) || null,
   todo_remarks: String(form.todo_remarks ?? "").trim() || null,
+  ...buildQuotationFields(form, { forUpdate: true }),
 });
 
 // Restore persisted list state; invalid pieces fall back to defaults
@@ -160,5 +245,11 @@ export const sanitizeSalesListState = (raw) => {
     search: typeof src.search === "string" ? src.search : "",
     dateRanges: sanitizeDateRanges(src.dateRanges, SALES_DATE_FILTER_FIELDS),
     sort: { sortBy, sortOrder },
+    ...(isSalesCategory(src.category) ? { category: src.category } : {}),
+    ...(trimText(src.vesselId) ? { vesselId: trimText(src.vesselId) } : {}),
+    ...(trimText(src.soNumber) ? { soNumber: trimText(src.soNumber) } : {}),
+    ...(CONVERTED_FILTER_VALUES.includes(String(src.converted))
+      ? { converted: String(src.converted) }
+      : {}),
   };
 };

@@ -14,6 +14,8 @@ import {
   Heading,
   Icon,
   IconButton,
+  Input,
+  Select,
   Text,
   Textarea,
   VStack,
@@ -32,6 +34,8 @@ import { SuccessModal } from "components/modals";
 import { createClientSale, updateClientSale } from "api/clientSales";
 import { useMasterData } from "hooks/useMasterData";
 import {
+  DEFAULT_SALES_CATEGORY,
+  SALES_CATEGORIES,
   applyNumberedListEnter,
   buildSalesNoteCreatePayload,
   buildSalesNoteUpdatePayload,
@@ -69,6 +73,12 @@ const buildInitialForm = (note) => {
       client_id: note.client_id?.id ?? note.client_id ?? "",
       remarks: note.remarks || "",
       todo_remarks: note.todo_remarks || "",
+      category: note.category || DEFAULT_SALES_CATEGORY,
+      vessel_id: note.vessel_id?.id ?? note.vessel_id ?? "",
+      quotation_text: note.quotation_text || "",
+      so_number: note.so_number || "",
+      si_number: note.si_number || "",
+      di_number: note.di_number || "",
       entry_date: normalizeToIsoDate(note.entry_date).slice(0, 10),
       follow_up_date: normalizeToIsoDate(note.follow_up_date).slice(0, 10),
     };
@@ -77,6 +87,12 @@ const buildInitialForm = (note) => {
     client_id: "",
     remarks: "",
     todo_remarks: "",
+    category: DEFAULT_SALES_CATEGORY,
+    vessel_id: "",
+    quotation_text: "",
+    so_number: "",
+    si_number: "",
+    di_number: "",
     entry_date: getLocalTodayIso(),
     follow_up_date: "",
   };
@@ -93,7 +109,7 @@ export default function SalesNoteForm() {
   const { id } = useParams();
   const isEdit = !!id;
   const note = location.state?.note || null;
-  const { clients } = useMasterData();
+  const { clients, vessels } = useMasterData();
 
   const [form, setForm] = useState(() => buildInitialForm(isEdit ? note : null));
   const [touched, setTouched] = useState({});
@@ -116,6 +132,15 @@ export default function SalesNoteForm() {
         name: client.name || client.client_code || `Client ${client.id}`,
       })),
     [clients]
+  );
+
+  const vesselOptions = useMemo(
+    () =>
+      (Array.isArray(vessels) ? vessels : []).map((vessel) => ({
+        ...vessel,
+        name: vessel.name || `Vessel ${vessel.id}`,
+      })),
+    [vessels]
   );
 
   // Edit opened without a note (page refresh / direct link): back to the list
@@ -269,6 +294,97 @@ export default function SalesNoteForm() {
               {renderDateField("entry_date", "Entry date")}
               {renderDateField("follow_up_date", "Follow-up date", "Clear follow-up date")}
             </Grid>
+          </Section>
+
+          <Section
+            title="Category, vessel and shipment"
+            hint="Add the SO / SI / DI number when the client confirms. An SO number that matches a shipping order links the note to it."
+          >
+            <Grid templateColumns={{ base: "1fr", md: "1fr 1fr", xl: "1fr 2fr 1fr 1fr 1fr" }} gap={5} alignItems="start">
+              <FormControl>
+                <FormLabel color={textColor} fontSize="sm">
+                  Category
+                </FormLabel>
+                <Select
+                  value={form.category}
+                  onChange={(e) => setField("category", e.target.value)}
+                  bg={inputBg}
+                  color={inputText}
+                  border="2px"
+                  borderColor={borderColor}
+                  borderRadius="8px"
+                >
+                  {SALES_CATEGORIES.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControl>
+                <FormLabel color={textColor} fontSize="sm">
+                  Vessel
+                </FormLabel>
+                <HStack spacing={2}>
+                  <Box flex="1">
+                    <SearchableSelect
+                      value={form.vessel_id}
+                      onChange={(value) => setField("vessel_id", value ?? "")}
+                      options={vesselOptions}
+                      placeholder="Select vessel..."
+                      size="md"
+                      bg={inputBg}
+                      color={inputText}
+                      borderColor={borderColor}
+                    />
+                  </Box>
+                  {form.vessel_id ? (
+                    <IconButton
+                      aria-label="Clear vessel"
+                      size="sm"
+                      variant="ghost"
+                      icon={<Icon as={MdClose} />}
+                      onClick={() => setField("vessel_id", "")}
+                    />
+                  ) : null}
+                </HStack>
+              </FormControl>
+              {[
+                ["so_number", "SO Number"],
+                ["si_number", "SI Number"],
+                ["di_number", "DI Number"],
+              ].map(([field, label]) => (
+                <FormControl key={field}>
+                  <FormLabel color={textColor} fontSize="sm">
+                    {label}
+                  </FormLabel>
+                  <Input
+                    value={form[field]}
+                    onChange={(e) => setField(field, e.target.value)}
+                    bg={inputBg}
+                    color={inputText}
+                    border="2px"
+                    borderColor={borderColor}
+                    borderRadius="8px"
+                    placeholder={label}
+                    _placeholder={{ color: placeholderColor, fontSize: "14px" }}
+                  />
+                </FormControl>
+              ))}
+            </Grid>
+          </Section>
+
+          <Section title="Quotation" hint="Paste the quotation email here. Quotation notes show on the linked Shipping Order and in the client portal.">
+            <FormControl isInvalid={!!showError("remarks")}>
+              <Textarea
+                value={form.quotation_text}
+                onChange={(e) => setField("quotation_text", e.target.value)}
+                {...textareaProps}
+                rows={12}
+                placeholder="Paste the quotation email..."
+              />
+              <FormErrorMessage>{showError("remarks")}</FormErrorMessage>
+            </FormControl>
           </Section>
 
           <Section title="Remarks" hint="Press Enter to create a numbered list, Shift+Enter for a plain new line.">

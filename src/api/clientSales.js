@@ -20,7 +20,42 @@ const OPTIONAL_KEYS = [
   "sort_by",
   "sort_order",
   "fetch_all",
+  "category",
+  "vessel_id",
+  "so_number",
+  "si_number",
+  "di_number",
+  "sale_order_id",
+  "converted",
 ];
+
+const STATS_KEYS = ["client_id", "vessel_id", "entry_date_from", "entry_date_to", "category"];
+
+// Quotation statistics per client (computed by the backend)
+export const getClientSalesStats = async (params = {}) => {
+  const requestParams = {};
+  STATS_KEYS.forEach((key) => {
+    const value = params[key];
+    if (value != null && String(value).trim() !== "") {
+      requestParams[key] = typeof value === "string" ? value.trim() : value;
+    }
+  });
+  const response = await api.get(getApiEndpoint("CLIENT_SALES_STATS"), { params: requestParams });
+  const data = response.data || response;
+  unwrapError(data, "Failed to fetch sales statistics");
+  const meta = data?.result && !data.totals ? data.result : data;
+  const list = Array.isArray(meta?.data) ? meta.data : [];
+  const totals = meta?.totals || {};
+  return {
+    data: list,
+    totals: {
+      total: Number(totals.total) || 0,
+      converted: Number(totals.converted) || 0,
+      not_converted: Number(totals.not_converted) || 0,
+      conversion_rate: totals.conversion_rate ?? 0,
+    },
+  };
+};
 
 export const getClientSales = async (params = {}) => {
   const requestParams = {};
@@ -85,6 +120,7 @@ export const deleteClientSale = async (id) => {
 
 export default {
   getClientSales,
+  getClientSalesStats,
   createClientSale,
   updateClientSale,
   deleteClientSale,
