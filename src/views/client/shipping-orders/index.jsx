@@ -1395,6 +1395,7 @@ function ClientShippingOrders() {
               <ShippingOrderStockList
                 title="Stock items"
                 variant="client"
+                sortByViaHub1
                 stockList={stockModal.stockList}
                 isLoading={stockModal.isLoading}
                 stockItemCount={

@@ -67,6 +67,7 @@ import StockListAttachmentsCell from "components/stock-list/StockListAttachments
 import StockCellText, { getStockCellTooltip } from "components/stock-list/StockCellText";
 import StockSoNumberLink from "components/stock-list/StockSoNumberLink";
 import { openClientShippingOrdersFiltered } from "utils/shippingOrderListState";
+import { filterRowsBySoNumber } from "utils/clientStockRows";
 import StockReportHistoryModal from "components/stock-list/StockReportHistoryModal";
 import { useStockAttachmentsGallery } from "hooks/useStockAttachmentsGallery";
 import StockHubSortMenuItems from "components/stock-list/StockHubSortMenuItems";
@@ -223,6 +224,8 @@ const EMPTY_CLIENT_STOCK_FILTERS = {
   destination: "",
   poNumber: "",
   reqNo: "",
+  soNumber: "",
+  onlyWithSo: false,
 };
 
 const PAGE_COPY = {
@@ -576,6 +579,8 @@ function ClientStockReportView() {
 
   const usesLocalSearchSort =
     Boolean(String(searchQuery || "").trim()) ||
+    Boolean(String(filters.soNumber || "").trim()) ||
+    Boolean(filters.onlyWithSo) ||
     Boolean(clientSortOption && clientSortOption !== "none");
   const fetchPage = usesLocalSearchSort ? 1 : currentPage;
 
@@ -743,8 +748,16 @@ function ClientStockReportView() {
   }, [fetchHubFilterOptions, fetchVesselFilterOptions]);
 
   const processedRows = useMemo(
-    () => applyClientStockSearchSort(stockRows, searchQuery, clientSortOption),
-    [clientSortOption, searchQuery, stockRows]
+    () =>
+      applyClientStockSearchSort(
+        filterRowsBySoNumber(stockRows, {
+          soNumber: filters.soNumber,
+          onlyWithSo: filters.onlyWithSo,
+        }),
+        searchQuery,
+        clientSortOption
+      ),
+    [clientSortOption, filters.onlyWithSo, filters.soNumber, searchQuery, stockRows]
   );
   const pageSize = Number(entries) || 50;
   const visibleTotalCount = usesLocalSearchSort ? processedRows.length : totalCount;
@@ -1347,6 +1360,24 @@ function ClientStockReportView() {
               value={filters.reqNo}
               onChange={(e) => handleFilterChange("reqNo", e.target.value)}
             />
+          </GridItem>
+          <GridItem>
+            <Text fontSize="xs" mb={1} color={muted}>SO Number</Text>
+            <Input
+              size="sm"
+              h="40px"
+              placeholder="Search SO number"
+              value={filters.soNumber}
+              onChange={(e) => handleFilterChange("soNumber", e.target.value)}
+            />
+            <Checkbox
+              mt={2}
+              size="sm"
+              isChecked={Boolean(filters.onlyWithSo)}
+              onChange={(e) => handleFilterChange("onlyWithSo", e.target.checked)}
+            >
+              Only items with an SO number
+            </Checkbox>
           </GridItem>
         </Grid>
 

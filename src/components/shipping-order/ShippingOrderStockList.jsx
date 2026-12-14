@@ -26,6 +26,7 @@ import {
   getStockViaHub2Display,
 } from "utils/stockLocationOptions";
 import { formatStockValueDisplay } from "utils/stockValue";
+import { sortRowsByViaHub1 } from "utils/clientStockRows";
 import { formatStockT1Display, STOCK_T1_HEADING, STOCK_WARNING_HEADING } from "constants/stockT1";
 
 const SUMMARY_COLUMNS = [
@@ -150,6 +151,7 @@ export default function ShippingOrderStockList({
   title,
   stockItemCount,
   allowOpenInStockList = false,
+  sortByViaHub1 = false,
 }) {
   const headingColor = useColorModeValue("gray.700", "white");
   const muted = useColorModeValue("gray.500", "gray.400");
@@ -159,7 +161,10 @@ export default function ShippingOrderStockList({
 
   const columns =
     variant === "summary" ? SUMMARY_COLUMNS : variant === "client" ? CLIENT_COLUMNS : FULL_COLUMNS;
-  const rows = useMemo(() => mapShippingOrderStockRows(stockList), [stockList]);
+  const rows = useMemo(() => {
+    const mapped = mapShippingOrderStockRows(stockList);
+    return sortByViaHub1 ? sortRowsByViaHub1(mapped) : mapped;
+  }, [stockList, sortByViaHub1]);
   const countLabel =
     stockItemCount != null && Number.isFinite(Number(stockItemCount))
       ? Number(stockItemCount)
