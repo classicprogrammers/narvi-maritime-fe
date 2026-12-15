@@ -43,7 +43,7 @@ import {
   resetFilters,
 } from "utils/ledgerDashboardFilters";
 import { matchedMetricsHint, showMatchedMetrics } from "utils/ledgerDashboardMetrics";
-import { DashboardMetaContext } from "hooks/useLedgerDashboard";
+import { DashboardCurrenciesContext, DashboardMetaContext } from "hooks/useLedgerDashboard";
 import { DASHBOARD_TABS, DEFAULT_TAB_KEY } from "./dashboardRegistry";
 
 const STORAGE_KEY = "narvi_ledger_dashboards_state";
@@ -58,6 +58,7 @@ const defaultState = (fyChoices = fyOptions(FIRST_DASHBOARD_FY)) => ({
   basis: DEFAULT_DASHBOARD_BASIS,
   clientId: "",
   clientLabel: "",
+  currencyId: "",
   regionFys: [...fyChoices],
 });
 
@@ -90,6 +91,7 @@ function sanitizeState(raw) {
     basis: normalizeDashboardBasis(raw.basis),
     clientId: raw.clientId ? String(raw.clientId) : "",
     clientLabel: typeof raw.clientLabel === "string" ? raw.clientLabel : "",
+    currencyId: /^\d+$/.test(String(raw.currencyId ?? "")) ? String(raw.currencyId) : "",
     regionFys: regionFys.length ? regionFys : base.regionFys,
   };
 }
@@ -128,6 +130,8 @@ export default function LedgerDashboards() {
   const [state, setState] = useState(readPersistedState);
   // Backend-reported FY range, set by whichever tab response arrives; the constant is the fallback.
   const [availableFy, setAvailableFy] = useState(null);
+  // Currencies with data in the period, reported by any loaded dashboard (available_currencies)
+  const [availableCurrencies, setAvailableCurrencies] = useState([]);
   const [clients, setClients] = useState(
     () => getCached(MASTER_KEYS.CLIENTS) ?? [],
   );
@@ -228,6 +232,20 @@ export default function LedgerDashboards() {
       ),
     [],
   );
+  const handleAvailableCurrencies = useCallback(
+    (next) =>
+      setAvailableCurrencies((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next)),
+    [],
+  );
+  // The chosen currency stays selectable even when the new period has no data in it
+  const currencyOptions = useMemo(() => {
+    const list = [...availableCurrencies];
+    if (state.currencyId && !list.some((c) => c.id === state.currencyId)) {
+      list.push({ id: state.currencyId, code: `Currency ${state.currencyId}` });
+    }
+    return list;
+  }, [availableCurrencies, state.currencyId]);
+
   // One range for the period select, the region checkboxes, the defaults and resolvePeriod.
   const { firstFy, lastFy } = fyBounds(availableFy);
   const fyChoices = fyOptions(firstFy, new Date(), lastFy);
@@ -274,6 +292,28 @@ export default function LedgerDashboards() {
   const matchedHint = activeTab.supportsBasis
     ? matchedMetricsHint(showMatchedMetrics(state.basis), state.basis)
     : "";
+
+  const currencyControl = activeTab.supportsCurrency ? (
+    <FormControl w={{ base: "100%", md: "auto" }} minW={{ md: "200px" }} maxW={{ md: "260px" }} flex={{ md: "1 1 200px" }}>
+      <FormLabel fontSize="sm" fontWeight="600" mb={2} lineHeight={5}>
+        Currency
+      </FormLabel>
+      <Select
+        value={state.currencyId}
+        onChange={(event) => setState((prev) => ({ ...prev, currencyId: event.target.value }))}
+        size="md"
+        h="40px"
+        bg={inputBg}
+      >
+        <option value="">All currencies</option>
+        {currencyOptions.map((currency) => (
+          <option key={currency.id} value={currency.id}>
+            {currency.code}
+          </option>
+        ))}
+      </Select>
+    </FormControl>
+  ) : null;
 
   const clientControl = activeTab.needsClient || activeTab.clientOptional ? (
     <FormControl w={{ base: "100%", md: "auto" }} minW={{ md: "260px" }} maxW={{ md: "360px" }} flex={{ md: "1 1 260px" }}>
@@ -327,6 +367,7 @@ export default function LedgerDashboards() {
         </Box>
 
         <DashboardMetaContext.Provider value={handleAvailableFy}>
+          <DashboardCurrenciesContext.Provider value={handleAvailableCurrencies}>
           <Tabs
             variant="unstyled"
             isLazy
@@ -373,6 +414,7 @@ export default function LedgerDashboards() {
                   extra={
                     <>
                       {basisControl}
+                      {currencyControl}
                       {clientControl}
                       {clearButton}
                     </>
@@ -400,6 +442,16 @@ export default function LedgerDashboards() {
                         </Flex>
                       </CheckboxGroup>
                     </Box>
+                    {currencyControl}
+                    {clearButton}
+                  </Flex>
+                </Card>
+              )}
+
+              {activeTab.filter === "none" && currencyControl && (
+                <Card p={{ base: "16px", md: "20px" }} mb={5}>
+                  <Flex gap={4} align="flex-start" wrap="wrap">
+                    {currencyControl}
                     {clearButton}
                   </Flex>
                 </Card>
@@ -425,6 +477,7 @@ export default function LedgerDashboards() {
                         basis={normalizeDashboardBasis(state.basis)}
                         clientId={state.clientId}
                         clientLabel={state.clientLabel}
+                        currencyId={state.currencyId}
                         onClientChange={handleClientChange}
                         regionFys={filters.regionFys}
                       />
@@ -434,6 +487,7 @@ export default function LedgerDashboards() {
               </TabPanels>
             </Box>
           </Tabs>
+          </DashboardCurrenciesContext.Provider>
         </DashboardMetaContext.Provider>
       </Box>
     </Box>

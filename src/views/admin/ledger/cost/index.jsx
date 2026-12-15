@@ -78,7 +78,7 @@ import CostSelectionSummary from "./CostSelectionSummary";
 import LedgerDateRangeFilterModal from "components/ledger/LedgerDateRangeFilterModal";
 import LedgerRecordViewModal from "components/ledger/LedgerRecordViewModal";
 import LedgerSortableHeader from "components/ledger/LedgerSortableHeader";
-import { COST_COLUMNS, mergeServerColumns } from "utils/ledgerColumns";
+import { COST_COLUMNS, arrangeCostColumns, mergeServerColumns } from "utils/ledgerColumns";
 import LedgerCostFileCell from "components/ledger/LedgerCostFileCell";
 import { saveDownloadedFile } from "utils/ledgerEconomy";
 import {
@@ -1139,8 +1139,9 @@ export default function LedgerCost() {
   };
 
   const isNumericCol = (col) => col.type === "number" || col.type === "roe";
-  // Grid order and labels come from the server `columns`; SO Number stays the sticky first column
-  const costColumns = mergeServerColumns(serverColumns, COST_COLUMNS);
+  // Labels come from the server `columns`; the order is the client's fixed order (arrangeCostColumns).
+  // SO Number stays the sticky first column
+  const costColumns = arrangeCostColumns(mergeServerColumns(serverColumns, COST_COLUMNS));
   const listColumns = costColumns.filter((col) => col.key !== "so_number");
   const soColumn = costColumns.find((col) => col.key === "so_number") || COST_COLUMNS[0];
   const tableMinW = `${

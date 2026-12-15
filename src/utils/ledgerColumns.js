@@ -50,6 +50,46 @@ export const mergeServerColumns = (serverColumns, localColumns) => {
   return merged.length ? merged : localColumns;
 };
 
+// Cost DB list order requested by the client. Columns the server sends that are not listed here keep their relative
+// order and go after "Invoice File". SO Agent and the second "SO Created" column are not shown.
+export const COST_LIST_ORDER = [
+  "so_number",
+  "invoice_number",
+  "invoices",
+  "currency_code",
+  "currency_amount",
+  "gst_in_amount",
+  "roe_invoice_date",
+  "usd_cost",
+  "internal_remarks",
+  "date_agent_invoice",
+  "date_due_agent",
+  "date_agent_paid",
+  "client",
+  "vessel_name",
+  "destination",
+  "so_done_status",
+  "biz_category",
+  "so_create_date",
+  "agent_label",
+  "agent",
+  "invoice_file",
+];
+
+const COST_LIST_HIDDEN = ["so_agent", "so_agent_id", "so_agent_mismatch", "so_created"];
+
+export const arrangeCostColumns = (columns) => {
+  const visible = (Array.isArray(columns) ? columns : []).filter(
+    (col) => !COST_LIST_HIDDEN.includes(col.key) && !/^so created$/i.test(String(col.label || "").trim())
+  );
+  const rank = (col) => {
+    const index = COST_LIST_ORDER.indexOf(col.key);
+    return index === -1 ? COST_LIST_ORDER.length : index;
+  };
+  // Array.prototype.sort is stable: unlisted columns keep the order they came in
+  return [...visible].sort((a, b) => rank(a) - rank(b));
+};
+
 export const INVOICE_COLUMNS = [
   { key: "so_number", label: "SO Number", sortKey: "so_number", type: "text", minW: "120px", covers: ["sale_order_id"] },
   { key: "so_create_date", label: "SO Date Created", sortKey: "so_create_date", type: "date", minW: "120px" },

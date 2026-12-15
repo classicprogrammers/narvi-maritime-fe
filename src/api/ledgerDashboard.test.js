@@ -1026,3 +1026,32 @@ describe("ledgerDashboard api", () => {
 
   });
 });
+
+describe("currency filter and vessel turnover (feature 018)", () => {
+  const { getDashboardVesselTurnover, getDashboardTurnover, getDashboardCash, getDashboardRegionSales } = require("./ledgerDashboard");
+  const apiMock = require("./axios").default;
+
+  afterEach(() => jest.clearAllMocks());
+
+  test("currency_id is sent on period dashboards, cash and region sales, and omitted when empty", async () => {
+    apiMock.get.mockResolvedValue({ data: { status: "success", available_currencies: [{ id: 3, code: "EUR", invoice_count: 2, cost_count: 1 }] } });
+    const turnover = await getDashboardTurnover({ date_from: "2025-03-01", date_to: "2026-02-28", currency_id: "3" });
+    expect(apiMock.get.mock.calls[0][1].params.currency_id).toBe("3");
+    expect(turnover.available_currencies).toEqual([{ id: "3", code: "EUR", invoice_count: 2, cost_count: 1 }]);
+    await getDashboardTurnover({ date_from: "2025-03-01", currency_id: "" });
+    expect(apiMock.get.mock.calls[1][1].params).not.toHaveProperty("currency_id");
+    await getDashboardCash({ currency_id: "3,5" });
+    expect(apiMock.get.mock.calls[2][1].params.currency_id).toBe("3,5");
+    await getDashboardRegionSales({ fys: [2025], currency_id: "3" });
+    expect(apiMock.get.mock.calls[3][1].params).toMatchObject({ fy: [2025], currency_id: "3" });
+  });
+
+  test("vessel turnover sends include_cost=false and drops cost fields when asked", async () => {
+    apiMock.get.mockResolvedValue({
+      data: { status: "success", rows: [{ vessel: "A", so_number: "SO1", sale_usd: 5, cost_usd: 2 }], totals: { so_count: 1, sale_usd: 5, cost_usd: 2 } },
+    });
+    const res = await getDashboardVesselTurnover({ date_from: "2025-03-01", date_to: "2026-02-28", includeCost: false, sort_by: "sale_usd" });
+    expect(apiMock.get.mock.calls[0][1].params).toMatchObject({ include_cost: false, sort_by: "sale_usd" });
+    expect(res.rows[0]).not.toHaveProperty("cost_usd");
+  });
+});

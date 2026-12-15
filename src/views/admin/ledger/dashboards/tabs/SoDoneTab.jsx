@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   ButtonGroup,
-  Flex,
   HStack,
   Link,
   Table,
@@ -20,6 +19,7 @@ import {
 } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router-dom";
 import DashboardChart from "components/ledger/dashboards/DashboardChart";
+import DashboardPager from "components/ledger/dashboards/DashboardPager";
 import DashboardPanel from "components/ledger/dashboards/DashboardPanel";
 import DashboardStatTiles from "components/ledger/dashboards/DashboardStatTiles";
 import LedgerSortableHeader from "components/ledger/LedgerSortableHeader";
@@ -59,56 +59,11 @@ function TruncatedText({ value, maxW = "220px" }) {
   );
 }
 
-// Same footer as the Cost DB: Previous / up to 5 numbered pages / Next / Last, plus "Showing a-b of N".
-function SoDonePager({ page, totalCount, pageSize, onPage, mutedColor }) {
-  const { totalPages, from, to, hasPrevious, hasNext } = soDonePageInfo(totalCount, page, pageSize);
-  if (totalPages <= 1) return null;
-  const count = Math.min(5, totalPages);
-  return (
-    <Flex mt={3} align="center" justify="space-between" wrap="wrap" gap={2}>
-      <Text fontSize="sm" color={mutedColor}>
-        Showing {from}-{to} of {totalCount} · Page {page} of {totalPages}
-      </Text>
-      <HStack spacing={1} wrap="wrap">
-        <Button size="sm" variant="outline" onClick={() => onPage(1)} isDisabled={!hasPrevious}>
-          First
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => onPage(page - 1)} isDisabled={!hasPrevious}>
-          Previous
-        </Button>
-        {Array.from({ length: count }, (_, i) => {
-          let pageNum;
-          if (totalPages <= 5 || page <= 3) pageNum = i + 1;
-          else if (page >= totalPages - 2) pageNum = totalPages - 4 + i;
-          else pageNum = page - 2 + i;
-          return (
-            <Button
-              key={pageNum}
-              size="sm"
-              variant={page === pageNum ? "solid" : "outline"}
-              colorScheme={page === pageNum ? "blue" : "gray"}
-              onClick={() => onPage(pageNum)}
-            >
-              {pageNum}
-            </Button>
-          );
-        })}
-        <Button size="sm" variant="outline" onClick={() => onPage(page + 1)} isDisabled={!hasNext}>
-          Next
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => onPage(totalPages)} isDisabled={!hasNext}>
-          Last
-        </Button>
-      </HStack>
-    </Flex>
-  );
-}
-
 // Props from the page: { period: { date_from, date_to, label }, interval, basis, clientId, clientLabel, regionFys }
 // clientId is optional here (empty = all clients). interval and basis are ignored (never sent).
 // Group by SO (default): one server page + server sort. Client / Period: one request with group_by=client|month and
 // page_size 1; the server groups cover all matching orders. That request only runs while one of those views is open.
-export default function SoDoneTab({ period, clientId, onClientChange }) {
+export default function SoDoneTab({ period, clientId, currencyId, onClientChange }) {
   const textColor = useColorModeValue("secondaryGray.900", "white");
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const borderColor = useColorModeValue("secondaryGray.300", "whiteAlpha.200");
@@ -120,7 +75,7 @@ export default function SoDoneTab({ period, clientId, onClientChange }) {
   const [groupSort, setGroupSort] = useState(DEFAULT_GROUP_SORT);
   // Page is tied to the filters it was chosen under: when the period / client changes it is reset to 1 in state
   // (so an old page cannot come back) and the render in between already uses page 1, so no extra request.
-  const filterKey = `${period?.date_from}|${period?.date_to}|${clientId || ""}`;
+  const filterKey = `${period?.date_from}|${period?.date_to}|${clientId || ""}|${currencyId || ""}`;
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
   if (pageState.key !== filterKey) setPageState({ key: filterKey, page: 1 });
   const page = pageState.key === filterKey ? pageState.page : 1;
@@ -131,12 +86,13 @@ export default function SoDoneTab({ period, clientId, onClientChange }) {
       date_from: period?.date_from,
       date_to: period?.date_to,
       client_id: clientId,
+      currency_id: currencyId,
       page,
       page_size: SO_DONE_PAGE_SIZE,
       sort_by: sort.sortBy,
       sort_order: sort.sortOrder,
     }),
-    [period?.date_from, period?.date_to, clientId, page, sort.sortBy, sort.sortOrder]
+    [period?.date_from, period?.date_to, clientId, currencyId, page, sort.sortBy, sort.sortOrder]
   );
   const isSo = groupBy === "so";
   const soResult = useLedgerDashboard(getDashboardSoDone, params, { enabled: isSo });
@@ -146,11 +102,12 @@ export default function SoDoneTab({ period, clientId, onClientChange }) {
       date_from: period?.date_from,
       date_to: period?.date_to,
       client_id: clientId,
+      currency_id: currencyId,
       page: 1,
       page_size: 1,
       group_by: groupBy === "client" ? "client" : "month",
     }),
-    [period?.date_from, period?.date_to, clientId, groupBy]
+    [period?.date_from, period?.date_to, clientId, currencyId, groupBy]
   );
   const groupResult = useLedgerDashboard(getDashboardSoDone, groupParams, { enabled: !isSo });
   const { data, isLoading, error, reload } = isSo ? soResult : groupResult;
@@ -451,7 +408,7 @@ export default function SoDoneTab({ period, clientId, onClientChange }) {
           </Tbody>
         </Table>
       </TableContainer>
-      <SoDonePager
+      <DashboardPager
         page={page}
         totalCount={data.total_count}
         pageSize={data.page_size || SO_DONE_PAGE_SIZE}

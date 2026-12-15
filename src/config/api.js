@@ -83,6 +83,9 @@ export const API_CONFIG = {
     LEDGER_DASHBOARD_SO_DONE: "/api/ledger/dashboard/so-done",
     // Client portal: invoice value per vessel (confirmed by backend, feature 015)
     CLIENT_DASHBOARD_VESSEL_INVOICES: "/api/client/dashboard/vessel-invoices",
+    // Vessel Turnover per vessel + SO with destination (confirmed by backend, feature 018)
+    LEDGER_DASHBOARD_VESSEL_TURNOVER: "/api/ledger/dashboard/vessel-turnover",
+    CLIENT_DASHBOARD_VESSEL_TURNOVER: "/api/client/dashboard/vessel-turnover",
     // Client portal: Statement of Account (confirmed by backend, feature 017)
     CLIENT_SOA: "/api/client/soa",
     CLIENT_SALES: "/api/client/sales",

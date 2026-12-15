@@ -6,6 +6,7 @@ import {
   COST_TABLE_EDIT_COLUMNS,
   INVOICE_TABLE_EDIT_COLUMNS,
   mergeServerColumns,
+  arrangeCostColumns,
 } from "./ledgerColumns";
 import { COST_SORT_KEYS, INVOICE_SORT_KEYS } from "./ledgerListQuery";
 import { emptyCostForm } from "views/admin/ledger/cost/ledgerCostUtils";
@@ -130,5 +131,28 @@ describe("edit table headings match form-view labels", () => {
     expect(label(INVOICE_TABLE_EDIT_COLUMNS, "date_due")).toBe("Date Due");
     expect(label(INVOICE_TABLE_EDIT_COLUMNS, "date_paid")).toBe("Date Paid");
     expect(label(INVOICE_TABLE_EDIT_COLUMNS, "vessel_name")).toBe("Vessel Name");
+  });
+});
+
+describe("arrangeCostColumns", () => {
+  const keys = (cols) => cols.map((c) => c.key);
+
+  test("uses the client's order and drops SO Agent", () => {
+    const arranged = arrangeCostColumns(COST_COLUMNS);
+    expect(keys(arranged).slice(0, 4)).toEqual(["so_number", "invoice_number", "currency_code", "currency_amount"]);
+    expect(keys(arranged)).not.toContain("so_agent");
+    expect(keys(arranged).indexOf("invoice_file")).toBeGreaterThan(keys(arranged).indexOf("agent_label"));
+    expect(keys(arranged).indexOf("so_done_status")).toBeLessThan(keys(arranged).indexOf("biz_category"));
+  });
+
+  test("drops a second SO Created column and keeps unlisted server columns after the listed ones", () => {
+    const arranged = arrangeCostColumns([
+      { key: "extra", label: "Extra" },
+      { key: "so_created", label: "SO Created" },
+      { key: "other", label: "SO Created" },
+      { key: "usd_cost", label: "USD Cost" },
+      { key: "so_number", label: "SO" },
+    ]);
+    expect(keys(arranged)).toEqual(["so_number", "usd_cost", "extra"]);
   });
 });

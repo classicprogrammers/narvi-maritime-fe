@@ -6,27 +6,39 @@ import TurnoverTab from "./tabs/TurnoverTab";
 import RegionSalesTab from "./tabs/RegionSalesTab";
 import ClientTurnoverTab from "./tabs/ClientTurnoverTab";
 import SoDoneTab from "./tabs/SoDoneTab";
+import VesselTurnoverTab from "./tabs/VesselTurnoverTab";
 
 // One entry per dashboard tab, in display order. `filter`: "none" | "period" | "fyMulti".
 // Every Component receives { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }.
 export const DASHBOARD_TABS = [
-  { key: "cash", label: "Cash", filter: "none", needsClient: false, Component: CashTab },
-  { key: "client-stats", label: "Client Stats", filter: "period", supportsBasis: true, needsClient: false, Component: ClientStatsTab },
-  { key: "agents", label: "Agents", filter: "period", supportsBasis: true, needsClient: false, Component: AgentsTab },
+  { key: "cash", supportsCurrency: true, label: "Cash", filter: "none", needsClient: false, Component: CashTab },
+  { key: "client-stats", supportsCurrency: true, label: "Client Stats", filter: "period", supportsBasis: true, needsClient: false, Component: ClientStatsTab },
+  { key: "agents", supportsCurrency: true, label: "Agents", filter: "period", supportsBasis: true, needsClient: false, Component: AgentsTab },
   { key: "so-destinations", label: "Destinations", filter: "period", showInterval: false, needsClient: false, Component: SoDestinationsTab },
   { key: "so-origins", label: "Origins", filter: "period", showInterval: false, needsClient: false, Component: SoOriginsTab },
-  { key: "turnover", label: "Turnover", filter: "period", supportsBasis: true, needsClient: false, Component: TurnoverTab },
-  { key: "regions", label: "Singapore / Greece", filter: "fyMulti", needsClient: false, Component: RegionSalesTab },
+  { key: "turnover", supportsCurrency: true, label: "Turnover", filter: "period", supportsBasis: true, needsClient: false, Component: TurnoverTab },
+  { key: "regions", supportsCurrency: true, label: "Singapore / Greece", filter: "fyMulti", needsClient: false, Component: RegionSalesTab },
   {
-    key: "client-turnover",
+    key: "client-turnover", supportsCurrency: true,
     label: "Client Turnover",
     filter: "period",
     supportsBasis: true,
     needsClient: true,
     Component: ClientTurnoverTab,
   },
+  {
+    key: "vessel-turnover",
+    label: "Vessel Turnover",
+    supportsCurrency: true,
+    filter: "period",
+    showInterval: false,
+    supportsBasis: true,
+    clientOptional: true,
+    needsClient: false,
+    Component: VesselTurnoverTab,
+  },
   // clientOptional: the Client select is shown but may stay empty (all clients).
-  { key: "so-done", label: "SO case Done", filter: "period", showInterval: false, clientOptional: true, needsClient: false, Component: SoDoneTab },
+  { key: "so-done", supportsCurrency: true, label: "SO case Done", filter: "period", showInterval: false, clientOptional: true, needsClient: false, Component: SoDoneTab },
 ];
 
 export const DEFAULT_TAB_KEY = DASHBOARD_TABS[0].key;

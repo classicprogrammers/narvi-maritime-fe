@@ -27,7 +27,7 @@ function TruncatedText({ value, maxW = "220px", fontWeight }) {
 }
 
 // Props from the page: { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }
-export default function ClientTurnoverTab({ period, interval, basis, clientId, clientLabel }) {
+export default function ClientTurnoverTab({ period, interval, basis, clientId, clientLabel, currencyId }) {
   const textColor = useColorModeValue("secondaryGray.900", "white");
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const borderColor = useColorModeValue("secondaryGray.300", "whiteAlpha.200");
@@ -42,8 +42,9 @@ export default function ClientTurnoverTab({ period, interval, basis, clientId, c
       interval,
       ...dashboardBasisParams(basis),
       client_id: clientId,
+      currency_id: currencyId,
     }),
-    [period?.date_from, period?.date_to, interval, clientId, basis]
+    [period?.date_from, period?.date_to, interval, clientId, basis, currencyId]
   );
   const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardClientTurnover, params, {
     enabled: hasClient,

@@ -35,6 +35,7 @@ export const isDefaultFilters = (state, defaults) =>
   state?.interval === defaults.interval &&
   normalizeDashboardBasis(state?.basis) === normalizeDashboardBasis(defaults.basis) &&
   String(state?.clientId || "") === String(defaults.clientId || "") &&
+  String(state?.currencyId || "") === String(defaults.currencyId || "") &&
   sameYears(state?.regionFys, defaults.regionFys);
 
 export const resetFilters = (state, defaults) => ({

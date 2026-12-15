@@ -24,6 +24,8 @@ export {
 export const SO_LEDGER_BIZ_CATEGORY_OPTIONS = [
   { value: "shipspares", label: "Shipspares" },
   { value: "bunker", label: "Bunker" },
+  { value: "others", label: "Others" },
+  { value: "innospec", label: "Innospec" },
 ];
 
 export const readApiText = (value) => {

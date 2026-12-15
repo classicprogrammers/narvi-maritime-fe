@@ -25,14 +25,14 @@ import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
 
 // Turnover dashboard (D4): Actual Sale / Cost / Profit per bucket.
 // Props from the page: { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }
-export default function TurnoverTab({ period, interval, basis }) {
+export default function TurnoverTab({ period, interval, basis, currencyId }) {
   // Cost / Profit / Margin only where matched per shipping order (spec 012)
   const showMatched = showMatchedMetrics(basis);
   const dateFrom = period?.date_from;
   const dateTo = period?.date_to;
   const params = useMemo(
-    () => ({ date_from: dateFrom, date_to: dateTo, interval, ...dashboardBasisParams(basis) }),
-    [dateFrom, dateTo, interval, basis]
+    () => ({ date_from: dateFrom, date_to: dateTo, interval, ...dashboardBasisParams(basis), currency_id: currencyId }),
+    [dateFrom, dateTo, interval, basis, currencyId]
   );
   const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardTurnover, params);
 

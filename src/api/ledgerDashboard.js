@@ -1,6 +1,7 @@
 import api from "./axios";
 import { getApiEndpoint } from "../config/api";
 import { SO_DONE_SORT_KEYS } from "../utils/ledgerSoDone";
+import { buildVesselTurnoverParams, normalizeVesselTurnover } from "../utils/vesselTurnover";
 
 // Contract confirmed by backend (docs/specs/004-ledger-dashboards.md, "Backend answers (confirmed)").
 // Endpoint knowledge lives only here and in src/config/api.js.
@@ -49,7 +50,7 @@ const request = async (endpointKey, params, fallback) => {
 // Common period params: omit empty values
 const buildPeriodParams = (params = {}) => {
   const requestParams = {};
-  ["date_from", "date_to", "interval", "client_id", "basis", "so_date"].forEach((key) => {
+  ["date_from", "date_to", "interval", "client_id", "currency_id", "basis", "so_date"].forEach((key) => {
     const value = params[key];
     if (value != null && String(value).trim() !== "") {
       requestParams[key] = typeof value === "string" ? value.trim() : value;
@@ -116,9 +117,23 @@ const normalizeAvailableFy = (value) => {
   return { first: Math.min(...years), last: Math.max(...years) };
 };
 
+// [{ id, code, invoice_count, cost_count }]: currencies with data in the period (not narrowed by the chosen currency)
+export const normalizeAvailableCurrencies = (value) =>
+  Array.isArray(value)
+    ? value
+        .filter((c) => isPlainObject(c) && idOrNull(c.id) !== null)
+        .map((c) => ({
+          id: String(c.id),
+          code: str(c.code) || String(c.id),
+          invoice_count: num(c.invoice_count),
+          cost_count: num(c.cost_count),
+        }))
+    : null;
+
 const normalizeMeta = (payload) => ({
   undated: normalizeUndated(payload.undated),
   available_fy: normalizeAvailableFy(payload.available_fy),
+  available_currencies: normalizeAvailableCurrencies(payload.available_currencies),
 });
 
 const normalizeMoneyTotals = (totals) => ({
@@ -169,12 +184,16 @@ const normalizeCashGroup = (group, idKey, nameKey, altNameKey, countKey) => {
   };
 };
 
-export const getDashboardCash = async ({ as_of } = {}) => {
+export const getDashboardCash = async ({ as_of, currency_id } = {}) => {
   const params = {};
+  if (currency_id != null && String(currency_id).trim() !== "") params.currency_id = String(currency_id).trim();
   if (as_of != null && String(as_of).trim() !== "") params.as_of = String(as_of).trim();
   const payload = await request("LEDGER_DASHBOARD_CASH", params, "Failed to load the cash dashboard");
   return {
     as_of: strOrNull(payload.as_of),
+    ...(Array.isArray(payload.available_currencies)
+      ? { available_currencies: normalizeAvailableCurrencies(payload.available_currencies) }
+      : {}),
     agents: normalizeCashGroup(payload.agents, "agent_id", "agent_name", "agent", "agent_count"),
     clients: normalizeCashGroup(payload.clients, "client_id", "client_name", "client", "client_count"),
   };
@@ -451,8 +470,9 @@ const normalizeRegionSalesByMonth = (payload) => {
 };
 
 // fys: FY start years, sent as repeated `fy` keys (axios serialises arrays that way)
-export const getDashboardRegionSales = async ({ fys } = {}) => {
+export const getDashboardRegionSales = async ({ fys, currency_id } = {}) => {
   const params = {};
+  if (currency_id != null && String(currency_id).trim() !== "") params.currency_id = String(currency_id).trim();
   const years = list(fys).filter((fy) => fy != null && fy !== "" && Number.isFinite(Number(fy)));
   if (years.length) params.fy = years.map(Number);
   const payload = await request(
@@ -461,7 +481,8 @@ export const getDashboardRegionSales = async ({ fys } = {}) => {
     "Failed to load Singapore / Greece sales"
   );
   const available_fy = normalizeAvailableFy(payload.available_fy);
-  const extras = normalizeRegionExtras(payload);
+  const available_currencies = normalizeAvailableCurrencies(payload.available_currencies);
+  const extras = { ...normalizeRegionExtras(payload), ...(available_currencies ? { available_currencies } : {}) };
   // `regions` as an array of strings (implemented shape) is not the old region objects
   if (Array.isArray(payload.regions) && payload.regions.some(isPlainObject)) {
     return {
@@ -495,7 +516,7 @@ const SO_DONE_GROUP_BY_KEYS = ["client", "month"];
 
 const buildSoDoneParams = (params = {}) => {
   const requestParams = {};
-  ["date_from", "date_to", "client_id"].forEach((key) => {
+  ["date_from", "date_to", "client_id", "currency_id"].forEach((key) => {
     const value = params[key];
     if (value != null && String(value).trim() !== "") {
       requestParams[key] = typeof value === "string" ? value.trim() : value;
@@ -597,5 +618,22 @@ export const getDashboardClientTurnover = async (params = {}) => {
       ...normalizeMoneyTotals(v),
       by_bucket: list(pickBuckets(v)).map(normalizeMoneyBucket),
     })),
+  };
+};
+
+// Confirmed by backend (feature 018): one row per vessel and SO with destination, plus vessels[] and totals over
+// all rows of the filter; paging applies to rows only. Margin is a ratio.
+// includeCost: false asks the backend to leave out cost, profit and margin (include_cost=false).
+export const getDashboardVesselTurnover = async (params = {}) => {
+  const includeCost = params.includeCost !== false;
+  const payload = await request(
+    "LEDGER_DASHBOARD_VESSEL_TURNOVER",
+    buildVesselTurnoverParams(params, { includeCost }),
+    "Failed to load vessel turnover"
+  );
+  return {
+    period: normalizePeriod(payload),
+    ...normalizeVesselTurnover(payload, { includeCost }),
+    ...normalizeMeta(payload),
   };
 };

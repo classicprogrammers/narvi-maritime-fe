@@ -61,3 +61,25 @@ describe("vessel invoices api", () => {
     await expect(getClientVesselInvoices({ interval: "x" })).rejects.toThrow("Bad interval");
   });
 });
+
+describe("client vessel turnover api", () => {
+  const { getClientVesselTurnover } = require("./clientDashboard");
+  afterEach(() => jest.clearAllMocks());
+
+  test("never asks for or keeps cost, profit or margin", async () => {
+    api.get.mockResolvedValue({
+      data: {
+        status: "success",
+        rows: [{ vessel_id: 1, vessel: "Alpha", so_number: "SO1", destination: "Athens", country: { id: 2, name: "Greece" }, sale_usd: 10, cost_usd: 4, margin: 0.6 }],
+        totals: { so_count: 1, vessel_count: 1, sale_usd: 10, profit_usd: 6 },
+        available_currencies: [{ id: 3, code: "EUR" }],
+      },
+    });
+    const res = await getClientVesselTurnover({ date_from: "2026-01-01", date_to: "2026-12-31", currency_id: "3" });
+    expect(api.get.mock.calls[0][1].params).toMatchObject({ include_cost: false, currency_id: "3" });
+    expect(res.rows[0]).toMatchObject({ vessel: "Alpha", destination: "Athens", country: "Greece", sale_usd: 10 });
+    expect(res.rows[0]).not.toHaveProperty("cost_usd");
+    expect(res.totals).not.toHaveProperty("profit_usd");
+    expect(res.available_currencies).toEqual([{ id: "3", code: "EUR" }]);
+  });
+});

@@ -33,6 +33,7 @@ import {
   getJobStatusRouteFromPieSlice,
 } from "./clientDashboardNavigation";
 import VesselInvoicesCard from "./VesselInvoicesCard";
+import VesselTurnoverCard from "./VesselTurnoverCard";
 import UnderDevelopmentNotice from "./UnderDevelopmentNotice";
 
 // Cards still under development show a notice instead of figures, so the portal never shows misleading numbers.
@@ -419,6 +420,8 @@ function ClientDashboard() {
               <UnderDevelopmentNotice message="Monthly invoice value in USD per vessel for a calendar year." />
             </Box>
           )}
+
+          <VesselTurnoverCard />
         </>
       )}
     </Box>

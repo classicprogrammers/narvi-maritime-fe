@@ -54,7 +54,7 @@ function TruncatedText({ value, maxW = "220px", fontWeight }) {
 }
 
 // Props from the page: { period: { date_from, date_to, label }, interval, clientId, clientLabel, regionFys }
-export default function AgentsTab({ period, interval, basis }) {
+export default function AgentsTab({ period, interval, basis, currencyId }) {
   const [byPeriod, setByPeriod] = useState(false);
   const showMatched = showMatchedMetrics(basis);
   const headBg = useColorModeValue("gray.50", "gray.700");
@@ -63,8 +63,14 @@ export default function AgentsTab({ period, interval, basis }) {
   const negativeColor = useColorModeValue("red.500", "red.300");
 
   const params = useMemo(
-    () => ({ date_from: period?.date_from, date_to: period?.date_to, interval, ...dashboardBasisParams(basis) }),
-    [period?.date_from, period?.date_to, interval, basis]
+    () => ({
+      date_from: period?.date_from,
+      date_to: period?.date_to,
+      interval,
+      ...dashboardBasisParams(basis),
+      currency_id: currencyId,
+    }),
+    [period?.date_from, period?.date_to, interval, basis, currencyId]
   );
   const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardAgents, params);
 

@@ -52,7 +52,7 @@ function TruncatedText({ value, maxW = "220px", fontWeight }) {
   );
 }
 
-export default function ClientStatsTab({ period, interval, basis }) {
+export default function ClientStatsTab({ period, interval, basis, currencyId }) {
   const [metric, setMetric] = useState("sale_usd");
   const [byPeriod, setByPeriod] = useState(false);
   const [sort, setSort] = useState({ key: "sale_usd", order: "desc" });
@@ -65,8 +65,14 @@ export default function ClientStatsTab({ period, interval, basis }) {
   const mutedColor = useColorModeValue("gray.500", "gray.400");
 
   const params = useMemo(
-    () => ({ date_from: period?.date_from, date_to: period?.date_to, interval, ...dashboardBasisParams(basis) }),
-    [period?.date_from, period?.date_to, interval, basis]
+    () => ({
+      date_from: period?.date_from,
+      date_to: period?.date_to,
+      interval,
+      ...dashboardBasisParams(basis),
+      currency_id: currencyId,
+    }),
+    [period?.date_from, period?.date_to, interval, basis, currencyId]
   );
   const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardClientStats, params);
 

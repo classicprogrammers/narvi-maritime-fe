@@ -9,6 +9,8 @@ import {
 export const BIZ_CATEGORY_OPTIONS = [
   { value: "Shipspares", label: "Shipspares" },
   { value: "bunker", label: "Bunker" },
+  { value: "others", label: "Others" },
+  { value: "innospec", label: "Innospec" },
 ];
 
 export const normalizeBizCategory = (value) => {

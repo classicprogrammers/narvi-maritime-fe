@@ -1,6 +1,7 @@
 import api from "./axios";
 import { getApiEndpoint } from "../config/api";
 import { extractClientsFromPayload } from "../utils/portalClients";
+import { buildVesselTurnoverParams, normalizeVesselTurnover } from "../utils/vesselTurnover";
 
 export async function getClientDashboard() {
   const response = await api.get("/api/client/dashboard");
@@ -84,10 +85,32 @@ export async function getClientVesselInvoices(params = {}) {
   return normalizeVesselInvoices(data);
 }
 
+// GET /api/client/dashboard/vessel-turnover: date_from, date_to, optional client_id / currency_id / page / page_size / sort.
+// Turnover only: cost, profit and margin are never requested or read.
+export async function getClientVesselTurnover(params = {}) {
+  const response = await api.get(getApiEndpoint("CLIENT_DASHBOARD_VESSEL_TURNOVER"), {
+    params: buildVesselTurnoverParams(params, { includeCost: false }),
+  });
+  const data = response?.data || response;
+  const failure = data?.result?.status === "error" ? data.result : data?.status === "error" ? data : null;
+  if (failure) throw new Error(failure.message || "Failed to load vessel turnover.");
+  const payload = [data?.result?.data, data?.data, data?.result, data].find(
+    (item) => item && typeof item === "object" && !Array.isArray(item)
+  ) || {};
+  return {
+    ...normalizeVesselTurnover(payload, { includeCost: false }),
+    available_currencies: Array.isArray(payload.available_currencies)
+      ? payload.available_currencies.filter((c) => c && c.id != null).map((c) => ({ id: String(c.id), code: String(c.code || c.id) }))
+      : null,
+    undated: payload.undated && typeof payload.undated === "object" ? { count: toNum(payload.undated.count), sale_usd: toNum(payload.undated.sale_usd) } : null,
+  };
+}
+
 const clientDashboardApi = {
   getClientDashboard,
   normalizeClientDashboard,
   getClientVesselInvoices,
+  getClientVesselTurnover,
   normalizeVesselInvoices,
 };
 

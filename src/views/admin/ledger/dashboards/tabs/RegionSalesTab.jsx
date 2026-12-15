@@ -122,10 +122,10 @@ function RegionBlock({ title, memberLine, view }) {
 }
 
 // Props from the page: { period, interval, clientId, clientLabel, regionFys }. Only regionFys is used.
-export default function RegionSalesTab({ regionFys = [] }) {
+export default function RegionSalesTab({ regionFys = [], currencyId }) {
   const muted = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const fys = useMemo(() => [...new Set((regionFys || []).map(Number))].sort((a, b) => a - b), [regionFys]);
-  const params = useMemo(() => ({ fys }), [fys]);
+  const params = useMemo(() => ({ fys, currency_id: currencyId }), [fys, currencyId]);
   const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardRegionSales, params, {
     enabled: fys.length > 0,
   });

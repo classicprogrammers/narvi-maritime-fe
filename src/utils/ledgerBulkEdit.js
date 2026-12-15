@@ -12,6 +12,8 @@ export const COST_BULK_FIELDS = [
     options: [
       { value: "Shipspares", label: "Shipspares" },
       { value: "bunker", label: "Bunker" },
+      { value: "others", label: "Others" },
+      { value: "innospec", label: "Innospec" },
     ],
   },
   { key: "agent_id", label: "Agent", type: "agent" },

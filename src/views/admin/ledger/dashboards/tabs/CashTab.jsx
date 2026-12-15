@@ -86,8 +86,9 @@ function CashTable({ rows, nameKey, nameLabel }) {
 }
 
 // Cash dashboard (D1): outstanding to agents / from clients, snapshot as of today. No period filter.
-export default function CashTab() {
-  const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardCash, {});
+export default function CashTab({ currencyId }) {
+  const params = useMemo(() => ({ currency_id: currencyId }), [currencyId]);
+  const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardCash, params);
   const muted = useColorModeValue("secondaryGray.600", "secondaryGray.400");
 
   const isEmpty = !!data && !data.agents.rows.length && !data.clients.rows.length;
