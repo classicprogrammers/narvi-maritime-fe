@@ -71,25 +71,31 @@ function ClientSoa() {
   const [currency, setCurrency] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [report, setReport] = useState(null);
+  // base: all currencies (gives the currency list and totals, which the backend computes over every invoice)
+  const [base, setBase] = useState(null);
+  // perCurrency: rows of one currency, fetched only when base is cut at the backend row cap
+  const [perCurrency, setPerCurrency] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
   const requestIdRef = useRef(0);
+  const currencyRequestIdRef = useRef(0);
 
   const loadReport = useCallback(async () => {
     if (!isIsoDate(asOfDate)) return;
     const requestId = ++requestIdRef.current;
+    currencyRequestIdRef.current += 1;
     setIsLoading(true);
     setError("");
     // Drop the old report first: rows must never be shown or downloaded under another client's name.
-    setReport(null);
+    setBase(null);
+    setPerCurrency(null);
     try {
       const result = await getClientSoa({ date: asOfDate });
       if (requestId !== requestIdRef.current) return;
-      setReport(result);
+      setBase(result);
       setCurrency((current) => pickClientSoaCurrency(listClientSoaCurrencies(result.totals), current));
     } catch (loadError) {
       if (requestId !== requestIdRef.current) return;
-      setReport(null);
+      setBase(null);
       setError(getPortalApiErrorMessage(loadError, "Failed to load the statement of account."));
     } finally {
       if (requestId === requestIdRef.current) setIsLoading(false);
@@ -102,12 +108,41 @@ function ClientSoa() {
     loadReport();
   }, [loadReport, selectedClientId]);
 
-  const currencies = useMemo(() => listClientSoaCurrencies(report?.totals), [report]);
+  // The backend caps rows per request but filters by currency first: when the all-currency list is cut,
+  // ask for the chosen currency alone so its rows are never cut short by another currency.
+  const needsCurrencyFetch = base?.truncated === true && Boolean(currency);
+  useEffect(() => {
+    setPerCurrency(null);
+    if (!needsCurrencyFetch) return undefined;
+    const requestId = ++currencyRequestIdRef.current;
+    const baseRequestId = requestIdRef.current;
+    setIsLoading(true);
+    getClientSoa({ date: asOfDate, currency })
+      .then((result) => {
+        if (requestId !== currencyRequestIdRef.current || baseRequestId !== requestIdRef.current) return;
+        setPerCurrency(result);
+      })
+      .catch((loadError) => {
+        if (requestId !== currencyRequestIdRef.current) return;
+        setError(getPortalApiErrorMessage(loadError, "Failed to load the statement of account."));
+      })
+      .finally(() => {
+        if (requestId === currencyRequestIdRef.current) setIsLoading(false);
+      });
+    return () => {
+      currencyRequestIdRef.current += 1;
+    };
+  }, [needsCurrencyFetch, currency, asOfDate, base]);
+
+  // Rows come from the per-currency response when the base list was cut; totals always from the base.
+  const report = needsCurrencyFetch ? perCurrency : base;
+  const currencies = useMemo(() => listClientSoaCurrencies(base?.totals), [base]);
   const rows = useMemo(
     () => buildClientSoaRows(report?.invoices, { currency, clientName }),
     [report, currency, clientName]
   );
-  const total = clientSoaTotalFor(report?.totals, currency);
+  const total = clientSoaTotalFor(base?.totals, currency);
+  // Incomplete only if the rows we actually show were cut (the per-currency response can be cut too).
   const truncated = report?.truncated === true;
 
   const runExport = async (kind) => {
@@ -180,9 +215,9 @@ function ClientSoa() {
           Excel
         </Button>
       </Flex>
-      {report?.balanceNote && (
+      {(report || base)?.balanceNote && (
         <Text fontSize="xs" color={muted} mb={4}>
-          {report.balanceNote}
+          {(report || base).balanceNote}
         </Text>
       )}
 

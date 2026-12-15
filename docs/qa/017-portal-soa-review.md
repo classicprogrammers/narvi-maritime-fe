@@ -39,3 +39,28 @@ One blocker: the portal client id is never sent to `/api/client/soa`, so a login
 - No cost, profit or margin fields are read, normalised or shown.
 - Nav item and route come after Hub Locations, with icon `MdReceiptLong` (AC1).
 - Utils are pure and tested. Normaliser coercion of false/null/strings is tested.
+
+## Re-verify (fix loop 1)
+
+Date: 2026-12-15. Scope: commit 1dfb4e0 on staging (`git show 1dfb4e0`). The six uncommitted ledger files in the working tree were ignored.
+
+`npm run check`: PASS (lint:changed clean, 99/99 suites and 917 tests pass with 4 skipped, build compiled). The commit's source files also lint clean on their own.
+
+### Verdict: PASS
+
+### Earlier findings
+1. Blocker (client_id not sent) - RESOLVED. src/utils/portalClientSelection.js:16 adds `"/api/client/soa"` to `PORTAL_API_PREFIXES`, so `attachPortalClientId` now adds `client_id` and `isPortalClientRequest` (the access-denied path in axios.js) covers the endpoint. The new test lines (portalClientSelection.test.js:31-32) cover the plain path and the `?date=` path. `selectClient` in PortalClientContext.jsx:148-149 writes sessionStorage before it sets state, so the reload in index.jsx:100-103 sends the new id.
+2. Medium (stale rows exported under another client's name) - RESOLVED. index.jsx:84 clears `report` when each load starts, and PDF/Excel are disabled while `isLoading` (index.jsx:169, 178). With `report` null, `rows`, `total` and `currencies` are all empty (the utils default `undefined` to `[]`), so nothing can be exported during a reload.
+3. Medium (wrapped error message) - RESOLVED. index.jsx:93 uses `getPortalApiErrorMessage`, which reads `data.message`, then `data.result.message`, then `error.message`. Errors thrown by `getClientSoa` for `status:"error"` bodies still show their message through `error.message`.
+
+### Regression checks
+- No loop. `loadReport` depends only on `[asOfDate]`, and the effect depends on `[loadReport, selectedClientId]`. `setReport(null)` and `setCurrency` do not change either dep.
+- Flicker: the table and totals disappear and the spinner shows on each reload. This is intended and harmless. Late responses are still dropped by the request id.
+- Currency after the report is cleared: `currency` keeps its old value while loading. The Select is disabled (no options), and `pickClientSoaCurrency` keeps it if the new report still has it, or else picks the first one. No stale totals are shown.
+- When the selected client becomes null (access denied), the effect returns early. The in-flight request has already cleared `report` and shows the error.
+- Nothing else changed beyond the earlier review scope: the only new source changes are the one-line prefix and its two test lines. Shared soaReport/soaExport/axios files are untouched.
+
+### New findings
+None.
+
+Items left unfixed on purpose and not re-reported: bank details (old #4), currency param not sent (#5), export Client/Currency columns T4 (#6), wrapped-payload tests (#7), and blank states for an invalid date or no client. Old #4 (bank details) still needs a human answer at CP4.

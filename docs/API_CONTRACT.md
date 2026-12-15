@@ -158,3 +158,4 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 - `totals[]` per currency: `{currency, invoice_count, invoice_amount, balance, overdue_balance}` (never add across currencies).
 - Also `as_at_date`, `count`, `total_count`, `truncated` (cap 5000), `multi_client`, `clients`, `selected_client`, `balance_basis: "current"`, `balance_note`. Balance is the current balance; the date only selects invoices.
 - JSON only: PDF and Excel are built on the frontend (utils/soaReport.js + views/admin/ledger/soa/soaExport.js).
+- `currency` is applied BEFORE the 5000-row cap (backend confirmed 2026-12-15); `totals[]` are computed over every matching invoice even when `data[]` is cut (`truncated: true`, `total_count`). The endpoint returns no letterhead, bank or company details. Frontend: one request without `currency` (currency list + totals); if that response is truncated, a second request with the chosen `currency` for the rows.
