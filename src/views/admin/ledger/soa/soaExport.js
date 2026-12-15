@@ -3,7 +3,7 @@ import * as XLSX from "xlsx";
 import { autoTableCjk as autoTable } from "utils/pdfCjkText";
 import { loadLetterheadDataUrl } from "views/admin/quotations/rateListPdf";
 import { formatDateDMY } from "utils/dateFormat";
-import { buildSoaTable, SOA_BANK_DETAILS, SOA_COLUMNS, soaFilenameBase } from "utils/soaReport";
+import { buildSoaTable, soaBankDetails, SOA_COLUMNS, soaFilenameBase } from "utils/soaReport";
 
 const LEFT = 30;
 const RIGHT = 24;
@@ -14,6 +14,7 @@ const BORDER = [51, 51, 51];
 /** SOA as an A4 PDF: letterhead, bank details, title block, table, grand total. */
 export async function downloadSoaPdf({ rows, currency, asOfDate, clientName }) {
   const table = buildSoaTable(rows);
+  const bank = soaBankDetails(currency);
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4", compress: true });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -45,17 +46,17 @@ export async function downloadSoaPdf({ rows, currency, asOfDate, clientName }) {
   // Bank details, right-hand side of the same block
   const bankX = pageWidth - RIGHT - 190;
   doc.setFont("helvetica", "bold");
-  doc.text(SOA_BANK_DETAILS.title, bankX, TOP);
+  doc.text(bank.title, bankX, TOP);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  [...SOA_BANK_DETAILS.lines, ...SOA_BANK_DETAILS.extra].forEach((line, index) => {
+  [...bank.lines, ...bank.extra].forEach((line, index) => {
     doc.text(line, bankX, TOP + 12 + index * 10);
   });
 
-  const startY = TOP + 12 + (SOA_BANK_DETAILS.lines.length + SOA_BANK_DETAILS.extra.length) * 10 + 10;
+  const startY = TOP + 12 + (bank.lines.length + bank.extra.length) * 10 + 10;
   const numericColumns = {};
   SOA_COLUMNS.forEach((column, index) => {
-    if (column.type === "number") numericColumns[index] = { halign: "right" };
+    if (column.type === "number" || column.type === "days") numericColumns[index] = { halign: "right" };
   });
 
   autoTable(doc, {
@@ -85,14 +86,15 @@ export async function downloadSoaPdf({ rows, currency, asOfDate, clientName }) {
 /** SOA as .xlsx: company/bank header lines, then the table and the grand total. */
 export function downloadSoaExcel({ rows, currency, asOfDate, clientName }) {
   const table = buildSoaTable(rows);
+  const bank = soaBankDetails(currency);
   const header = [
     ["Narvi Maritime Pte Ltd"],
     ["28 Jalan Lempeng #12-05, 128807 Singapore"],
     ["contact@narvimaritime.com", "T +65 8711 2752", "www.narvimaritime.com"],
     [],
-    [SOA_BANK_DETAILS.title],
-    ...SOA_BANK_DETAILS.lines.map((line) => [line]),
-    ...SOA_BANK_DETAILS.extra.map((line) => [line]),
+    [bank.title],
+    ...bank.lines.map((line) => [line]),
+    ...bank.extra.map((line) => [line]),
     [],
     ["STATEMENT OF ACCOUNT (SOA)"],
     ["As at", formatDateDMY(asOfDate)],
@@ -101,12 +103,12 @@ export function downloadSoaExcel({ rows, currency, asOfDate, clientName }) {
     [],
   ];
   // Amount cells are real numbers in Excel so they can be summed and filtered.
-  const numericIdx = SOA_COLUMNS.map((column, index) => (column.type === "number" ? index : -1)).filter((i) => i >= 0);
+  const numericIdx = SOA_COLUMNS.map((column, index) => (column.type === "number" || column.type === "days" ? index : -1)).filter((i) => i >= 0);
   const body = table.body.map((line, r) =>
     line.map((cell, c) => (numericIdx.includes(c) ? rows[r][SOA_COLUMNS[c].key] : cell))
   );
   const totalLine = table.totalRow.map((cell, c) =>
-    numericIdx.includes(c) ? table.total[SOA_COLUMNS[c].key] : cell
+    numericIdx.includes(c) ? table.total[SOA_COLUMNS[c].key] ?? "" : cell
   );
   const sheetRows = [...header, table.head, ...body, totalLine];
   const worksheet = XLSX.utils.aoa_to_sheet(sheetRows);
@@ -121,10 +123,10 @@ export function downloadSoaExcel({ rows, currency, asOfDate, clientName }) {
   for (let r = headRow + 1; r <= headRow + body.length + 1; r += 1) {
     numericIdx.forEach((c) => {
       const cell = worksheet[XLSX.utils.encode_cell({ r, c })];
-      if (cell && cell.t === "n") cell.z = "#,##0.00";
+      if (cell && cell.t === "n" && SOA_COLUMNS[c].type === "number") cell.z = "#,##0.00";
     });
   }
-  worksheet["!cols"] = [28, 10, 14, 18, 24, 22, 16, 16, 16].map((wch) => ({ wch }));
+  worksheet["!cols"] = [28, 14, 18, 24, 22, 16, 16, 16, 12, 16].map((wch) => ({ wch }));
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "SOA");
   XLSX.writeFile(workbook, `${soaFilenameBase({ currency, asOfDate, clientName })}.xlsx`);

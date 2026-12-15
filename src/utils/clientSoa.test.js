@@ -47,6 +47,7 @@ describe("clientSoa utils", () => {
         amount: 10,
         balance: 5,
         daysOverdue: 3,
+        overdueBalance: 5,
       },
     ]);
     expect(buildClientSoaRows(invoices)).toHaveLength(2);

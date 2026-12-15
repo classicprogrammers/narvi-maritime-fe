@@ -316,7 +316,7 @@ export default function LedgerSoa() {
                 <Thead>
                   <Tr>
                     {SOA_COLUMNS.map((column) => (
-                      <Th key={column.key} bg={headBg} isNumeric={column.type === "number"} whiteSpace="nowrap">
+                      <Th key={column.key} bg={headBg} isNumeric={column.type === "number" || column.type === "days"} whiteSpace="nowrap">
                         {column.label}
                       </Th>
                     ))}
@@ -329,9 +329,10 @@ export default function LedgerSoa() {
                         const value = row[column.key];
                         let text = value || "—";
                         if (column.type === "number") text = formatSoaMoney(value);
+                        else if (column.type === "days") text = value > 0 ? String(value) : "—";
                         else if (column.type === "date") text = value ? formatDateDMY(value) : "—";
                         return (
-                          <Td key={column.key} isNumeric={column.type === "number"} whiteSpace="nowrap">
+                          <Td key={column.key} isNumeric={column.type === "number" || column.type === "days"} whiteSpace="nowrap">
                             {text}
                           </Td>
                         );
@@ -342,10 +343,10 @@ export default function LedgerSoa() {
                 <Tfoot>
                   <Tr>
                     {SOA_COLUMNS.map((column) => (
-                      <Th key={column.key} bg={headBg} isNumeric={column.type === "number"}>
+                      <Th key={column.key} bg={headBg} isNumeric={column.type === "number" || column.type === "days"}>
                         {column.key === "client"
                           ? "Grand Total"
-                          : column.key === "amount" || column.key === "balance"
+                          : column.key === "amount" || column.key === "balance" || column.key === "overdueBalance"
                             ? formatSoaMoney(total[column.key])
                             : ""}
                       </Th>

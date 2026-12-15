@@ -32,4 +32,5 @@ export const buildClientSoaRows = (invoices = [], { currency = "", clientName = 
       amount: row.invoiceAmount,
       balance: row.balance,
       daysOverdue: row.daysOverdue,
+      overdueBalance: row.daysOverdue > 0 ? row.balance : 0,
     }));

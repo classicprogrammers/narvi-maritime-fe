@@ -2,6 +2,8 @@ import {
   buildSoaRows,
   buildSoaTable,
   listSoaCurrencies,
+  daysOverdue,
+  soaBankDetails,
   soaFilenameBase,
   soaGrandTotal,
 } from "./soaReport";
@@ -84,11 +86,41 @@ describe("grand total and table", () => {
   it("builds head, body and a grand total row", () => {
     const rows = buildSoaRows([inv()], { currency: "USD" });
     const table = buildSoaTable(rows);
-    expect(table.head).toHaveLength(9);
-    expect(table.body[0][2]).toBe("10/03/2026");
-    expect(table.body[0][8]).toBe("400.10");
+    expect(table.head).toHaveLength(10);
+    expect(table.head).not.toContain("Currency");
+    expect(table.body[0][1]).toBe("10/03/2026");
+    expect(table.body[0][7]).toBe("400.10");
     expect(table.totalRow[0]).toBe("Grand Total");
-    expect(table.totalRow[8]).toBe("400.10");
+    expect(table.totalRow[7]).toBe("400.10");
+  });
+});
+
+describe("days overdue and overdue balance", () => {
+  it("counts whole days after the due date", () => {
+    expect(daysOverdue("2026-04-09", "2026-04-19")).toBe(10);
+    expect(daysOverdue("2026-04-09", "2026-04-09")).toBe(0);
+    expect(daysOverdue("2026-04-09", "2026-04-01")).toBe(0);
+    expect(daysOverdue("", "2026-04-01")).toBe(0);
+  });
+
+  it("only overdue invoices carry an overdue balance, also in the table totals", () => {
+    const rows = buildSoaRows(
+      [inv({ id: 1 }), inv({ id: 2, invoice_number: "INV-2", date_due: "2026-06-01", invoice_balance: "100" })],
+      { currency: "USD", asOfDate: "2026-05-09" }
+    );
+    expect(rows.map((r) => [r.daysOverdue, r.overdueBalance])).toEqual([[30, 400.1], [0, 0]]);
+    const table = buildSoaTable(rows);
+    expect(table.body[0][8]).toBe("30");
+    expect(table.body[1][8]).toBe("-");
+    expect(table.totalRow[9]).toBe("400.10");
+    expect(soaGrandTotal(rows).overdueBalance).toBe(400.1);
+  });
+});
+
+describe("soaBankDetails", () => {
+  it("prints the account number only for currencies we know", () => {
+    expect(soaBankDetails("USD").extra).toContain("Account number : 0339059927(USD)");
+    expect(soaBankDetails("EUR").extra.some((line) => line.startsWith("Account number"))).toBe(false);
   });
 });
 

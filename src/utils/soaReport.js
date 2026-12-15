@@ -5,7 +5,6 @@ import { formatDateDMY } from "utils/dateFormat";
 
 export const SOA_COLUMNS = [
   { key: "client", label: "Client", type: "text" },
-  { key: "currency", label: "Currency", type: "text" },
   { key: "dateInvoice", label: "Date Invoice", type: "date" },
   { key: "invoiceNumber", label: "Invoice Number", type: "text" },
   { key: "billingRef", label: "Customer Billing Ref.", type: "text" },
@@ -13,13 +12,27 @@ export const SOA_COLUMNS = [
   { key: "dateDue", label: "Date Due Customer", type: "date" },
   { key: "amount", label: "Invoice Amount", type: "number" },
   { key: "balance", label: "Account Balance", type: "number" },
+  { key: "daysOverdue", label: "Days Overdue", type: "days" },
+  { key: "overdueBalance", label: "Overdue Balance", type: "number" },
 ];
 
-// Static company block printed on every SOA (from the client's SOA sample).
-export const SOA_BANK_DETAILS = {
-  title: "Banking Details",
-  lines: ["DBS Bank Ltd", "ASIA Central MBFC Tower 3", "12 Marina Boulevard", "018982 Singapore"],
-  extra: ["GST Reg. No. 202008258Z", "Account number : 0339059927(USD)", "SWIFT Code/BIG : DBSSSGSG"],
+// Company block printed on every SOA (from the client's SOA sample). The account differs per currency
+// (number ending "(USD)", "(SGD)", "(EUR)"). Only USD is known: for another currency the account line is left out
+// instead of printing the wrong number. Add the numbers here when the client sends them.
+export const SOA_ACCOUNT_NUMBERS = { USD: "0339059927" };
+
+export const soaBankDetails = (currency) => {
+  const code = clean(currency).toUpperCase();
+  const account = SOA_ACCOUNT_NUMBERS[code];
+  return {
+    title: "Banking Details",
+    lines: ["DBS Bank Ltd", "ASIA Central MBFC Tower 3", "12 Marina Boulevard", "018982 Singapore"],
+    extra: [
+      "GST Reg. No. 202008258Z",
+      ...(account ? [`Account number : ${account}(${code})`] : []),
+      "SWIFT Code/BIG : DBSSSGSG",
+    ],
+  };
 };
 
 const clean = (value) => (value == null || value === false ? "" : String(value).trim());
@@ -41,6 +54,13 @@ const toNumber = (value) => {
 const round2 = (value) => Math.round(value * 100) / 100;
 
 export const isIsoDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(clean(value));
+
+/** Whole days from the due date to the as-at date; 0 when not overdue or a date is missing. */
+export const daysOverdue = (dueDate, asOfDate) => {
+  if (!isIsoDate(dueDate) || !isIsoDate(asOfDate)) return 0;
+  const days = Math.floor((Date.parse(`${asOfDate}T00:00:00Z`) - Date.parse(`${dueDate}T00:00:00Z`)) / 86400000);
+  return days > 0 ? days : 0;
+};
 
 const isCancelled = (row) => row?.is_cancelled === true || clean(row?.state) === "cancelled";
 
@@ -73,18 +93,25 @@ export function buildSoaRows(invoices = [], { currency, asOfDate } = {}) {
       if (isIsoDate(asOfDate) && invoiceDate && invoiceDate > asOfDate) return false;
       return round2(toNumber(row.invoice_balance)) > 0;
     })
-    .map((row) => ({
-      id: row.id,
-      client: clean(row.client) || nameOf(row.client_id),
-      currency: invoiceCurrency(row),
-      dateInvoice: clean(row.date_sales_invoice).slice(0, 10),
-      invoiceNumber: clean(row.invoice_number),
-      billingRef: clean(row.client_case_invoice_ref),
-      vesselName: clean(row.vessel_name) || nameOf(row.vessel_id),
-      dateDue: clean(row.date_due).slice(0, 10),
-      amount: round2(toNumber(row.currency_amount)),
-      balance: round2(toNumber(row.invoice_balance)),
-    }))
+    .map((row) => {
+      const dateDue = clean(row.date_due).slice(0, 10);
+      const balance = round2(toNumber(row.invoice_balance));
+      const days = daysOverdue(dateDue, asOfDate);
+      return {
+        id: row.id,
+        client: clean(row.client) || nameOf(row.client_id),
+        currency: invoiceCurrency(row),
+        dateInvoice: clean(row.date_sales_invoice).slice(0, 10),
+        invoiceNumber: clean(row.invoice_number),
+        billingRef: clean(row.client_case_invoice_ref),
+        vesselName: clean(row.vessel_name) || nameOf(row.vessel_id),
+        dateDue,
+        amount: round2(toNumber(row.currency_amount)),
+        balance,
+        daysOverdue: days,
+        overdueBalance: days > 0 ? balance : 0,
+      };
+    })
     .sort(
       (a, b) =>
         a.client.localeCompare(b.client) ||
@@ -97,6 +124,7 @@ export function soaGrandTotal(rows = []) {
   return {
     amount: round2(rows.reduce((sum, row) => sum + row.amount, 0)),
     balance: round2(rows.reduce((sum, row) => sum + row.balance, 0)),
+    overdueBalance: round2(rows.reduce((sum, row) => sum + (row.overdueBalance || 0), 0)),
   };
 }
 
@@ -105,7 +133,8 @@ export const formatSoaMoney = (value) =>
 
 const cellText = (row, column) => {
   const value = row[column.key];
-  if (column.type === "number") return formatSoaMoney(value);
+  if (column.type === "number") return formatSoaMoney(value || 0);
+  if (column.type === "days") return value > 0 ? String(value) : "-";
   if (column.type === "date") return value ? formatDateDMY(value) : "-";
   return value || "-";
 };
@@ -119,6 +148,7 @@ export function buildSoaTable(rows = []) {
     if (column.key === "client") return "Grand Total";
     if (column.key === "amount") return formatSoaMoney(total.amount);
     if (column.key === "balance") return formatSoaMoney(total.balance);
+    if (column.key === "overdueBalance") return formatSoaMoney(total.overdueBalance);
     return "";
   });
   return { head, body, totalRow, total };
