@@ -28,6 +28,8 @@ describe("portalClientSelection", () => {
     expect(isPortalClientRequest("/api/client/dashboard")).toBe(true);
     expect(isPortalClientRequest("/api/client/hub")).toBe(true);
     expect(isPortalClientRequest("/api/client/vessel")).toBe(true);
+    expect(isPortalClientRequest("/api/client/soa")).toBe(true);
+    expect(isPortalClientRequest("/api/client/soa?date=2026-12-15")).toBe(true);
     expect(isPortalClientContextRequest("/api/client/context")).toBe(true);
     expect(isPortalClientRequest("/api/client/tariff")).toBe(false);
     expect(isPortalClientRequest("/api/client_login/list")).toBe(false);

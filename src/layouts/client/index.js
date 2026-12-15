@@ -34,6 +34,7 @@ import {
   MdInventory,
   MdLocalShipping,
   MdLocationOn,
+  MdReceiptLong,
   MdLogout,
   MdStar,
 } from "react-icons/md";
@@ -52,6 +53,7 @@ import ClientDashboard from "views/client/dashboard";
 import ClientShippingOrders from "views/client/shipping-orders";
 import ClientStock from "views/client/stock";
 import ClientHubLocations from "views/client/hub-locations";
+import ClientSoa from "views/client/soa";
 import ClientVessels from "views/client/vessels";
 
 const clientTabs = [
@@ -60,6 +62,7 @@ const clientTabs = [
   { label: "Stock Report", path: "/Client/Stock", icon: MdInventory },
   { label: "Vessels", path: "/Client/Vessels", icon: MdDirectionsBoat },
   { label: "Hub Locations", path: "/Client/Hub-Locations", icon: MdLocationOn },
+  { label: "SOA", path: "/Client/SOA", icon: MdReceiptLong },
 ];
 
 function ClientCompanySelect() {
@@ -542,6 +545,7 @@ function ClientLayoutShell() {
             <Redirect from="/Client/Jobs" to="/Client/Stock" />
             <Route exact path="/Client/Vessels" component={ClientVessels} />
             <Route exact path="/Client/Hub-Locations" component={ClientHubLocations} />
+            <Route exact path="/Client/SOA" component={ClientSoa} />
             <Redirect exact from="/Client" to="/Client/Dashboard" />
             <Redirect to="/Client/Dashboard" />
           </Switch>

@@ -13,6 +13,7 @@ const PORTAL_API_PREFIXES = [
   "/api/client/shipping",
   "/api/client/dashboard",
   "/api/client/hub",
+  "/api/client/soa",
   "/api/client/context",
 ];
 

@@ -150,3 +150,11 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 - `GET /api/client/sales/stats` (`client_id`, `vessel_id`, `entry_date_from/to`, `category` default `quotation`) -> `totals{total, converted, not_converted, conversion_rate}`, `data[{client_id, client_code, total, converted, not_converted, conversion_rate}]`. `getClientSalesStats`; the UI shows rate as a percent (ratio 0-1 or percent both handled).
 - Shipping order detail: staff `GET /api/shipping/order?id=` -> `quotations[{id, entry_date, vessel_id, quotation_text, remarks, todo_remarks, created_by}]`; portal `GET /api/client/shipping/order?id=` -> `quotations[{id, entry_date, vessel_id, quotation_text}]` only. Quotation notes only. Shown by `ShippingOrderQuotations`.
 - Portal stock `GET /api/client/stock`: `so_number` (partial) and `so_id` (exact). The Stock Report SO Number box sends `so_number`; "Only items with an SO number" is applied locally.
+
+## Client portal: Statement of Account (feature 017)
+`GET /api/client/soa` (portal token; the portal client is attached by the axios interceptor, `client_id` narrows a multi-client login).
+- Params: `date=YYYY-MM-DD` (as-at, invoices dated on or before, default today), `currency` (optional, case-insensitive).
+- Only non-cancelled invoices with balance > 0 and an invoice date. `data[]` oldest first: `invoice_date`, `invoice_number`, `client_case_invoice_ref`, `vessel`, `due_date`, `currency`, `invoice_amount`, `balance`; extras `amount_paid`, `so_number`, `days_overdue`, `client_id`, `id`.
+- `totals[]` per currency: `{currency, invoice_count, invoice_amount, balance, overdue_balance}` (never add across currencies).
+- Also `as_at_date`, `count`, `total_count`, `truncated` (cap 5000), `multi_client`, `clients`, `selected_client`, `balance_basis: "current"`, `balance_note`. Balance is the current balance; the date only selects invoices.
+- JSON only: PDF and Excel are built on the frontend (utils/soaReport.js + views/admin/ledger/soa/soaExport.js).

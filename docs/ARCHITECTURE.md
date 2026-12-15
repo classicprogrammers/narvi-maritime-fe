@@ -61,6 +61,10 @@ Spec: `docs/specs/001-drafts.md`. When a create/update call fails, the user's in
 - **Loading by id:** `src/utils/stockSelectionLoad.js` `loadStockItemsByIds` (chunks of 100, 2 requests at a time, `active: "all"`, detects a backend that ignores `ids`). `getStockListApi` accepts an optional `ids` param. The `ids` filter is confirmed by the backend (API_CONTRACT "Stock list ids filter"), so `STOCK_LIST_IDS_FILTER_ENABLED` (in `stockSelection.js`) is `true`: View Selected and Edit Selected load fresh rows by `ids` and list selected ids the server did not return. The stored row copies are only a fallback when the load fails or the backend ignores `ids` (then the "may be out of date" warning shows); a failed load shows the backend message in the error Alert (`describeStockLoadErrors`).
 - **Screen:** `views/admin/stock-list/Stocks.jsx` (Stock View/Edit, StockDB Main, "Stocklist view for clients") uses the resolved items for View Selected, Edit Selected, Copy, PDF/Excel export and Selected totals. Spec: `docs/specs/014-stock-multi-vessel-select.md`.
 
+## Client portal SOA (frontend only)
+
+`/Client/SOA` (`src/views/client/soa`, nav item after Hub Locations in `src/layouts/client/index.js`) shows the logged-in client's open invoices from `GET /api/client/soa` (`src/api/clientSoa.js`). The portal client is attached by the axios interceptor (only for paths listed in `PORTAL_API_PREFIXES` in `utils/portalClientSelection.js`, which includes `/api/client/soa`), so the page has no client picker and reloads when `selectedClientId` changes. `src/utils/clientSoa.js` maps rows to the staff SOA row shape so `utils/soaReport.js` and `views/admin/ledger/soa/soaExport.js` (PDF, Excel) are reused. Downloads are disabled when the response is `truncated`.
+
 ## Tooling gaps
 - ESLint plugin is disabled in `start`/`build`; use `npm run lint:changed`.
 - Few tests exist (`authStorage`, `portalClientSelection`, `portalClients`, `store`). See docs/TESTING.md.
