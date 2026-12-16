@@ -16,20 +16,18 @@ export const SOA_COLUMNS = [
   { key: "overdueBalance", label: "Overdue Balance", type: "number" },
 ];
 
-// Company block printed on every SOA (from the client's SOA sample). The account differs per currency
-// (number ending "(USD)", "(SGD)", "(EUR)"). Only USD is known: for another currency the account line is left out
-// instead of printing the wrong number. Add the numbers here when the client sends them.
-export const SOA_ACCOUNT_NUMBERS = { USD: "0339059927" };
+// Company block printed on every SOA (from the client's SOA sample). Client decision: there is ONE bank account
+// number, followed by the code of the SOA currency, e.g. "0339059927(SGD)".
+export const SOA_ACCOUNT_NUMBER = "0339059927";
 
 export const soaBankDetails = (currency) => {
   const code = clean(currency).toUpperCase();
-  const account = SOA_ACCOUNT_NUMBERS[code];
   return {
     title: "Banking Details",
     lines: ["DBS Bank Ltd", "ASIA Central MBFC Tower 3", "12 Marina Boulevard", "018982 Singapore"],
     extra: [
       "GST Reg. No. 202008258Z",
-      ...(account ? [`Account number : ${account}(${code})`] : []),
+      `Account number : ${SOA_ACCOUNT_NUMBER}${code ? `(${code})` : ""}`,
       "SWIFT Code/BIG : DBSSSGSG",
     ],
   };

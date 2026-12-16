@@ -8,9 +8,7 @@ import VesselTurnoverTable from "components/ledger/dashboards/VesselTurnoverTabl
 import { getClientVesselTurnover } from "api/clientDashboard";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
 import { usePortalClient } from "views/client/PortalClientContext";
-import { soDonePageInfo } from "utils/ledgerSoDone";
 import { vesselYearOptions, yearRange } from "utils/clientVesselInvoices";
-import { DEFAULT_VESSEL_TURNOVER_SORT, VESSEL_TURNOVER_PAGE_SIZE, nextVesselTurnoverSort } from "utils/vesselTurnover";
 
 // Portal "Vessel turnover": the client's invoice value per vessel and SO with the SO destination, USD,
 // for a calendar year. Turnover only (the endpoint has no cost, profit or margin).
@@ -18,31 +16,19 @@ export default function VesselTurnoverCard() {
   const { selectedClientId, loading: clientLoading } = usePortalClient();
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [currencyId, setCurrencyId] = useState("");
-  const [sort, setSort] = useState(DEFAULT_VESSEL_TURNOVER_SORT);
   const [currencies, setCurrencies] = useState([]);
   const years = useMemo(() => vesselYearOptions(), []);
   const inputBg = useColorModeValue("white", "navy.900");
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
 
   const clientKey = selectedClientId == null ? "" : String(selectedClientId);
-  // The page is tied to the filters it was chosen under, so a new year / client / currency starts at page 1
-  const filterKey = `${clientKey}|${year}|${currencyId}`;
-  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
-  if (pageState.key !== filterKey) setPageState({ key: filterKey, page: 1 });
-  const page = pageState.key === filterKey ? pageState.page : 1;
-  const setPage = (next) => setPageState({ key: filterKey, page: Math.max(1, next) });
-
   const params = useMemo(
     () => ({
       ...yearRange(year),
       client_id: selectedClientId ?? undefined,
       currency_id: currencyId,
-      page,
-      page_size: VESSEL_TURNOVER_PAGE_SIZE,
-      sort_by: sort.sortBy,
-      sort_order: sort.sortOrder,
     }),
-    [year, selectedClientId, currencyId, page, sort.sortBy, sort.sortOrder]
+    [year, selectedClientId, currencyId]
   );
   // The response is tagged with its client and year so another client's or year's data is never shown for the new one.
   const fetcher = useCallback(
@@ -55,9 +41,6 @@ export default function VesselTurnoverCard() {
   );
   const { data: raw, isLoading, error, reload } = useLedgerDashboard(fetcher, params, { enabled: !clientLoading });
   const data = raw && raw.clientKey === clientKey && raw.year === year ? raw : null;
-
-  const lastPage = Math.max(1, soDonePageInfo(data?.total_count, page, VESSEL_TURNOVER_PAGE_SIZE).totalPages);
-  if (data && !isLoading && data.rows.length === 0 && page > 1 && page !== lastPage) setPage(lastPage);
 
   const currencyOptions = useMemo(() => {
     if (currencyId && !currencies.some((c) => c.id === currencyId)) {
@@ -124,18 +107,7 @@ export default function VesselTurnoverCard() {
               Amounts in USD
             </Text>
             <DashboardStatTiles tiles={tiles} columns={{ base: 1, sm: 3 }} />
-            <VesselTurnoverTable
-              data={data}
-              includeCost={false}
-              sort={sort}
-              onSort={(key) => {
-                setSort((current) => nextVesselTurnoverSort(current, key, false));
-                setPage(1);
-              }}
-              isLoading={isLoading}
-              page={page}
-              onPage={setPage}
-            />
+            <VesselTurnoverTable data={data} includeCost={false} />
           </>
         ) : null}
       </DashboardPanel>

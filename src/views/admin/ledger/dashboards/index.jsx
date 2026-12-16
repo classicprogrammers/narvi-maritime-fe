@@ -31,6 +31,7 @@ import {
   fyBounds,
   fyLabel,
   fyOptions,
+  fyStartYearOf,
   resolvePeriod,
   validatePeriod,
 } from "utils/ledgerDashboardPeriod";
@@ -59,7 +60,8 @@ const defaultState = (fyChoices = fyOptions(FIRST_DASHBOARD_FY)) => ({
   clientId: "",
   clientLabel: "",
   currencyId: "",
-  regionFys: [...fyChoices],
+  // Singapore / Greece start on the current FY only; Clear filters goes back to it (never to every FY).
+  regionFys: fyChoices.length ? [fyChoices.includes(fyStartYearOf(new Date())) ? fyStartYearOf(new Date()) : fyChoices[fyChoices.length - 1]] : [],
 });
 
 const isTabKey = (key) => DASHBOARD_TABS.some((tab) => tab.key === key);

@@ -1,7 +1,7 @@
 import api from "./axios";
 import { getApiEndpoint } from "../config/api";
 import { SO_DONE_SORT_KEYS } from "../utils/ledgerSoDone";
-import { buildVesselTurnoverParams, normalizeVesselTurnover } from "../utils/vesselTurnover";
+import { buildVesselTurnoverParams, loadAllVesselTurnover } from "../utils/vesselTurnover";
 
 // Contract confirmed by backend (docs/specs/004-ledger-dashboards.md, "Backend answers (confirmed)").
 // Endpoint knowledge lives only here and in src/config/api.js.
@@ -626,14 +626,19 @@ export const getDashboardClientTurnover = async (params = {}) => {
 // includeCost: false asks the backend to leave out cost, profit and margin (include_cost=false).
 export const getDashboardVesselTurnover = async (params = {}) => {
   const includeCost = params.includeCost !== false;
-  const payload = await request(
-    "LEDGER_DASHBOARD_VESSEL_TURNOVER",
-    buildVesselTurnoverParams(params, { includeCost }),
-    "Failed to load vessel turnover"
+  // Every page of rows is loaded (500 per request): the dashboard groups, searches and sorts them in the browser.
+  const { payload, data } = await loadAllVesselTurnover(
+    (page, pageSize) =>
+      request(
+        "LEDGER_DASHBOARD_VESSEL_TURNOVER",
+        buildVesselTurnoverParams({ ...params, page, page_size: pageSize }, { includeCost }),
+        "Failed to load vessel turnover"
+      ),
+    { includeCost }
   );
   return {
     period: normalizePeriod(payload),
-    ...normalizeVesselTurnover(payload, { includeCost }),
+    ...data,
     ...normalizeMeta(payload),
   };
 };

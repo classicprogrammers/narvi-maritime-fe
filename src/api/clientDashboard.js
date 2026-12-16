@@ -1,7 +1,7 @@
 import api from "./axios";
 import { getApiEndpoint } from "../config/api";
 import { extractClientsFromPayload } from "../utils/portalClients";
-import { buildVesselTurnoverParams, normalizeVesselTurnover } from "../utils/vesselTurnover";
+import { buildVesselTurnoverParams, loadAllVesselTurnover } from "../utils/vesselTurnover";
 
 export async function getClientDashboard() {
   const response = await api.get("/api/client/dashboard");
@@ -88,17 +88,23 @@ export async function getClientVesselInvoices(params = {}) {
 // GET /api/client/dashboard/vessel-turnover: date_from, date_to, optional client_id / currency_id / page / page_size / sort.
 // Turnover only: cost, profit and margin are never requested or read.
 export async function getClientVesselTurnover(params = {}) {
-  const response = await api.get(getApiEndpoint("CLIENT_DASHBOARD_VESSEL_TURNOVER"), {
-    params: buildVesselTurnoverParams(params, { includeCost: false }),
-  });
-  const data = response?.data || response;
-  const failure = data?.result?.status === "error" ? data.result : data?.status === "error" ? data : null;
-  if (failure) throw new Error(failure.message || "Failed to load vessel turnover.");
-  const payload = [data?.result?.data, data?.data, data?.result, data].find(
-    (item) => item && typeof item === "object" && !Array.isArray(item)
-  ) || {};
+  const loadPage = async (page, pageSize) => {
+    const response = await api.get(getApiEndpoint("CLIENT_DASHBOARD_VESSEL_TURNOVER"), {
+      params: buildVesselTurnoverParams({ ...params, page, page_size: pageSize }, { includeCost: false }),
+    });
+    const data = response?.data || response;
+    const failure = data?.result?.status === "error" ? data.result : data?.status === "error" ? data : null;
+    if (failure) throw new Error(failure.message || "Failed to load vessel turnover.");
+    return (
+      [data?.result?.data, data?.data, data?.result, data].find(
+        (item) => item && typeof item === "object" && !Array.isArray(item)
+      ) || {}
+    );
+  };
+  // Every page of rows is loaded: the card groups, searches and sorts them in the browser.
+  const { payload, data } = await loadAllVesselTurnover(loadPage, { includeCost: false });
   return {
-    ...normalizeVesselTurnover(payload, { includeCost: false }),
+    ...data,
     available_currencies: Array.isArray(payload.available_currencies)
       ? payload.available_currencies.filter((c) => c && c.id != null).map((c) => ({ id: String(c.id), code: String(c.code || c.id) }))
       : null,

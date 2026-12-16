@@ -89,3 +89,61 @@ describe("destinationText", () => {
     expect(destinationText({ destination: "", country: "Greece" })).toBe("Greece");
   });
 });
+
+describe("vessel turnover client-side views", () => {
+  const {
+    groupByDestination,
+    sortVesselsByTurnover,
+    matchesVesselSearch,
+    loadAllVesselTurnover,
+  } = require("./vesselTurnover");
+  const row = (vessel, so, destination, sale, extra = {}) => ({
+    vessel,
+    sale_order_id: so,
+    so_number: `SO${so}`,
+    destination,
+    country: "",
+    invoice_count: 1,
+    sale_usd: sale,
+    cost_usd: sale / 2,
+    profit_usd: sale / 2,
+    ...extra,
+  });
+
+  it("sorts vessels by turnover, highest first, and filters by name", () => {
+    const vessels = [
+      { vessel: "Alpha", sale_usd: 10 },
+      { vessel: "Beta", sale_usd: 300 },
+      { vessel: "Alphonse", sale_usd: 50 },
+    ];
+    expect(sortVesselsByTurnover(vessels).map((v) => v.vessel)).toEqual(["Beta", "Alphonse", "Alpha"]);
+    expect(sortVesselsByTurnover(vessels, "zzz").map((v) => v.vessel)).toEqual([]);
+    expect(sortVesselsByTurnover(vessels, "ALPH").map((v) => v.vessel)).toEqual(["Alphonse", "Alpha"]);
+    expect(matchesVesselSearch("", "no")).toBe(true);
+  });
+
+  it("groups SOs by destination, highest turnover first, with SO numbers", () => {
+    const rows = [
+      row("A", 1, "Singapore", 100),
+      row("B", 2, "Piraeus", 500),
+      row("A", 3, "Singapore", 200),
+    ];
+    const groups = groupByDestination(rows);
+    expect(groups.map((g) => g.destination)).toEqual(["Piraeus", "Singapore"]);
+    expect(groups[1].sos.map((s) => s.so_number)).toEqual(["SO1", "SO3"]);
+    expect(groups[1].sale_usd).toBe(300);
+    expect(groups[1].margin).toBeCloseTo(0.5);
+    expect(groupByDestination(rows, { search: "b" }).map((g) => g.destination)).toEqual(["Piraeus"]);
+  });
+
+  it("loads every page of rows", async () => {
+    const pages = {
+      1: { rows: [row("A", 1, "X", 1)], total_count: 2, vessels: [], totals: null },
+      2: { rows: [row("B", 2, "Y", 2)], total_count: 2 },
+    };
+    const loadPage = jest.fn(async (page) => pages[page]);
+    const { data } = await loadAllVesselTurnover(loadPage);
+    expect(data.rows).toHaveLength(2);
+    expect(loadPage).toHaveBeenCalledTimes(2);
+  });
+});

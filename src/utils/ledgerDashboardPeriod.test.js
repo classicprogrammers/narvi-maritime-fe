@@ -66,10 +66,11 @@ describe("ledgerDashboardPeriod", () => {
   });
 
   test("fyBounds uses available_fy but never cuts off the current FY", () => {
-    expect(fyBounds(null, TODAY)).toEqual({ firstFy: 2024, lastFy: 2026 });
+    expect(fyBounds(null, TODAY)).toEqual({ firstFy: 2020, lastFy: 2026 });
+    expect(fyBounds({ first: 2015, last: 2026 }, TODAY)).toEqual({ firstFy: 2020, lastFy: 2026 });
     expect(fyBounds({ first: 2023, last: 2025 }, TODAY)).toEqual({ firstFy: 2023, lastFy: 2026 });
     expect(fyBounds({ first: 2023, last: 2027 }, TODAY)).toEqual({ firstFy: 2023, lastFy: 2027 });
-    expect(fyBounds({ first: null, last: null }, TODAY)).toEqual({ firstFy: 2024, lastFy: 2026 });
+    expect(fyBounds({ first: null, last: null }, TODAY)).toEqual({ firstFy: 2020, lastFy: 2026 });
   });
 
   test("resolvePeriod accepts an FY inside the given range and falls back outside it", () => {
@@ -82,7 +83,7 @@ describe("ledgerDashboardPeriod", () => {
     expect(resolvePeriod({ period: { preset: "fy", fyStartYear: 2027 } }, TODAY, range).date_from).toBe("2027-03-01");
     expect(resolvePeriod({ period: { preset: "fy", fyStartYear: 2022 } }, TODAY, range).date_from).toBe("2026-03-01");
     expect(resolvePeriod({ period: { preset: "fy", fyStartYear: 2028 } }, TODAY, range).date_from).toBe("2026-03-01");
-    expect(resolvePeriod({ period: { preset: "fy", fyStartYear: 2023 } }, TODAY).date_from).toBe("2026-03-01");
+    expect(resolvePeriod({ period: { preset: "fy", fyStartYear: 2019 } }, TODAY).date_from).toBe("2026-03-01");
   });
 
   test("validatePeriod checks custom ranges only", () => {

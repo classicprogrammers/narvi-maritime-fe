@@ -10,15 +10,10 @@ import { buildRegionLineOptions, fillBuckets } from "utils/ledgerDashboardData";
 import { buildUnassignedNote, buildUndatedNote, teamMemberLine } from "utils/ledgerDashboardTeams";
 
 const MONTH_LABELS = ["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb"];
-const REGION_ORDER = ["singapore", "greece"];
-const REGION_TITLES = { singapore: "Team Singapore", greece: "Team Greece" };
+const REGION_ORDER = ["singapore", "greece", "together"];
+const REGION_TITLES = { singapore: "Team Singapore", greece: "Team Greece", together: "Singapore + Greece together" };
 const RULE_CAPTION =
   "Sales invoices by Invoice date, grouped by the PIC on the shipping order. Cancelled and Bunker invoices are not included.";
-
-const sumKnown = (values) => {
-  const known = values.filter((v) => v !== null && v !== undefined);
-  return known.length ? known.reduce((acc, v) => acc + v, 0) : null;
-};
 
 // One region -> { fys: [{ fy, label, values[12], total }], monthTotals[12], grandTotal }
 const buildRegionView = (region, fys) => {
@@ -26,19 +21,36 @@ const buildRegionView = (region, fys) => {
   const columns = fys.map((fy) => {
     const year = years.find((item) => Number(item.fy) === Number(fy));
     const values = fillBuckets(fyMonthKeys(fy), year ? year.months : [], "sale_usd", { futureAsNull: true });
-    const total = year ? year.total_usd : sumKnown(values) ?? 0;
-    return { fy, label: (year && year.label) || fyLabel(fy), values, total };
+    return { fy, label: (year && year.label) || fyLabel(fy), values };
   });
-  const monthTotals = MONTH_LABELS.map((_, i) => sumKnown(columns.map((col) => col.values[i])));
-  const grandTotal = columns.reduce((acc, col) => acc + col.total, 0);
-  return { columns, monthTotals, grandTotal };
+  return { columns };
+};
+
+// Singapore + Greece added together: per FY and month, the two teams' sales are summed.
+const combineRegions = (regions) => {
+  const byFy = new Map();
+  regions.forEach((region) => {
+    (Array.isArray(region?.years) ? region.years : []).forEach((year) => {
+      const entry = byFy.get(Number(year.fy)) || { fy: year.fy, label: year.label, months: new Map() };
+      (Array.isArray(year.months) ? year.months : []).forEach((month) => {
+        entry.months.set(String(month.key), (entry.months.get(String(month.key)) || 0) + (Number(month.sale_usd) || 0));
+      });
+      byFy.set(Number(year.fy), entry);
+    });
+  });
+  return {
+    years: [...byFy.values()].map((entry) => ({
+      fy: entry.fy,
+      label: entry.label,
+      months: [...entry.months].map(([key, sale_usd]) => ({ key, sale_usd })),
+    })),
+  };
 };
 
 function RegionBlock({ title, memberLine, view }) {
   const muted = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const border = useColorModeValue("gray.200", "gray.700");
   const headBg = useColorModeValue("gray.50", "gray.700");
-  const totalBg = useColorModeValue("gray.50", "gray.700");
   const stickyBg = useColorModeValue("white", "gray.800");
 
   const { series, buildOptions } = useMemo(() => {
@@ -80,9 +92,6 @@ function RegionBlock({ title, memberLine, view }) {
                   FY {col.label}
                 </Th>
               ))}
-              <Th isNumeric bg={headBg} borderColor={border}>
-                Total
-              </Th>
             </Tr>
           </Thead>
           <Tbody>
@@ -96,24 +105,8 @@ function RegionBlock({ title, memberLine, view }) {
                     {formatDashboardMoney(col.values[i], "—")}
                   </Td>
                 ))}
-                <Td isNumeric fontWeight="600" borderColor={border}>
-                  {formatDashboardMoney(view.monthTotals[i], "—")}
-                </Td>
               </Tr>
             ))}
-            <Tr>
-              <Td bg={totalBg} position="sticky" left={0} fontWeight="700" borderColor={border}>
-                Total
-              </Td>
-              {view.columns.map((col) => (
-                <Td key={col.fy} isNumeric bg={totalBg} fontWeight="700" borderColor={border}>
-                  {formatDashboardMoney(col.total, "—")}
-                </Td>
-              ))}
-              <Td isNumeric bg={totalBg} fontWeight="700" borderColor={border}>
-                {formatDashboardMoney(view.grandTotal, "—")}
-              </Td>
-            </Tr>
           </Tbody>
         </Table>
       </TableContainer>
@@ -133,7 +126,10 @@ export default function RegionSalesTab({ regionFys = [], currencyId }) {
   const views = useMemo(() => {
     const regions = Array.isArray(data?.regions) ? data.regions : [];
     return REGION_ORDER.map((key) => {
-      const region = regions.find((item) => item.key === key);
+      const region =
+        key === "together"
+          ? combineRegions(regions.filter((item) => item.key === "singapore" || item.key === "greece"))
+          : regions.find((item) => item.key === key);
       return { key, view: buildRegionView(region, fys) };
     });
   }, [data, fys]);

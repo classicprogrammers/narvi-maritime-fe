@@ -3,7 +3,8 @@
 
 export const FY_START_MONTH = 3;
 export const MAX_MONTH_RANGE = 36;
-export const FIRST_DASHBOARD_FY = 2024;
+// The first financial year with data is 2020/21: never offer an earlier one, whatever the backend reports.
+export const FIRST_DASHBOARD_FY = 2020;
 export const RANGE_TOO_LONG_MESSAGE = "Choose Quarter or Total for ranges over 36 months";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -87,7 +88,7 @@ export const fyBounds = (available, today = new Date()) => {
   const first = available?.first == null ? NaN : Number(available.first);
   const last = available?.last == null ? NaN : Number(available.last);
   return {
-    firstFy: Number.isInteger(first) ? first : FIRST_DASHBOARD_FY,
+    firstFy: Number.isInteger(first) ? Math.max(first, FIRST_DASHBOARD_FY) : FIRST_DASHBOARD_FY,
     lastFy: Number.isInteger(last) && last > current ? last : current,
   };
 };

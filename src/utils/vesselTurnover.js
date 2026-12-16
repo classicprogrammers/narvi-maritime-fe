@@ -112,3 +112,75 @@ export const destinationText = (row) => {
   if (!country || destination.toLowerCase().includes(country.toLowerCase())) return destination;
   return `${destination}, ${country}`;
 };
+
+// ---- Client-side views (all rows are loaded; see getDashboardVesselTurnover fetchAll) ----
+
+export const VESSEL_TURNOVER_FETCH_PAGE_SIZE = 500;
+export const VESSEL_TURNOVER_MAX_PAGES = 20;
+
+const bySaleDesc = (a, b) => b.sale_usd - a.sale_usd;
+
+// Vessel name search: case-insensitive "contains", blank search keeps everything
+export const matchesVesselSearch = (name, search) => {
+  const needle = str(search).trim().toLowerCase();
+  if (!needle) return true;
+  return vesselLabel({ vessel: name }).toLowerCase().includes(needle);
+};
+
+// By Vessel: filtered by name, highest turnover first (ties by name)
+export const sortVesselsByTurnover = (vessels = [], search = "") =>
+  vessels
+    .filter((v) => matchesVesselSearch(v.vessel, search))
+    .sort((a, b) => bySaleDesc(a, b) || vesselLabel(a).localeCompare(vesselLabel(b)));
+
+const sumRows = (rows, includeCost) => {
+  const sale = rows.reduce((acc, r) => acc + r.sale_usd, 0);
+  const out = { sale_usd: sale, invoice_count: rows.reduce((acc, r) => acc + r.invoice_count, 0) };
+  if (includeCost) {
+    out.cost_usd = rows.reduce((acc, r) => acc + (r.cost_usd || 0), 0);
+    out.profit_usd = rows.reduce((acc, r) => acc + (r.profit_usd || 0), 0);
+    out.margin = sale ? out.profit_usd / sale : null;
+  }
+  return out;
+};
+
+// By destination: one row per destination, highest turnover first, with the SO numbers (and vessels) behind it
+export const groupByDestination = (rows = [], { search = "", includeCost = true } = {}) => {
+  const groups = new Map();
+  rows
+    .filter((row) => matchesVesselSearch(row.vessel, search))
+    .forEach((row) => {
+      const key = destinationText(row) || "No destination";
+      if (!groups.has(key)) groups.set(key, { destination: key, rows: [] });
+      groups.get(key).rows.push(row);
+    });
+  return [...groups.values()]
+    .map((group) => {
+      const sos = [];
+      group.rows.forEach((row) => {
+        if (!sos.some((s) => s.sale_order_id === row.sale_order_id && s.so_number === row.so_number)) {
+          sos.push({ sale_order_id: row.sale_order_id, so_number: row.so_number });
+        }
+      });
+      const vessels = [...new Set(group.rows.map((row) => vesselLabel(row)))];
+      return { destination: group.destination, sos, vessels, ...sumRows(group.rows, includeCost) };
+    })
+    .sort((a, b) => bySaleDesc(a, b) || a.destination.localeCompare(b.destination));
+};
+
+// Totals of the destination groups (shown when a vessel search is active)
+export const sumGroups = (groups = [], includeCost = true) => sumRows(groups, includeCost);
+
+// Loads every page of rows. loadPage(page, pageSize) -> raw payload. vessels[] / totals come from the first page.
+export const loadAllVesselTurnover = async (loadPage, { includeCost = true } = {}) => {
+  const firstPayload = await loadPage(1, VESSEL_TURNOVER_FETCH_PAGE_SIZE);
+  const first = normalizeVesselTurnover(firstPayload, { includeCost });
+  const rows = [...first.rows];
+  for (let page = 2; page <= VESSEL_TURNOVER_MAX_PAGES && rows.length < first.total_count; page += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const next = normalizeVesselTurnover(await loadPage(page, VESSEL_TURNOVER_FETCH_PAGE_SIZE), { includeCost });
+    if (!next.rows.length) break;
+    rows.push(...next.rows);
+  }
+  return { payload: firstPayload, data: { ...first, rows } };
+};

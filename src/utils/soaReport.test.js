@@ -118,9 +118,10 @@ describe("days overdue and overdue balance", () => {
 });
 
 describe("soaBankDetails", () => {
-  it("prints the account number only for currencies we know", () => {
+  it("prints the single account number followed by the currency code", () => {
     expect(soaBankDetails("USD").extra).toContain("Account number : 0339059927(USD)");
-    expect(soaBankDetails("EUR").extra.some((line) => line.startsWith("Account number"))).toBe(false);
+    expect(soaBankDetails("EUR").extra).toContain("Account number : 0339059927(EUR)");
+    expect(soaBankDetails("").extra).toContain("Account number : 0339059927");
   });
 });
 
