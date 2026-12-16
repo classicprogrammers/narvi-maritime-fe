@@ -443,6 +443,9 @@ const CLIENT_STOCK_EXPORT_COLUMNS = [
   { header: "Via Hub 2", value: (row) => row.viaHub2 || "-" },
   { header: "AP Destination", value: (row) => row.apDestination || "-" },
   { header: "Destination", value: (row) => row.destination || "-" },
+  { header: "Shipping Docs", value: (row) => row.shippingDoc || "-" },
+  { header: "Export Docs 1", value: (row) => row.exportDoc1 || "-" },
+  { header: "Export Docs 2", value: (row) => row.exportDoc2 || "-" },
   { header: "SO Number", value: (row) => row.soNumber || "-" },
   { header: "Currency", value: (row) => row.currency || "-" },
   { header: "Value", value: (row) => row.value || "-" },
@@ -1618,6 +1621,9 @@ function ClientStockReportView() {
               <Th>VIA HUB 2</Th>
               <Th>AP DESTINATION</Th>
               <Th>DESTINATION</Th>
+              <Th>SHIPPING DOCS</Th>
+              <Th>EXPORT DOCS 1</Th>
+              <Th>EXPORT DOCS 2</Th>
               <Th>SO NUMBER</Th>
               <Th>CURRENCY</Th>
               <Th>VALUE</Th>
@@ -1707,6 +1713,15 @@ function ClientStockReportView() {
                   </Td>
                   <Td>
                     <StockCellText fontSize="sm" isTruncated maxW="240px">{row.destination}</StockCellText>
+                  </Td>
+                  <Td>
+                    <StockCellText fontSize="sm" whiteSpace="pre-wrap" maxW="240px">{row.shippingDoc}</StockCellText>
+                  </Td>
+                  <Td>
+                    <StockCellText fontSize="sm" whiteSpace="pre-wrap" maxW="240px">{row.exportDoc1}</StockCellText>
+                  </Td>
+                  <Td>
+                    <StockCellText fontSize="sm" whiteSpace="pre-wrap" maxW="240px">{row.exportDoc2}</StockCellText>
                   </Td>
                   <Td>
                     <StockSoNumberLink
