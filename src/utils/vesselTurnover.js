@@ -163,7 +163,13 @@ export const groupByDestination = (rows = [], { search = "", includeCost = true 
         }
       });
       const vessels = [...new Set(group.rows.map((row) => vesselLabel(row)))];
-      return { destination: group.destination, sos, vessels, ...sumRows(group.rows, includeCost) };
+      return {
+        destination: group.destination,
+        sos,
+        vessels,
+        rows: [...group.rows].sort(bySaleDesc),
+        ...sumRows(group.rows, includeCost),
+      };
     })
     .sort((a, b) => bySaleDesc(a, b) || a.destination.localeCompare(b.destination));
 };
