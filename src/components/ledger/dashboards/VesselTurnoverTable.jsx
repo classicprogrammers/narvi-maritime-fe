@@ -57,6 +57,14 @@ export default function VesselTurnoverTable({ data, includeCost = true, soLinks 
     [data.rows, search, includeCost]
   );
   const vessels = useMemo(() => sortVesselsByTurnover(data.vessels, search), [data.vessels, search]);
+  // With a search, every vessel found also lists its turnover per destination
+  const destinationsOf = (vessel) =>
+    searching
+      ? groupByDestination(
+          data.rows.filter((row) => (vessel.vessel_id != null ? row.vessel_id === vessel.vessel_id : vesselLabel(row) === vesselLabel(vessel))),
+          { includeCost }
+        )
+      : [];
   // Without a search the server totals are shown; with one, the totals of what is listed
   const totals = searching ? null : data.totals;
   const groupTotals = useMemo(() => sumGroups(groups, includeCost), [groups, includeCost]);
@@ -138,15 +146,30 @@ export default function VesselTurnoverTable({ data, includeCost = true, soLinks 
             <Tbody>
               {vessels.length === 0 && searching ? empty(4 + costHeads.length) : null}
               {vessels.map((v) => (
-                <Tr key={v.vessel_id ?? "no-vessel"}>
-                  <Td>
-                    <Truncated value={vesselLabel(v)} />
-                  </Td>
-                  <Td isNumeric>{v.so_count}</Td>
-                  <Td isNumeric>{v.invoice_count}</Td>
-                  <Td isNumeric>{formatDashboardMoney(v.sale_usd, "—")}</Td>
-                  {costCells(v)}
-                </Tr>
+                <React.Fragment key={v.vessel_id ?? "no-vessel"}>
+                  <Tr fontWeight={searching ? "bold" : undefined}>
+                    <Td>
+                      <Truncated value={vesselLabel(v)} />
+                    </Td>
+                    <Td isNumeric>{v.so_count}</Td>
+                    <Td isNumeric>{v.invoice_count}</Td>
+                    <Td isNumeric>{formatDashboardMoney(v.sale_usd, "—")}</Td>
+                    {costCells(v)}
+                  </Tr>
+                  {destinationsOf(v).map((group) => (
+                    <Tr key={group.destination}>
+                      <Td pl={8}>
+                        <Text fontSize="sm" color={mutedColor}>
+                          {group.destination} ({group.sos.map((so) => so.so_number || "—").join(", ")})
+                        </Text>
+                      </Td>
+                      <Td isNumeric>{group.sos.length}</Td>
+                      <Td isNumeric>{group.invoice_count}</Td>
+                      <Td isNumeric>{formatDashboardMoney(group.sale_usd, "—")}</Td>
+                      {costCells(group)}
+                    </Tr>
+                  ))}
+                </React.Fragment>
               ))}
               {totals ? (
                 <Tr fontWeight="bold">
