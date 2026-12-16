@@ -18,7 +18,7 @@ import {
   Tr,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { ChevronDownIcon, ChevronRightIcon, SearchIcon } from "@chakra-ui/icons";
+import { SearchIcon } from "@chakra-ui/icons";
 import { Link as RouterLink } from "react-router-dom";
 import { formatMarginPct } from "utils/ledgerDashboardData";
 import { soDoneDetailPath } from "utils/ledgerSoDone";
@@ -37,15 +37,12 @@ function Truncated({ value, maxW = "220px" }) {
 }
 
 // Vessel Turnover. Every row is loaded; this table groups, searches and sorts them in the browser.
-// By destination: one row per SO destination, highest turnover first; click a row to list its SOs (opened for a vessel search).
+// By destination: the usual table, one row per SO, grouped by SO destination (highest destination turnover first).
 // By vessel: one row per vessel, highest turnover first. The search filters by vessel name in both views.
 // includeCost false (client portal): turnover only. soLinks: link SO numbers to the staff SO page.
 export default function VesselTurnoverTable({ data, includeCost = true, soLinks = false }) {
   const [view, setView] = useState("destination");
   const [search, setSearch] = useState("");
-  const [open, setOpen] = useState({});
-  const hoverBg = useColorModeValue("secondaryGray.100", "whiteAlpha.100");
-  const subBg = useColorModeValue("secondaryGray.50", "whiteAlpha.50");
   const borderColor = useColorModeValue("secondaryGray.300", "whiteAlpha.200");
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const textColor = useColorModeValue("secondaryGray.900", "white");
@@ -200,25 +197,21 @@ export default function VesselTurnoverTable({ data, includeCost = true, soLinks 
       <Text fontSize="sm">{label}</Text>
     );
   };
-  const toggle = (key) => setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
+  const flatRows = groups.flatMap((group) => group.rows.map((row) => ({ ...row, destinationLabel: group.destination })));
   const soTotal = groups.reduce((n, g) => n + g.sos.length, 0);
   const sumSource = searching ? groupTotals : totals ?? groupTotals;
 
+  // Plain table, one row per SO. Destinations are ordered by their total turnover (highest first), SOs inside by turnover.
   return (
     <>
       {controls}
-      {searching ? (
-        <Text fontSize="sm" color={mutedColor} mb={2}>
-          Turnover per destination for vessels matching "{search.trim()}"
-        </Text>
-      ) : null}
       <TableContainer borderTop="1px solid" borderColor={borderColor}>
         <Table size="sm" variant="simple">
           <Thead>
             <Tr>
               <Th>SO Destination</Th>
-              <Th isNumeric>SOs</Th>
-              <Th isNumeric>Vessels</Th>
+              <Th>SO Number</Th>
+              <Th>Vessel</Th>
               <Th isNumeric>Invoices</Th>
               <Th isNumeric>Turnover USD</Th>
               {costHeads.map((label) => (
@@ -229,54 +222,25 @@ export default function VesselTurnoverTable({ data, includeCost = true, soLinks 
             </Tr>
           </Thead>
           <Tbody>
-            {groups.length === 0 && searching ? empty(5 + costHeads.length) : null}
-            {groups.map((group) => {
-              // A vessel search opens every destination so the vessel's SOs are visible at once
-              const isOpen = searching || Boolean(open[group.destination]);
-              return (
-                <React.Fragment key={group.destination}>
-                  <Tr cursor="pointer" onClick={() => toggle(group.destination)} _hover={{ bg: hoverBg }}>
-                    <Td>
-                      <Flex align="center" gap={2}>
-                        {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
-                        <Truncated value={group.destination} maxW="260px" />
-                      </Flex>
-                    </Td>
-                    <Td isNumeric>{group.sos.length}</Td>
-                    <Td isNumeric>{group.vessels.length}</Td>
-                    <Td isNumeric>{group.invoice_count}</Td>
-                    <Td isNumeric fontWeight="600">
-                      {formatDashboardMoney(group.sale_usd, "—")}
-                    </Td>
-                    {costCells(group)}
-                  </Tr>
-                  {isOpen
-                    ? group.rows.map((row, index) => (
-                        <Tr key={`${row.sale_order_id ?? row.so_number}-${index}`} bg={subBg}>
-                          <Td pl={10}>
-                            <Flex gap={3} align="baseline">
-                              {soLink(row, row.so_number || "—")}
-                              <Text fontSize="sm" color={mutedColor} noOfLines={1}>
-                                {vesselLabel(row)}
-                              </Text>
-                            </Flex>
-                          </Td>
-                          <Td />
-                          <Td />
-                          <Td isNumeric>{row.invoice_count}</Td>
-                          <Td isNumeric>{formatDashboardMoney(row.sale_usd, "—")}</Td>
-                          {costCells(row)}
-                        </Tr>
-                      ))
-                    : null}
-                </React.Fragment>
-              );
-            })}
+            {flatRows.length === 0 && searching ? empty(5 + costHeads.length) : null}
+            {flatRows.map((row, index) => (
+              <Tr key={`${row.sale_order_id ?? row.so_number}-${index}`}>
+                <Td>
+                  <Truncated value={row.destinationLabel} maxW="260px" />
+                </Td>
+                <Td>{soLink(row, row.so_number || "—")}</Td>
+                <Td>
+                  <Truncated value={vesselLabel(row)} />
+                </Td>
+                <Td isNumeric>{row.invoice_count}</Td>
+                <Td isNumeric>{formatDashboardMoney(row.sale_usd, "—")}</Td>
+                {costCells(row)}
+              </Tr>
+            ))}
             {groups.length ? (
               <Tr fontWeight="bold">
-                <Td>Total</Td>
-                <Td isNumeric>{searching ? soTotal : totals?.so_count ?? soTotal}</Td>
-                <Td isNumeric>{searching ? new Set(groups.flatMap((g) => g.vessels)).size : totals?.vessel_count ?? new Set(groups.flatMap((g) => g.vessels)).size}</Td>
+                <Td colSpan={2}>Total ({searching ? soTotal : totals?.so_count ?? soTotal} SOs)</Td>
+                <Td />
                 <Td isNumeric>{sumSource.invoice_count}</Td>
                 <Td isNumeric>{formatDashboardMoney(sumSource.sale_usd, "—")}</Td>
                 {costCells(sumSource)}
