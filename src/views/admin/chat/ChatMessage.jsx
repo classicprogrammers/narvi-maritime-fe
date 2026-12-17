@@ -12,7 +12,7 @@ import {
 } from "utils/chat";
 
 const BASE_URL = process.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_API_BASE_URL;
-const AVATAR = "28px";
+const AVATAR = "34px";
 
 const ChatMessage = ({ message, showSender, showAvatar = showSender, onPreview, onReply, onJumpTo }) => {
   const mine = message.is_mine;
@@ -58,8 +58,21 @@ const ChatMessage = ({ message, showSender, showAvatar = showSender, onPreview, 
       onDoubleClick={onDoubleClick}
     >
       {!mine && (
-        <Box w={AVATAR} flexShrink={0}>
-          {showAvatar && <Avatar size="sm" w={AVATAR} h={AVATAR} name={message.sender?.name} />}
+        <Box w={AVATAR} flexShrink={0} alignSelf="flex-start">
+          {showAvatar && (
+            <Avatar
+              size="sm"
+              w={AVATAR}
+              h={AVATAR}
+              name={message.sender?.name}
+              bg={nameKey + ".500"}
+              color="white"
+              fontWeight="700"
+              boxShadow="0 2px 6px rgba(0,0,0,0.18)"
+              border="2px solid white"
+              sx={{ "& .chakra-avatar__initials": { fontSize: "12px", letterSpacing: "0.02em" } }}
+            />
+          )}
         </Box>
       )}
       <Box
