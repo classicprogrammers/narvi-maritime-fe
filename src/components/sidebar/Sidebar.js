@@ -42,6 +42,9 @@ const renderViewNoX = ({ style, ...props }) => (
   />
 );
 
+// Menu text uses the same size as normal text
+const SIDEBAR_TEXT_SIZE = "0.9375rem";
+
 function Sidebar(props) {
   const { routes, onHoverChange } = props;
   const { toggleSidebar, setToggleSidebar } = useContext(SidebarContext);
@@ -86,12 +89,13 @@ function Sidebar(props) {
   return (
     <Box
       display={{ sm: "none", xl: "block" }}
+      sx={{ "& p": { fontSize: SIDEBAR_TEXT_SIZE } }}
       w="100%"
       position="fixed"
       minH="100%"
       zIndex="1000"
     >
-      <Box position="relative" w={isExpanded ? "300px" : "80px"} transition={variantChange}>
+      <Box position="relative" w={isExpanded ? "234px" : "80px"} transition={variantChange}>
       <IconButton
         aria-label={toggleSidebar ? "Collapse sidebar" : "Expand sidebar"}
         icon={<Icon as={toggleSidebar ? MdChevronLeft : MdChevronRight} boxSize={5} />}
@@ -192,7 +196,7 @@ export function SidebarResponsive(props) {
         finalFocusRef={btnRef}
       >
         <DrawerOverlay />
-        <DrawerContent w="285px" maxW="285px" bg={sidebarBackgroundColor}>
+        <DrawerContent w="285px" maxW="285px" sx={{ "& p": { fontSize: SIDEBAR_TEXT_SIZE } }} bg={sidebarBackgroundColor}>
           <DrawerCloseButton
             zIndex="3"
             onClose={onClose}

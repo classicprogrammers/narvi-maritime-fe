@@ -11,11 +11,16 @@ import {
   Modal,
   ModalContent,
   ModalOverlay,
+  IconButton,
   Spinner,
   Text,
+  Tooltip,
   useColorModeValue,
+  useToast,
 } from "@chakra-ui/react";
-import { MdChat } from "react-icons/md";
+import { MdForum, MdNotificationsActive, MdNotificationsOff } from "react-icons/md";
+import { isStagingEnvironment, STAGING_BANNER_HEIGHT } from "components/StagingBanner";
+import { useChatNotifications } from "hooks/useChatNotifications";
 import { getChatMembers } from "api/chat";
 import { useChat } from "hooks/useChat";
 import { useChatAccess } from "hooks/useChatAccess";
@@ -24,6 +29,8 @@ import ChatMessage from "./ChatMessage";
 import ChatComposer from "./ChatComposer";
 
 const NEAR_BOTTOM_PX = 120;
+// Page chrome around the chat (top margin, padding, footer) plus the staging banner: sized so the page itself does not scroll
+const bannerH = isStagingEnvironment ? STAGING_BANNER_HEIGHT : "0px";
 
 const Chat = () => {
   const { me, canChat, loading: accessLoading } = useChatAccess();
@@ -35,6 +42,24 @@ const Chat = () => {
   const stickToBottomRef = useRef(true);
   const prevHeightRef = useRef(null);
   const initialScrollDone = useRef(false);
+
+  const toast = useToast();
+  const { enabled: notifyOn, toggle: toggleNotify } = useChatNotifications();
+
+  const handleNotifyToggle = async () => {
+    const result = await toggleNotify();
+    const text = {
+      on: { title: "Desktop notifications turned on", status: "success" },
+      off: { title: "Desktop notifications turned off", status: "info" },
+      denied: {
+        title: "Notifications are blocked in Chrome",
+        description: "Click the lock icon next to the address bar, set Notifications to Allow, then try again.",
+        status: "warning",
+      },
+      unsupported: { title: "This browser does not support desktop notifications", status: "warning" },
+    }[result];
+    if (text) toast({ ...text, duration: 4000, isClosable: true, position: "top-right" });
+  };
 
   const panelBg = useColorModeValue("gray.50", "navy.900");
   const headerBg = useColorModeValue("white", "navy.800");
@@ -132,12 +157,13 @@ const Chat = () => {
     <Flex
       direction="column"
       mt={{ base: "70px", md: "70px" }}
-      h={{ base: "calc(100vh - 160px)", md: "calc(100vh - 170px)" }}
+      h={{ base: "calc(100vh - 160px)", md: `calc(100vh - 182px - ${bannerH})` }}
       minH="420px"
       bg={panelBg}
       border="1px solid"
       borderColor={headerBorder}
-      borderRadius="md"
+      borderRadius="20px"
+      boxShadow="0 10px 30px rgba(112, 144, 176, 0.18)"
       overflow="hidden"
     >
       <Flex
@@ -149,22 +175,70 @@ const Chat = () => {
         borderBottom="1px solid"
         borderColor={headerBorder}
       >
-        <Flex bg="brand.500" color="white" borderRadius="full" boxSize="40px" align="center" justify="center">
-          <Icon as={MdChat} boxSize={5} />
+        <Flex
+          bgGradient="linear(to-br, brand.400, brand.700)"
+          color="white"
+          borderRadius="14px"
+          boxSize="40px"
+          align="center"
+          justify="center"
+          boxShadow="0 6px 16px rgba(67, 24, 255, 0.28)"
+          flexShrink={0}
+        >
+          <Icon as={MdForum} boxSize={5} />
         </Flex>
         <Box minW={0}>
-          <Text fontWeight="bold" fontSize="lg" lineHeight="short" color={titleColor}>
+          <Text fontWeight="800" fontSize="lg" lineHeight="short" color={titleColor}>
             Team Chat
           </Text>
-          <Text fontSize="xs" color={subColor} noOfLines={1}>
-            {members.length ? members.map((m) => m.name).join(", ") : me?.name ? `Signed in as ${me.name}` : ""}
-          </Text>
+          <Flex align="center" gap="6px" minW={0}>
+            <Box boxSize="8px" bg="green.400" borderRadius="full" flexShrink={0} />
+            <Text fontSize="xs" color={subColor} noOfLines={1}>
+              {members.length
+                ? members.length + " members · " + members.map((m) => m.name).join(", ")
+                : me?.name
+                ? "Signed in as " + me.name
+                : ""}
+            </Text>
+          </Flex>
         </Box>
-        <AvatarGroup size="sm" max={4} ml="auto" display={{ base: "none", md: "flex" }}>
-          {members.map((m) => (
-            <Avatar key={m.id} name={m.name} />
-          ))}
-        </AvatarGroup>
+        <Flex ml="auto" align="center" gap={3}>
+          <AvatarGroup size="sm" max={4} display={{ base: "none", md: "flex" }}>
+            {members.map((m) => (
+              <Avatar key={m.id} name={m.name} />
+            ))}
+          </AvatarGroup>
+          <Tooltip
+            hasArrow
+            label={
+              notifyOn
+                ? "Desktop notifications are ON. Chrome alerts you about new chat messages when this tab is in the background. Click to turn off."
+                : "Desktop notifications are OFF. Click to get a Chrome alert whenever someone sends a chat message."
+            }
+          >
+            <IconButton
+              aria-label={notifyOn ? "Turn off desktop notifications" : "Turn on desktop notifications"}
+              icon={<Icon as={notifyOn ? MdNotificationsActive : MdNotificationsOff} boxSize="20px" />}
+              boxSize="40px"
+              minW="40px"
+              borderRadius="14px"
+              color={notifyOn ? "white" : "brand.600"}
+              bg={notifyOn ? undefined : headerBg}
+              bgGradient={notifyOn ? "linear(to-br, brand.400, brand.700)" : undefined}
+              border="2px solid"
+              borderColor={notifyOn ? "transparent" : "brand.500"}
+              boxShadow={notifyOn ? "0 6px 16px rgba(67, 24, 255, 0.28)" : "none"}
+              transition="all 0.2s ease"
+              _hover={{
+                bgGradient: notifyOn ? "linear(to-br, brand.500, brand.800)" : undefined,
+                bg: notifyOn ? undefined : "blue.50",
+                transform: "translateY(-1px)",
+              }}
+              _active={{ transform: "scale(0.96)" }}
+              onClick={handleNotifyToggle}
+            />
+          </Tooltip>
+        </Flex>
       </Flex>
 
       <Box ref={scrollRef} onScroll={handleScroll} flex="1" overflowY="auto" px={{ base: 3, md: 8 }} py={4}>

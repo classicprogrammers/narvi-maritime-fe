@@ -82,6 +82,7 @@ export const globalStyles = {
     global: (props) => ({
       body: {
         overflowX: "hidden",
+        fontSize: "sm",
         bg: mode("secondaryGray.300", "navy.900")(props),
         fontFamily: "DM Sans",
         letterSpacing: "-0.5px",
@@ -89,8 +90,20 @@ export const globalStyles = {
       input: {
         color: "gray.700",
       },
+      // Form controls do not inherit the page letter-spacing by default, which made them look looser than table text
+      "input, select, textarea, button": {
+        letterSpacing: "inherit",
+      },
       html: {
         fontFamily: "DM Sans",
+        // Chakra sizes text and spacing in rem, so a smaller root size makes the whole UI a bit more compact.
+        // Large screens: 13.5px (default 16px). Small desktops: 12.6px. Tablets and phones stay at 16px.
+        "@media (min-width: 1700px)": { fontSize: "13.5px" },
+        "@media (min-width: 1024px) and (max-width: 1699px)": { fontSize: "12.6px" },
+      },
+      // Table headers and cells all use the base text size, whatever size a screen set on them
+      ".chakra-table th, .chakra-table th *, .chakra-table td, .chakra-table td *": {
+        fontSize: "sm",
       },
       // Strong keyboard-focus indicator across the app.
       // Keeps tab navigation visible on inputs, selects, buttons, links, etc.

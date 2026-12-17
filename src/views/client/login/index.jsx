@@ -34,6 +34,18 @@ function ClientLogin() {
   const dispatch = useDispatch();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // The login screen fits the window by itself, so the page must not show its own scrollbar
+  useEffect(() => {
+    const previousHtml = document.documentElement.style.overflow;
+    const previousBody = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = previousHtml;
+      document.body.style.overflow = previousBody;
+    };
+  }, []);
   const [errorMessage, setErrorMessage] = useState("");
   const [formData, setFormData] = useState({
     email: "",

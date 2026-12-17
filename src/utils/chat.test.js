@@ -141,3 +141,25 @@ describe("pollAfterId", () => {
     expect(pollAfterId([{ id: 20 }], 2)).toBe(18);
   });
 });
+
+describe("senderColorKey", () => {
+  const { senderColorKey } = require("./chat");
+  it("is stable per sender and always a colour name", () => {
+    expect(senderColorKey({ id: 7, name: "A" })).toBe(senderColorKey({ id: 7, name: "B" }));
+    expect(typeof senderColorKey(undefined)).toBe("string");
+  });
+});
+
+describe("shared unread count", () => {
+  const { getSharedUnread, setSharedUnread } = require("./chat");
+  it("stores the count and notifies listeners only on change", () => {
+    const listener = jest.fn();
+    window.addEventListener("chat:unread", listener);
+    setSharedUnread(3);
+    setSharedUnread(3);
+    expect(getSharedUnread()).toBe(3);
+    expect(listener).toHaveBeenCalledTimes(1);
+    setSharedUnread(0);
+    window.removeEventListener("chat:unread", listener);
+  });
+});

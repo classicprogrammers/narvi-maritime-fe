@@ -16,17 +16,37 @@ import ApiModal from "components/ApiModal";
 import { preloadAll, getCached, MASTER_KEYS } from "utils/masterDataCache";
 import { useDraftsSync } from "hooks/useDraftsSync";
 import ChristmasToggle from "components/seasonal/ChristmasToggle";
+import { isSmallDesktop } from "utils/sidebarLayout";
+import { isStagingEnvironment, STAGING_BANNER_HEIGHT } from "components/StagingBanner";
+import FloatingChatButton from "components/chat/FloatingChatButton";
+import { useChatAccess } from "hooks/useChatAccess";
 import ChristmasTree from "components/seasonal/ChristmasTree";
 import SnowFall from "components/seasonal/SnowFall";
 import useChristmasTheme from "hooks/useChristmasTheme";
 
 // Custom Chakra theme
+// Height of the footer under the page content, so a short page fits the screen without a page scrollbar
+const FOOTER_HEIGHT = "50px";
+
 export default function Dashboard(props) {
   const { ...rest } = props;
   // states and functions
   const [fixed] = useState(false);
-  const [toggleSidebar, setToggleSidebar] = useState(true);
+  const [toggleSidebar, setToggleSidebar] = useState(() => !isSmallDesktop(window.innerWidth));
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
+  // Collapse when the window shrinks to a small desktop, expand when it grows back (a manual toggle in between is kept)
+  useEffect(() => {
+    let wasSmall = isSmallDesktop(window.innerWidth);
+    const onResize = () => {
+      const small = isSmallDesktop(window.innerWidth);
+      if (small !== wasSmall) {
+        wasSmall = small;
+        setToggleSidebar(!small);
+      }
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const history = useHistory();
   const location = useLocation();
   const { user, checkAuth } = useUser();
@@ -253,12 +273,14 @@ export default function Dashboard(props) {
   };
   document.documentElement.dir = "ltr";
   const { onOpen } = useDisclosure();
+  const { canChat } = useChatAccess();
   document.documentElement.dir = "ltr";
   return (
     <Box>
       {themed ? <SnowFall count={14} zIndex={1100} /> : null}
       {themed ? <ChristmasTree /> : null}
-      <ChristmasToggle />
+      <ChristmasToggle bottom={canChat ? "74px" : "16px"} />
+      <FloatingChatButton />
       <Box>
         <SidebarContext.Provider
           value={{
@@ -285,19 +307,19 @@ export default function Dashboard(props) {
               base: "100%",
               xl:
                 toggleSidebar || isSidebarHovered
-                  ? "calc( 100% - 290px )"
+                  ? "calc( 100% - 225px )"
                   : "calc( 100% - 80px )",
             }}
             maxWidth={{
               base: "100%",
               xl:
                 toggleSidebar || isSidebarHovered
-                  ? "calc( 100% - 290px )"
+                  ? "calc( 100% - 225px )"
                   : "calc( 100% - 80px )",
             }}
             ml={{
               base: "0px",
-              xl: toggleSidebar || isSidebarHovered ? "290px" : "80px",
+              xl: toggleSidebar || isSidebarHovered ? "225px" : "80px",
             }}
             pr={{ base: "0px", xl: "20px" }}
             pl={{ base: "0px", xl: "20px" }}
@@ -327,7 +349,7 @@ export default function Dashboard(props) {
                 pt={{ base: "20px", md: "30px" }}
                 pb={{ base: "20px", md: "30px" }}
                 pe="20px"
-                minH="90vh"
+                minH={`calc(100vh - ${isStagingEnvironment ? STAGING_BANNER_HEIGHT : "0px"} - ${FOOTER_HEIGHT})`}
                 position="relative"
                 zIndex="1000"
               >

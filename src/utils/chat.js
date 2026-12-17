@@ -166,3 +166,45 @@ export const writeDraftBody = (body) => {
     // storage unavailable; draft just won't survive a refresh
   }
 };
+
+// Stable colour per sender so people are easy to tell apart (Chakra colour scheme name)
+const SENDER_COLORS = ["blue", "purple", "teal", "orange", "pink", "green", "cyan", "red"];
+
+export const senderColorKey = (sender) => {
+  const key = String(sender?.id ?? sender?.name ?? "");
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  return SENDER_COLORS[hash % SENDER_COLORS.length];
+};
+
+// Desktop notification preference (on by default once the browser permission is granted)
+const NOTIFY_KEY = "chat:desktopNotify";
+
+export const readNotifyPref = () => {
+  try {
+    return window.localStorage.getItem(NOTIFY_KEY) !== "off";
+  } catch (e) {
+    return true;
+  }
+};
+
+export const writeNotifyPref = (on) => {
+  try {
+    window.localStorage.setItem(NOTIFY_KEY, on ? "on" : "off");
+    window.dispatchEvent(new Event("chat:notify-pref"));
+  } catch (e) {
+    // storage unavailable; the choice just won't persist
+  }
+};
+
+// Unread count shared between the navbar chat button (which polls) and the floating chat button
+let sharedUnread = 0;
+
+export const getSharedUnread = () => sharedUnread;
+
+export const setSharedUnread = (count) => {
+  const next = Number(count) || 0;
+  if (next === sharedUnread) return;
+  sharedUnread = next;
+  window.dispatchEvent(new Event("chat:unread"));
+};

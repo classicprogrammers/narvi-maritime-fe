@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { Avatar, Box, Flex, Icon, IconButton, Image, Link, Text, useColorModeValue } from "@chakra-ui/react";
+import React from "react";
+import { Avatar, Box, Flex, Icon, IconButton, Image, Link, Text, Tooltip, useColorModeValue } from "@chakra-ui/react";
 import { MdInsertDriveFile, MdFileDownload, MdReply } from "react-icons/md";
 import { getCurrentStoredToken } from "utils/authStorage";
 import {
@@ -8,24 +8,23 @@ import {
   formatFileSize,
   isImageAttachment,
   replyPreview,
+  senderColorKey,
 } from "utils/chat";
 
 const BASE_URL = process.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_API_BASE_URL;
-const AVATAR = "32px";
-
-const SWIPE_TRIGGER_PX = 60;
-const SWIPE_MAX_PX = 90;
+const AVATAR = "28px";
 
 const ChatMessage = ({ message, showSender, showAvatar = showSender, onPreview, onReply, onJumpTo }) => {
   const mine = message.is_mine;
-  const [dragX, setDragX] = useState(0);
-  const dragRef = useRef(null);
   const quoteBg = useColorModeValue("blackAlpha.50", "whiteAlpha.100");
   const quoteBorder = useColorModeValue("brand.500", "blue.200");
   const otherBg = useColorModeValue("white", "navy.700");
   const otherText = useColorModeValue("gray.800", "gray.50");
   const otherBorder = useColorModeValue("gray.200", "whiteAlpha.200");
   const senderColor = useColorModeValue("brand.600", "blue.200");
+  const nameKey = senderColorKey(message.sender);
+  const nameColor = useColorModeValue(nameKey + ".600", nameKey + ".200");
+  const nameBg = useColorModeValue(nameKey + ".50", "whiteAlpha.100");
   const otherMeta = useColorModeValue("gray.600", "gray.300");
   const fileBg = useColorModeValue("blackAlpha.50", "whiteAlpha.100");
 
@@ -40,31 +39,11 @@ const ChatMessage = ({ message, showSender, showAvatar = showSender, onPreview, 
   // reply_to is null both for "not a reply" and "original deleted"; backend gives no flag, so only quote when present
   const quote = message.reply_to ? replyPreview(message.reply_to) : null;
 
-  // Swipe right (touch or mouse drag) past the trigger distance to reply
-  const onPointerDown = (e) => {
+  // Double-click a message to reply (links, images and buttons keep their own behaviour)
+  const onDoubleClick = (e) => {
     if (e.target.closest("a,button,img,textarea")) return;
-    dragRef.current = { x: e.clientX, y: e.clientY, active: false };
-  };
-  const onPointerMove = (e) => {
-    const d = dragRef.current;
-    if (!d) return;
-    const dx = e.clientX - d.x;
-    const dy = e.clientY - d.y;
-    if (!d.active) {
-      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
-        dragRef.current = null;
-        return;
-      }
-      if (dx > 8) d.active = true;
-      else return;
-    }
-    setDragX(Math.max(0, Math.min(dx, SWIPE_MAX_PX)));
-  };
-  const endDrag = () => {
-    const d = dragRef.current;
-    dragRef.current = null;
-    if (d && d.active && dragX >= SWIPE_TRIGGER_PX) onReply?.(message);
-    setDragX(0);
+    if (window.getSelection) window.getSelection().removeAllRanges();
+    onReply?.(message);
   };
 
   return (
@@ -76,34 +55,8 @@ const ChatMessage = ({ message, showSender, showAvatar = showSender, onPreview, 
       align="flex-end"
       gap="8px"
       mt={showSender ? 3 : "3px"}
-      style={{
-        transform: dragX ? "translateX(" + dragX + "px)" : undefined,
-        transition: dragX ? "none" : "transform 0.2s ease",
-        touchAction: "pan-y",
-      }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
-      onPointerLeave={endDrag}
+      onDoubleClick={onDoubleClick}
     >
-      {dragX > 0 && (
-        <Flex
-          position="absolute"
-          left={"-" + Math.min(dragX, 44) + "px"}
-          top="50%"
-          mt="-14px"
-          boxSize="28px"
-          borderRadius="full"
-          bg="brand.500"
-          color="white"
-          align="center"
-          justify="center"
-          opacity={Math.min(1, dragX / SWIPE_TRIGGER_PX)}
-        >
-          <Icon as={MdReply} />
-        </Flex>
-      )}
       {!mine && (
         <Box w={AVATAR} flexShrink={0}>
           {showAvatar && <Avatar size="sm" w={AVATAR} h={AVATAR} name={message.sender?.name} />}
@@ -118,11 +71,23 @@ const ChatMessage = ({ message, showSender, showAvatar = showSender, onPreview, 
         borderRadius="16px"
         borderBottomRightRadius={mine ? "4px" : "16px"}
         borderBottomLeftRadius={mine ? "16px" : "4px"}
-        px="14px"
-        py="8px"
+        px="12px"
+        py="6px"
+        boxShadow={mine ? "0 3px 10px rgba(43, 54, 116, 0.28)" : "0 2px 8px rgba(112, 144, 176, 0.22)"}
       >
-        {!mine && showSender && (
-          <Text fontSize="xs" fontWeight="700" color={senderColor} mb="2px">
+        {!mine && (
+          <Text
+            display="inline-block"
+            fontSize="xs"
+            fontWeight="700"
+            letterSpacing="0.2px"
+            color={nameColor}
+            bg={nameBg}
+            borderRadius="full"
+            px="8px"
+            py="1px"
+            mb="4px"
+          >
             {message.sender?.name}
           </Text>
         )}
@@ -189,7 +154,7 @@ const ChatMessage = ({ message, showSender, showAvatar = showSender, onPreview, 
         )}
 
         {message.body && (
-          <Text fontSize="md" lineHeight="1.5" whiteSpace="pre-wrap" wordBreak="break-word">
+          <Text fontSize="sm" lineHeight="1.5" whiteSpace="pre-wrap" wordBreak="break-word">
             {message.body}
           </Text>
         )}
@@ -205,18 +170,20 @@ const ChatMessage = ({ message, showSender, showAvatar = showSender, onPreview, 
           </Text>
         </Flex>
       </Box>
-      <IconButton
-        aria-label="Reply"
-        icon={<Icon as={MdReply} />}
-        size="sm"
-        variant="ghost"
-        borderRadius="full"
-        order={mine ? -1 : 1}
-        opacity={0}
-        _groupHover={{ opacity: 1 }}
-        _focus={{ opacity: 1 }}
-        onClick={() => onReply?.(message)}
-      />
+      <Tooltip label="Reply (or double-click the message)" hasArrow>
+        <IconButton
+          aria-label="Reply"
+          icon={<Icon as={MdReply} boxSize="18px" />}
+          boxSize="30px"
+          minW="30px"
+          variant="ghost"
+          color="brand.500"
+          borderRadius="full"
+          order={mine ? -1 : 1}
+          _hover={{ bg: "blue.50" }}
+          onClick={() => onReply?.(message)}
+        />
+      </Tooltip>
     </Flex>
   );
 };

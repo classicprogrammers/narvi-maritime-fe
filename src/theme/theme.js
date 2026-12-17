@@ -11,6 +11,9 @@ import { linkStyles } from "./components/link";
 import { breakpoints } from "./foundations/breakpoints";
 import { globalStyles } from "./styles";
 
+// One text size for the whole app (same as the sidebar menu): xs, sm and md all use it; lg and up are unchanged
+const TEXT_SIZE = "0.9375rem";
+
 // Force light mode only; dark mode toggle removed
 const config = {
   initialColorMode: "light",
@@ -19,6 +22,7 @@ const config = {
 
 export default extendTheme(
   { config, breakpoints }, // Config + Breakpoints
+  { fontSizes: { xs: TEXT_SIZE, sm: TEXT_SIZE, md: TEXT_SIZE } },
   globalStyles,
   badgeStyles, // badge styles
   buttonStyles, // button styles

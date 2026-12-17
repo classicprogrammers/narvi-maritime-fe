@@ -4,7 +4,7 @@ import { MdAcUnit } from "react-icons/md";
 import useChristmasTheme from "hooks/useChristmasTheme";
 
 // Bottom-left button that turns the Christmas theme on or off.
-function ChristmasToggle() {
+function ChristmasToggle({ bottom = "16px" }) {
   const { inSeason, userEnabled: enabled, setEnabled } = useChristmasTheme();
   if (!inSeason) return null;
   const label = enabled ? "Turn off Christmas theme" : "Turn on Christmas theme";
@@ -18,7 +18,7 @@ function ChristmasToggle() {
         onClick={() => setEnabled(!enabled)}
         position="fixed"
         left="16px"
-        bottom="16px"
+        bottom={bottom}
         zIndex={1300}
         w="46px"
         h="46px"

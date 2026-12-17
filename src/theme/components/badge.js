@@ -3,6 +3,7 @@ export const badgeStyles = {
   components: {
     Badge: {
       baseStyle: {
+        fontSize: "sm", // same size as normal text
         borderRadius: "10px",
         lineHeight: "100%",
         padding: "7px",
