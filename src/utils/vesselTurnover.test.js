@@ -136,6 +136,24 @@ describe("vessel turnover client-side views", () => {
     expect(groupByDestination(rows, { search: "b" }).map((g) => g.destination)).toEqual(["Piraeus"]);
   });
 
+  it("merges spellings that share a destination_key and shows the biggest SO's spelling", () => {
+    const rows = [
+      row("A", 1, "Port Elizabeth, South Africa", 100, { destination_key: "porteSa" }),
+      row("B", 2, "PORT ELIZABETH, SOUTH AFRICA", 300, { destination_key: "porteSa" }),
+      row("C", 3, "Piraeus", 50, { destination_key: "piraeus" }),
+    ];
+    const groups = groupByDestination(rows);
+    expect(groups).toHaveLength(2);
+    expect(groups[0].destination).toBe("PORT ELIZABETH, SOUTH AFRICA");
+    expect(groups[0].sale_usd).toBe(400);
+    expect(groups[0].sos.map((s) => s.so_number)).toEqual(["SO1", "SO2"]);
+  });
+
+  it("without destination_key falls back to the lower-cased text", () => {
+    const groups = groupByDestination([row("A", 1, "Singapore", 10), row("B", 2, "SINGAPORE", 20)]);
+    expect(groups).toHaveLength(1);
+  });
+
   it("loads every page of rows", async () => {
     const pages = {
       1: { rows: [row("A", 1, "X", 1)], total_count: 2, vessels: [], totals: null },

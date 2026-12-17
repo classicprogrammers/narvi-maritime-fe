@@ -81,6 +81,8 @@ export const API_CONFIG = {
     LEDGER_DASHBOARD_SO_ORIGINS: "/api/ledger/dashboard/so-origins",
     // SO case Done (confirmed by backend)
     LEDGER_DASHBOARD_SO_DONE: "/api/ledger/dashboard/so-done",
+    // Active items: stock received / closed / active per period and client (confirmed by backend)
+    LEDGER_DASHBOARD_ACTIVE_ITEMS: "/api/ledger/dashboard/active-items",
     // Client portal: invoice value per vessel (confirmed by backend, feature 015)
     CLIENT_DASHBOARD_VESSEL_INVOICES: "/api/client/dashboard/vessel-invoices",
     // Vessel Turnover per vessel + SO with destination (confirmed by backend, feature 018)

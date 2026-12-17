@@ -6,6 +6,7 @@ import TurnoverTab from "./tabs/TurnoverTab";
 import RegionSalesTab from "./tabs/RegionSalesTab";
 import ClientTurnoverTab from "./tabs/ClientTurnoverTab";
 import SoDoneTab from "./tabs/SoDoneTab";
+import ActiveItemsTab from "./tabs/ActiveItemsTab";
 import VesselTurnoverTab from "./tabs/VesselTurnoverTab";
 
 // One entry per dashboard tab, in display order. `filter`: "none" | "period" | "fyMulti".
@@ -25,6 +26,14 @@ export const DASHBOARD_TABS = [
     supportsBasis: true,
     needsClient: true,
     Component: ClientTurnoverTab,
+  },
+  {
+    key: "active-items",
+    label: "Active items",
+    filter: "period",
+    clientOptional: true,
+    needsClient: false,
+    Component: ActiveItemsTab,
   },
   {
     key: "vessel-turnover",

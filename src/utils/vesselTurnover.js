@@ -70,6 +70,7 @@ export const normalizeVesselTurnover = (payload, { includeCost = true } = {}) =>
     client_id: idOrNull(row?.client_id),
     client: str(row?.client),
     destination: str(row?.destination),
+    destination_key: str(row?.destination_key),
     country: readCountry(row?.country),
     invoice_count: num(row?.invoice_count),
     ...normalizeMoney(row, includeCost),
@@ -150,12 +151,17 @@ export const groupByDestination = (rows = [], { search = "", includeCost = true 
   rows
     .filter((row) => matchesVesselSearch(row.vessel, search))
     .forEach((row) => {
-      const key = destinationText(row) || "No destination";
-      if (!groups.has(key)) groups.set(key, { destination: key, rows: [] });
+      // destination_key (from the backend) merges spellings of the same place; without it, fall back to the text
+      const text = destinationText(row) || "No destination";
+      const key = row.destination_key || text.toLowerCase();
+      if (!groups.has(key)) groups.set(key, { rows: [] });
       groups.get(key).rows.push(row);
     });
   return [...groups.values()]
     .map((group) => {
+      // Shown spelling: the one of the SO with the highest turnover
+      const top = group.rows.reduce((best, row) => (row.sale_usd > best.sale_usd ? row : best), group.rows[0]);
+      group.destination = destinationText(top) || "No destination";
       const sos = [];
       group.rows.forEach((row) => {
         if (!sos.some((s) => s.sale_order_id === row.sale_order_id && s.so_number === row.so_number)) {

@@ -2,6 +2,7 @@ import api from "./axios";
 import { getApiEndpoint } from "../config/api";
 import { SO_DONE_SORT_KEYS } from "../utils/ledgerSoDone";
 import { buildVesselTurnoverParams, loadAllVesselTurnover } from "../utils/vesselTurnover";
+import { buildActiveItemsParams, normalizeActiveItems } from "../utils/ledgerActiveItems";
 
 // Contract confirmed by backend (docs/specs/004-ledger-dashboards.md, "Backend answers (confirmed)").
 // Endpoint knowledge lives only here and in src/config/api.js.
@@ -618,6 +619,20 @@ export const getDashboardClientTurnover = async (params = {}) => {
       ...normalizeMoneyTotals(v),
       by_bucket: list(pickBuckets(v)).map(normalizeMoneyBucket),
     })),
+  };
+};
+
+// Confirmed by backend: series (overall), rows[].buckets per client, totals { active_items, weight_kg }.
+export const getDashboardActiveItems = async (params = {}) => {
+  const payload = await request(
+    "LEDGER_DASHBOARD_ACTIVE_ITEMS",
+    buildActiveItemsParams(params),
+    "Failed to load active items"
+  );
+  return {
+    period: normalizePeriod(payload),
+    ...normalizeActiveItems(payload),
+    ...normalizeMeta(payload),
   };
 };
 
