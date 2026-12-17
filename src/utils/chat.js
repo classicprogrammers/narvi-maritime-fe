@@ -208,3 +208,47 @@ export const setSharedUnread = (count) => {
   sharedUnread = next;
   window.dispatchEvent(new Event("chat:unread"));
 };
+
+const LIST_BLOCK_TAGS = new Set(["P", "DIV", "BR", "H1", "H2", "H3", "H4", "H5", "H6", "TR", "BLOCKQUOTE", "PRE"]);
+
+/**
+ * Turns copied rich text (HTML) that contains bullet or numbered lists into plain text,
+ * keeping "• " and "1. " markers (nested lists indented). Returns null when the HTML has no list,
+ * so normal pasting is left alone.
+ */
+export const htmlListToText = (html) => {
+  if (!html || !/<li[\s>]/i.test(html) || typeof DOMParser === "undefined") return null;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const lines = [];
+  let current = "";
+  const flush = () => {
+    if (current.trim()) lines.push(current.replace(/\s+$/, ""));
+    current = "";
+  };
+  const walk = (node, depth) => {
+    if (node.nodeType === 3) {
+      current += node.nodeValue.replace(/\s+/g, " ");
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    const tag = node.tagName;
+    if (tag === "UL" || tag === "OL") {
+      flush();
+      let n = Number(node.getAttribute("start")) || 1;
+      Array.from(node.children).forEach((li) => {
+        if (li.tagName !== "LI") return walk(li, depth);
+        flush();
+        current = `${"  ".repeat(depth)}${tag === "OL" ? `${n++}. ` : "• "}`;
+        Array.from(li.childNodes).forEach((c) => walk(c, depth + 1));
+        flush();
+      });
+      return;
+    }
+    if (LIST_BLOCK_TAGS.has(tag)) flush();
+    Array.from(node.childNodes).forEach((c) => walk(c, depth));
+    if (LIST_BLOCK_TAGS.has(tag)) flush();
+  };
+  Array.from(doc.body.childNodes).forEach((c) => walk(c, 0));
+  flush();
+  return lines.join("\n");
+};

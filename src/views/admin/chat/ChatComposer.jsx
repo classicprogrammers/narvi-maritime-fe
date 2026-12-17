@@ -14,6 +14,7 @@ import { MdAttachFile, MdClose, MdInsertDriveFile, MdReply, MdSend } from "react
 import {
   CHAT_MAX_BODY_LENGTH,
   formatFileSize,
+  htmlListToText,
   readDraftBody,
   replyPreview,
   validateOutgoing,
@@ -84,6 +85,16 @@ const ChatComposer = ({ onSend, replyTo = null, onCancelReply }) => {
   };
 
   const handlePaste = (e) => {
+    // Copied bullet/numbered lists lose their markers in a plain textarea, so rebuild them as text
+    const listText = htmlListToText(e.clipboardData?.getData("text/html"));
+    if (listText) {
+      e.preventDefault();
+      const el = e.target;
+      const start = el.selectionStart ?? body.length;
+      const end = el.selectionEnd ?? body.length;
+      setBody((body.slice(0, start) + listText + body.slice(end)).slice(0, CHAT_MAX_BODY_LENGTH));
+      return;
+    }
     const item = Array.from(e.clipboardData?.items || []).find((i) => i.type.startsWith("image/"));
     if (!item) return;
     e.preventDefault();

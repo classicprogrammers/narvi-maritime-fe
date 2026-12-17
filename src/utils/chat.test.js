@@ -163,3 +163,18 @@ describe("shared unread count", () => {
     window.removeEventListener("chat:unread", listener);
   });
 });
+
+describe("htmlListToText", () => {
+  const { htmlListToText } = require("./chat");
+  it("keeps bullets and numbers from copied lists", () => {
+    expect(htmlListToText("<ul><li>one</li><li>two</li></ul>")).toBe("• one\n• two");
+    expect(htmlListToText("<p>Todo</p><ol><li>first</li><li>second</li></ol>")).toBe("Todo\n1. first\n2. second");
+  });
+  it("indents nested lists", () => {
+    expect(htmlListToText("<ul><li>a<ul><li>b</li></ul></li></ul>")).toBe("• a\n  • b");
+  });
+  it("returns null when there is no list", () => {
+    expect(htmlListToText("<p>plain</p>")).toBeNull();
+    expect(htmlListToText("")).toBeNull();
+  });
+});
