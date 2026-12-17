@@ -278,8 +278,7 @@ export default function LedgerDashboards() {
       <Select
         value={normalizeDashboardBasis(state.basis)}
         onChange={(event) => setState((prev) => ({ ...prev, basis: event.target.value }))}
-        size="md"
-        h="40px"
+        size="sm"
         bg={inputBg}
       >
         {DASHBOARD_BASIS_OPTIONS.map((option) => (
@@ -303,8 +302,7 @@ export default function LedgerDashboards() {
       <Select
         value={state.currencyId}
         onChange={(event) => setState((prev) => ({ ...prev, currencyId: event.target.value }))}
-        size="md"
-        h="40px"
+        size="sm"
         bg={inputBg}
       >
         <option value="">All currencies</option>
@@ -328,8 +326,7 @@ export default function LedgerDashboards() {
         options={clientOptions}
         fallbackDisplay={state.clientLabel}
         placeholder={activeTab.clientOptional ? "All clients" : "Select a client"}
-        size="md"
-        h="40px"
+        size="sm"
         bg={inputBg}
       />
     </FormControl>
@@ -340,8 +337,7 @@ export default function LedgerDashboards() {
     <Box w={{ base: "100%", md: "auto" }} mt={{ base: 0, md: "28px" }} ml={{ md: "auto" }}>
       <Button
         variant="outline"
-        size="md"
-        h="40px"
+        size="sm"
         w={{ base: "100%", md: "auto" }}
         leftIcon={<MdFilterAltOff />}
         onClick={handleClearFilters}
@@ -356,11 +352,10 @@ export default function LedgerDashboards() {
     <Box
       pt={{ base: "130px", md: "80px", xl: "80px" }}
       bg={pageBg}
-      minH="100vh"
     >
       <Box px="25px" pb={8}>
         <Box mb={5}>
-          <Heading size="lg" mb={1}>
+          <Heading as="h2" fontSize="lg" fontWeight="700" mb={1}>
             Dashboards
           </Heading>
           <Text fontSize="sm" color={muted}>
@@ -435,7 +430,7 @@ export default function LedgerDashboards() {
                         value={filters.regionFys.map(String)}
                         onChange={handleRegionFysChange}
                       >
-                        <Flex gap={4} wrap="wrap" minH="40px" align="center">
+                        <Flex gap={4} wrap="wrap" minH="32px" align="center">
                           {fyChoices.map((year) => (
                             <Checkbox key={year} value={String(year)}>
                               FY {fyLabel(year)}

@@ -147,10 +147,9 @@ export default function SalesNotesTable({
             bg={inputBg}
             color={inputText}
             fontSize="sm"
-            border="2px"
+            border="1px"
             borderColor={borderColor}
-            borderRadius="8px"
-            _placeholder={{ color: placeholderColor, fontSize: "14px" }}
+            _placeholder={{ color: placeholderColor }}
             _focus={focusStyle}
           />
         </Box>
@@ -243,7 +242,7 @@ export default function SalesNotesTable({
   return (
     <Card direction="column" w="100%" px="0px" overflowX={{ sm: "scroll", lg: "hidden" }}>
       <Flex px="25px" justify="space-between" mb="20px" align="center">
-        <Text color={textColor} fontSize="22px" fontWeight="700" lineHeight="100%">
+        <Text color={textColor} fontSize="lg" fontWeight="700">
           Sales Notes
         </Text>
         <Button leftIcon={<Icon as={MdAdd} />} colorScheme="blue" size="sm" onClick={onAdd}>
@@ -271,7 +270,7 @@ export default function SalesNotesTable({
         mb="20px"
         mx="15px"
         bg={inputBg}
-        borderRadius="16px"
+        borderRadius="lg"
         p="24px"
         border="1px"
         borderColor={borderColor}
@@ -286,17 +285,17 @@ export default function SalesNotesTable({
                 <Icon as={MdSearch} color="blue.500" w="16px" h="16px" />
               </InputLeftElement>
               <Input
+                size="sm"
                 variant="outline"
                 fontSize="sm"
                 bg={inputBg}
                 color={inputText}
                 fontWeight="500"
-                _placeholder={{ color: placeholderColor, fontSize: "14px" }}
-                borderRadius="10px"
+                _placeholder={{ color: placeholderColor }}
                 placeholder="Search sales notes..."
                 value={searchValue}
                 onChange={(e) => onSearchChange(e.target.value)}
-                border="2px"
+                border="1px"
                 borderColor={borderColor}
                 _focus={focusStyle}
                 _hover={{ borderColor: "blue.300" }}
@@ -323,13 +322,12 @@ export default function SalesNotesTable({
             </Text>
             {hasAnyFilterState && (
               <Button
-                size="md"
+                size="sm"
                 variant="outline"
                 onClick={onClearAll}
                 colorScheme="red"
                 _hover={{ bg: "red.50" }}
-                borderRadius="10px"
-                border="2px"
+                border="1px"
               >
                 Clear All
               </Button>
@@ -341,13 +339,12 @@ export default function SalesNotesTable({
               Advanced Filters
             </Text>
             <Button
-              size="md"
+              size="sm"
               variant={hasActiveFilters ? "solid" : "outline"}
               colorScheme={hasActiveFilters ? "blue" : "gray"}
               leftIcon={<Icon as={MdFilterList} />}
               onClick={() => setShowFilterFields(!showFilterFields)}
-              borderRadius="10px"
-              border="2px"
+              border="1px"
               borderColor={borderColor}
             >
               {showFilterFields ? "Hide Filters" : "Show Filters"}
@@ -401,7 +398,7 @@ export default function SalesNotesTable({
                       onChange={(value) => onVesselChange?.(value ?? "")}
                       options={vesselOptions}
                       placeholder="All vessels"
-                      size="md"
+                      size="sm"
                       bg={inputBg}
                       color={inputText}
                       borderColor={borderColor}
@@ -429,9 +426,8 @@ export default function SalesNotesTable({
                   bg={inputBg}
                   color={inputText}
                   fontSize="sm"
-                  border="2px"
+                  border="1px"
                   borderColor={borderColor}
-                  borderRadius="8px"
                   _focus={focusStyle}
                 />
               </Box>
@@ -445,9 +441,8 @@ export default function SalesNotesTable({
                   bg={inputBg}
                   color={inputText}
                   fontSize="sm"
-                  border="2px"
+                  border="1px"
                   borderColor={borderColor}
-                  borderRadius="8px"
                 >
                   <option value="">All</option>
                   <option value="true">Converted (has SO number)</option>
@@ -482,8 +477,8 @@ export default function SalesNotesTable({
                     key={column.header}
                     border="1px"
                     borderColor={tableBorderColor}
-                    py="12px"
-                    px="16px"
+                    py={3}
+                    px={4}
                     fontSize="12px"
                     fontWeight="600"
                     color={tableTextColor}
@@ -558,14 +553,14 @@ export default function SalesNotesTable({
                       color={tableTextColor}
                       border="1px"
                       borderColor={tableBorderColor}
-                      py="12px"
-                      px="16px"
+                      py={3}
+                      px={4}
                       verticalAlign="top"
                     >
                       {cell}
                     </Td>
                   ))}
-                  <Td border="1px" borderColor={tableBorderColor} py="12px" px="16px">
+                  <Td border="1px" borderColor={tableBorderColor} py={3} px={4}>
                     <HStack spacing={1}>
                       <IconButton
                         aria-label="Edit sales note"

@@ -743,14 +743,13 @@ export default function LedgerInvoice() {
   };
 
   const controlProps = {
-    size: "md",
-    h: "40px",
+    size: "sm",
     bg: inputBg,
   };
   const filterLabelProps = {
-    fontSize: "sm",
+    fontSize: "xs",
     fontWeight: "600",
-    mb: 2,
+    mb: 1,
   };
   const thProps = {
     py: 3,
@@ -819,9 +818,9 @@ export default function LedgerInvoice() {
         );
       }
       case "client":
-        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="260px" wrap />;
+        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="260px" />;
       case "vessel_name":
-        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="240px" wrap />;
+        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="240px" />;
       case "biz_category":
         return <TruncatedText value={bizCategoryDisplay(row.biz_category, row.biz_category_label)} maxW="130px" />;
       case "issued_by":
@@ -919,12 +918,42 @@ export default function LedgerInvoice() {
     }
   };
 
+  // Show cancelled / Fetch all sit above the table, next to the selection tools
+  const listToggles = (
+    <HStack spacing={5} ml="auto" wrap="wrap">
+            <FormControl w="auto" display="flex" alignItems="center" gap={2}>
+        <Switch
+          id="invoice-show-cancelled"
+          isChecked={showCancelled}
+          onChange={(e) => {
+            setShowCancelled(e.target.checked);
+            setPage(1);
+          }}
+        />
+        <FormLabel htmlFor="invoice-show-cancelled" m={0} whiteSpace="nowrap" fontSize="xs" fontWeight="600">
+          Show cancelled
+        </FormLabel>
+      </FormControl>
+      <Box>
+        <LedgerFetchAllSwitch
+          isChecked={fetchAll}
+          hasFilters={hasAdvancedFilters || searchQuery !== ""}
+          totalCount={totalCount}
+          onChange={(checked) => {
+            setFetchAll(checked);
+            setPage(1);
+          }}
+        />
+      </Box>
+    </HStack>
+  );
+
   return (
-    <Box pt={{ base: "130px", md: "80px", xl: "80px" }} bg={pageBg} minH="100vh">
+    <Box pt={{ base: "130px", md: "80px", xl: "80px" }} bg={pageBg}>
       <Box px="25px" pb={8}>
-        <Flex justify="space-between" align={{ base: "flex-start", md: "center" }} mb={6} gap={4} wrap="wrap">
+        <Flex justify="space-between" align={{ base: "flex-start", md: "center" }} mb={4} gap={3} wrap="wrap">
           <Box>
-            <Heading size="lg" mb={1}>
+            <Heading as="h2" fontSize="lg" fontWeight="700" mb={1}>
               Invoice DB
             </Heading>
             <Text fontSize="sm" color="gray.500">
@@ -936,15 +965,15 @@ export default function LedgerInvoice() {
           </Button>
         </Flex>
 
-        <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" p={{ base: 4, md: 5 }} mb={6}>
-          <Flex gap={4} align="flex-end" wrap="wrap">
+        <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" p={{ base: 3, md: 4 }} mb={4}>
+          <Flex gap={3} align="center" wrap="wrap">
             <FormControl flex="1" minW={{ base: "100%", md: "280px" }}>
-              <FormLabel {...filterLabelProps}>Search</FormLabel>
-              <InputGroup size="md">
-                <InputLeftElement h="40px" pointerEvents="none">
+              <InputGroup size="sm">
+                <InputLeftElement h="32px" pointerEvents="none">
                   <MdSearch color={searchIconColor} />
                 </InputLeftElement>
                 <Input
+                  aria-label="Search"
                   placeholder="Search invoice #, SO, destination, client, vessel, client case ref..."
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
@@ -952,7 +981,7 @@ export default function LedgerInvoice() {
                   {...controlProps}
                 />
                 {searchValue && (
-                  <InputRightElement h="40px">
+                  <InputRightElement h="32px">
                     <IconButton
                       aria-label="Clear search"
                       icon={<MdClear />}
@@ -965,15 +994,14 @@ export default function LedgerInvoice() {
               </InputGroup>
             </FormControl>
 
-            <FormControl w={{ base: "100%", sm: "auto" }} minW="180px">
-              <FormLabel {...filterLabelProps}>Advanced Filters</FormLabel>
+            <FormControl w={{ base: "100%", sm: "auto" }} minW="150px">
               <Button
+                size="sm"
                 w="100%"
                 leftIcon={<Icon as={MdFilterList} />}
                 variant={hasAdvancedFilters || isAdvancedPanelOpen ? "solid" : "outline"}
                 colorScheme={hasAdvancedFilters || isAdvancedPanelOpen ? "blue" : "gray"}
                 onClick={handleToggleAdvancedFilters}
-                h="40px"
               >
                 {hasAdvancedFilters ? "Filters" : isAdvancedPanelOpen ? "Hide Filters" : "Show Filters"}
                 {hasAdvancedFilters && (
@@ -986,44 +1014,15 @@ export default function LedgerInvoice() {
 
             {(hasAdvancedFilters || searchValue.trim() !== "") && (
               <FormControl w={{ base: "100%", sm: "auto" }}>
-                <FormLabel {...filterLabelProps} visibility="hidden">
-                  Clear
-                </FormLabel>
-                <Button size="sm" variant="outline" colorScheme="red" h="40px" onClick={handleClearAllFilters}>
+                <Button size="sm" variant="outline" colorScheme="red" onClick={handleClearAllFilters}>
                   Clear Filters
                 </Button>
               </FormControl>
             )}
 
-            <FormControl w={{ base: "100%", sm: "auto" }} display="flex" alignItems="center" gap={2} pb="6px">
-              <Switch
-                id="invoice-show-cancelled"
-                isChecked={showCancelled}
-                onChange={(e) => {
-                  setShowCancelled(e.target.checked);
-                  setPage(1);
-                }}
-              />
-              <FormLabel htmlFor="invoice-show-cancelled" m={0} whiteSpace="nowrap" {...filterLabelProps}>
-                Show cancelled
-              </FormLabel>
-            </FormControl>
-
-            <Box w={{ base: "100%", sm: "auto" }} pb="6px">
-              <LedgerFetchAllSwitch
-                isChecked={fetchAll}
-                hasFilters={hasAdvancedFilters || searchQuery !== ""}
-                totalCount={totalCount}
-                onChange={(checked) => {
-                  setFetchAll(checked);
-                  setPage(1);
-                }}
-              />
-            </Box>
-
-            <FormControl w={{ base: "100%", sm: "160px" }}>
-              <FormLabel {...filterLabelProps}>Page Size</FormLabel>
+            <FormControl w={{ base: "100%", sm: "130px" }}>
               <Select
+                aria-label="Page size"
                 isDisabled={useAll}
                 value={pageSize}
                 onChange={(e) => {
@@ -1046,7 +1045,7 @@ export default function LedgerInvoice() {
                   Filter by specific fields
                 </Text>
                 {hasAdvancedFilters && (
-                  <Button size="sm" variant="outline" colorScheme="red" h="40px" onClick={handleClearAdvancedFilters}>
+                  <Button size="sm" variant="outline" colorScheme="red" onClick={handleClearAdvancedFilters}>
                     Clear All
                   </Button>
                 )}
@@ -1183,7 +1182,6 @@ export default function LedgerInvoice() {
                       setDateError("");
                       onDateOpen();
                     }}
-                    h="40px"
                   >
                     {activeDateCount > 0 ? "Edit Date Filter" : "Filter by Dates"}
                   </Button>
@@ -1194,6 +1192,11 @@ export default function LedgerInvoice() {
         </Box>
 
         <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" overflow="hidden">
+          {(isLoading || records.length === 0) && (
+            <Flex px={4} py={2} borderBottom="1px" borderColor={tableBorderColor}>
+              {listToggles}
+            </Flex>
+          )}
           {isLoading ? (
             <Flex justify="center" align="center" py={16}>
               <Spinner />
@@ -1263,7 +1266,8 @@ export default function LedgerInvoice() {
                   )}
                     </>
                   )}
-                </Flex>
+                {listToggles}
+            </Flex>
               )}
               <InvoiceSelectionSummary
                 ids={selectedIds}
@@ -1279,7 +1283,7 @@ export default function LedgerInvoice() {
                 }}
               >
                 <Table size="sm" variant="simple" minW={`${tableMinW}px`} aria-busy={isLoading}>
-                  <Thead>
+                  <Thead position="sticky" top={0} zIndex={5}>
                     <Tr>
                       <Th
                         {...thProps}

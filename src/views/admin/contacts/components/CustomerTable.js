@@ -50,7 +50,6 @@ import {
   useTable,
 } from "react-table";
 
-import Card from "components/card/Card";
 import SearchableSelect from "components/forms/SearchableSelect";
 import DmyDateInput, { normalizeToIsoDate } from "components/forms/DmyDateInput";
 import { updateCustomerFollowUpApi, updateCustomerTargetListApi } from "api/customer";
@@ -656,21 +655,16 @@ export default function CustomerTable(props) {
 
   return (
     <>
-      <Card
-        direction="column"
-        w="100%"
-        px="0px"
-        overflowX={{ sm: "scroll", lg: "hidden" }}
-      >
-        <Flex px="25px" justify="space-between" mb="20px" align="center">
-          <Text
-            color={textColor}
-            fontSize="22px"
-            fontWeight="700"
-            lineHeight="100%"
-          >
-            Client Management
-          </Text>
+      <Box w="100%">
+        <Flex justify="space-between" align="center" mb={4} flexWrap="wrap" gap={3}>
+          <Box>
+            <Text color={textColor} fontSize="lg" fontWeight="700">
+              Client Management
+            </Text>
+            <Text fontSize="sm" color={tableTextColorSecondary}>
+              Client accounts, contacts and follow-ups
+            </Text>
+          </Box>
           <HStack spacing={3}>
             <Button
               leftIcon={<Icon as={MdAdd} />}
@@ -684,12 +678,10 @@ export default function CustomerTable(props) {
         </Flex>
 
         <Box
-          px="25px"
-          mb="20px"
-          mx="15px"
+          mb="3"
           bg={inputBg}
-          borderRadius="16px"
-          p="24px"
+          borderRadius="lg"
+          p="4"
           border="1px"
           borderColor={borderColor}
         >
@@ -701,25 +693,22 @@ export default function CustomerTable(props) {
             mb={4}
           >
             <Box flex="1" minW="240px">
-              <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                Client Name
-              </Text>
               <InputGroup>
                 <InputLeftElement>
                   <Icon as={MdSearch} color="blue.500" w="16px" h="16px" />
                 </InputLeftElement>
                 <Input
+                  size="sm"
                   variant="outline"
                   fontSize="sm"
                   bg={inputBg}
                   color={inputText}
                   fontWeight="500"
-                  _placeholder={{ color: placeholderColor, fontSize: "14px" }}
-                  borderRadius="10px"
+                  _placeholder={{ color: placeholderColor }}
                   placeholder="Search by client name..."
                   value={nameSearchValue}
                   onChange={(e) => setNameSearchValue(e.target.value)}
-                  border="2px"
+                  border="1px"
                   borderColor={borderColor}
                   _focus={{
                     borderColor: "blue.400",
@@ -746,21 +735,17 @@ export default function CustomerTable(props) {
             </Box>
 
             <Box>
-              <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                &nbsp;
-              </Text>
               <HStack spacing={3}>
                 {(hasAnyAdvanceFilter ||
                   nameSearchValue ||
                   sortOrder !== "alphabetical") && (
                   <Button
-                    size="md"
+                    size="sm"
                     variant="outline"
                     onClick={clearAllFiltersAndSorting}
                     colorScheme="red"
                     _hover={{ bg: "red.50" }}
-                    borderRadius="10px"
-                    border="2px"
+                    border="1px"
                   >
                     Clear All
                   </Button>
@@ -769,17 +754,13 @@ export default function CustomerTable(props) {
             </Box>
 
             <Box>
-              <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                Advanced Filters
-              </Text>
               <Button
-                size="md"
+                size="sm"
                 variant={hasAnyAdvanceFilter ? "solid" : "outline"}
                 colorScheme={hasAnyAdvanceFilter ? "blue" : "gray"}
                 leftIcon={<Icon as={MdFilterList} />}
                 onClick={() => setShowFilterFields(!showFilterFields)}
-                borderRadius="10px"
-                border="2px"
+                border="1px"
                 borderColor={borderColor}
               >
                 {showFilterFields ? "Hide Filters" : "Show Filters"}
@@ -787,17 +768,13 @@ export default function CustomerTable(props) {
             </Box>
 
             <Box>
-              <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                Sort Options
-              </Text>
               <Select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value)}
-                size="md"
+                size="sm"
                 bg={inputBg}
                 color={inputText}
-                borderRadius="8px"
-                border="2px"
+                border="1px"
                 borderColor={borderColor}
                 _focus={{
                   borderColor: "blue.400",
@@ -830,7 +807,7 @@ export default function CustomerTable(props) {
 
               <HStack spacing={6} flexWrap="wrap" align="flex-start" mb={4}>
                 <Box minW="200px" flex="1">
-                  <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                  <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                     Search overall
                   </Text>
                   <InputGroup>
@@ -838,22 +815,22 @@ export default function CustomerTable(props) {
                       <Icon as={MdSearch} color="blue.500" w="16px" h="16px" />
                     </InputLeftElement>
                     <Input
-                      variant="outline"
+                      size="sm"
+                  variant="outline"
                       fontSize="sm"
                       bg={inputBg}
                       color={inputText}
-                      borderRadius="8px"
                       placeholder="Search overall..."
                       value={overallSearchValue ?? ""}
                       onChange={(e) => setOverallSearchValue(e.target.value)}
-                      border="2px"
+                      border="1px"
                       borderColor={borderColor}
                       _focus={{
                         borderColor: "blue.400",
                         boxShadow: "0 0 0 1px rgba(66, 153, 225, 0.6)",
                       }}
                       _hover={{ borderColor: "blue.300" }}
-                      _placeholder={{ color: placeholderColor, fontSize: "14px" }}
+                      _placeholder={{ color: placeholderColor }}
                       pr={overallSearchValue ? "32px" : undefined}
                     />
                     {overallSearchValue && (
@@ -872,20 +849,20 @@ export default function CustomerTable(props) {
                 </Box>
 
                 <Box minW="200px" flex="1">
-                  <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                  <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                     Code
                   </Text>
                   <InputGroup>
                     <Input
-                      variant="outline"
+                      size="sm"
+                  variant="outline"
                       fontSize="sm"
                       bg={inputBg}
                       color={inputText}
-                      borderRadius="8px"
                       placeholder="e.g., CPH, ACME123..."
                       value={filters.client_code ?? ""}
                       onChange={(e) => handleFilterChange("client_code", e.target.value)}
-                      border="2px"
+                      border="1px"
                       borderColor={borderColor}
                       _focus={{
                         borderColor: "blue.400",
@@ -894,7 +871,7 @@ export default function CustomerTable(props) {
                       _hover={{
                         borderColor: "blue.300",
                       }}
-                      _placeholder={{ color: placeholderColor, fontSize: "14px" }}
+                      _placeholder={{ color: placeholderColor }}
                       pr={filters.client_code ? "32px" : undefined}
                     />
                     {filters.client_code && (
@@ -913,20 +890,20 @@ export default function CustomerTable(props) {
                 </Box>
 
                 <Box minW="200px" flex="1">
-                  <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                  <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                     Email
                   </Text>
                   <InputGroup>
                     <Input
-                      variant="outline"
+                      size="sm"
+                  variant="outline"
                       fontSize="sm"
                       bg={inputBg}
                       color={inputText}
-                      borderRadius="8px"
                       placeholder="e.g., example@email.com..."
                       value={filters.email ?? ""}
                       onChange={(e) => handleFilterChange("email", e.target.value)}
-                      border="2px"
+                      border="1px"
                       borderColor={borderColor}
                       _focus={{
                         borderColor: "blue.400",
@@ -935,7 +912,7 @@ export default function CustomerTable(props) {
                       _hover={{
                         borderColor: "blue.300",
                       }}
-                      _placeholder={{ color: placeholderColor, fontSize: "14px" }}
+                      _placeholder={{ color: placeholderColor }}
                       pr={filters.email ? "32px" : undefined}
                     />
                     {filters.email && (
@@ -955,7 +932,7 @@ export default function CustomerTable(props) {
 
                 {/* Follow up Filter */}
                 <Box minW="200px" flex="1">
-                  <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                  <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                     Follow up
                   </Text>
                   <HStack spacing={2}>
@@ -971,7 +948,7 @@ export default function CustomerTable(props) {
                     {filters.follow_up === "true" && (
                       <IconButton
                         aria-label="Clear Follow up"
-                        size="md"
+                        size="sm"
                         style={{ width: "32px", height: "32px" }}
                         variant="ghost"
                         icon={<Icon as={MdClose} />}
@@ -984,7 +961,7 @@ export default function CustomerTable(props) {
 
                 {/* Target list Filter */}
                 <Box minW="200px" flex="1">
-                  <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                  <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                     Target list
                   </Text>
                   <HStack spacing={2}>
@@ -1000,7 +977,7 @@ export default function CustomerTable(props) {
                     {filters.target_list === "true" && (
                       <IconButton
                         aria-label="Clear Target list"
-                        size="md"
+                        size="sm"
                         style={{ width: "32px", height: "32px" }}
                         variant="ghost"
                         icon={<Icon as={MdClose} />}
@@ -1015,7 +992,7 @@ export default function CustomerTable(props) {
               <HStack spacing={6} flexWrap="wrap" align="flex-start" mb={4}>
                 {CLIENT_DATE_FIELDS.map(({ key, label }) => (
                   <Box key={key} minW="300px" flex="1">
-                    <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                    <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                       {label}
                     </Text>
                     <HStack spacing={3} align="flex-start">
@@ -1034,17 +1011,16 @@ export default function CustomerTable(props) {
                                 fontSize="sm"
                                 bg={inputBg}
                                 color={inputText}
-                                borderRadius="8px"
-                                border="2px"
+                                border="1px"
                                 borderColor={borderColor}
-                                _placeholder={{ color: placeholderColor, fontSize: "14px" }}
+                                _placeholder={{ color: placeholderColor }}
                                 isInvalid={!!dateRangeErrors[key]}
                               />
                             </Box>
                             {filters[field] && (
                               <IconButton
                                 aria-label={`Clear ${label} ${side}`}
-                                size="md"
+                                size="sm"
                                 style={{ width: "32px", height: "32px" }}
                                 variant="ghost"
                                 icon={<Icon as={MdClose} />}
@@ -1071,7 +1047,6 @@ export default function CustomerTable(props) {
                   variant="outline"
                   colorScheme="blue"
                   onClick={onMatchOpen}
-                  borderRadius="8px"
                 >
                   View matching notes
                 </Button>
@@ -1080,8 +1055,8 @@ export default function CustomerTable(props) {
           )}
         </Box>
 
-        <Box
-          px="15px"
+        <Box bg={inputBg} border="1px" borderColor={borderColor} borderRadius="lg" overflow="hidden">
+          <Box
           maxH="600px"
           overflowX="auto"
           overflowY="auto"
@@ -1117,8 +1092,8 @@ export default function CustomerTable(props) {
                       {...column.getHeaderProps(column.getSortByToggleProps())}
                       border="1px"
                       borderColor={tableBorderColor}
-                      py="12px"
-                      px="16px"
+                      py={3}
+                      px={4}
                       key={index}
                       fontSize="12px"
                       fontWeight="600"
@@ -1368,8 +1343,8 @@ export default function CustomerTable(props) {
                             key={index}
                             borderRight="1px"
                             borderColor={tableBorderColor}
-                            py="12px"
-                            px="16px"
+                            py={3}
+                            px={4}
                             minW={cell.column.minWidth || "150px"}
                             w={cell.column.minWidth || "150px"}
                             {...tableCellProps}
@@ -1386,7 +1361,7 @@ export default function CustomerTable(props) {
           </Table>
         </Box>
 
-        <Flex px="25px" justify="space-between" align="center" py="20px" flexWrap="wrap" gap={4}>
+        <Flex px={4} py={3} borderTop="1px" borderColor={borderColor} justify="space-between" align="center" flexWrap="wrap" gap={4}>
           <Text fontSize="sm" color={tableTextColorSecondary}>
             Showing {paginationData.total_count === 0 ? 0 : ((paginationData.page - 1) * paginationData.page_size + 1)} to {Math.min(paginationData.page * paginationData.page_size, paginationData.total_count)} of {paginationData.total_count} results
           </Text>
@@ -1473,7 +1448,8 @@ export default function CustomerTable(props) {
             </HStack>
           </HStack>
         </Flex>
-      </Card>
+        </Box>
+      </Box>
 
       <Modal isOpen={isEditOpen} onClose={handleCancelEdit} size="6xl">
         <ModalOverlay bg="rgba(0, 0, 0, 0.6)" />

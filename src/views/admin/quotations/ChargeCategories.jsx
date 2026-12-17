@@ -271,7 +271,7 @@ export default function ChargeCategories() {
   return (
     <Box pt={{ base: "130px", md: "80px", xl: "80px" }}>
       <Flex justify="space-between" align="center" mb="4" flexWrap="wrap" gap="3">
-        <Text fontSize="xl" fontWeight="700" color={textColor}>
+        <Text fontSize="lg" fontWeight="700" color={textColor}>
           Charge Categories
         </Text>
         <HStack spacing="3" flexWrap="wrap">

@@ -867,14 +867,13 @@ export default function LedgerCost() {
   };
 
   const controlProps = {
-    size: "md",
-    h: "40px",
+    size: "sm",
     bg: inputBg,
   };
   const filterLabelProps = {
-    fontSize: "sm",
+    fontSize: "xs",
     fontWeight: "600",
-    mb: 2,
+    mb: 1,
   };
 
   const thProps = {
@@ -980,8 +979,8 @@ export default function LedgerCost() {
         const second = agentOptionSecondary(row.agent_detail);
         return (
           <>
-            <TruncatedText value={name} maxW="280px" wrap />
-            {second ? (
+            <TruncatedText value={name} maxW="280px" />
+            {second && second !== name ? (
               <Text fontSize="xs" color={mutedColor} maxW="280px" title={second}>
                 {second}
               </Text>
@@ -996,7 +995,7 @@ export default function LedgerCost() {
           (row.so_agent ? String(row.so_agent) : "");
         return soAgentName ? (
           <>
-            <TruncatedText value={soAgentName} maxW="200px" wrap />
+            <TruncatedText value={soAgentName} maxW="200px" />
             {row.so_agent_mismatch === true ? (
               <Badge colorScheme="orange" variant="subtle" fontSize="2xs" textTransform="none">
                 Differs from cost agent
@@ -1008,11 +1007,11 @@ export default function LedgerCost() {
         );
       }
       case "client":
-        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="260px" wrap />;
+        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="260px" />;
       case "vessel_name":
-        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="240px" wrap />;
+        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="240px" />;
       case "destination":
-        return <TruncatedText value={row.destination} maxW="260px" wrap />;
+        return <TruncatedText value={row.destination} maxW="260px" />;
       case "biz_category": {
         const bizKey = normalizeBizCategory(row.biz_category);
         const bizLabel = bizCategoryDisplay(row.biz_category, row.biz_category_label);
@@ -1148,12 +1147,42 @@ export default function LedgerCost() {
     [soColumn, ...listColumns].reduce((sum, col) => sum + parseInt(col.minW, 10), 0) + 160
   }px`;
 
+  // Show cancelled / Fetch all sit above the table, next to the selection tools
+  const listToggles = (
+    <HStack spacing={5} ml="auto" wrap="wrap">
+            <FormControl w="auto" display="flex" alignItems="center" gap={2}>
+        <Switch
+          id="cost-show-cancelled"
+          isChecked={showCancelled}
+          onChange={(e) => {
+            setShowCancelled(e.target.checked);
+            setPage(1);
+          }}
+        />
+        <FormLabel htmlFor="cost-show-cancelled" m={0} whiteSpace="nowrap" fontSize="xs" fontWeight="600">
+          Show cancelled
+        </FormLabel>
+      </FormControl>
+      <Box>
+        <LedgerFetchAllSwitch
+          isChecked={fetchAll}
+          hasFilters={hasAdvancedFilters || searchQuery !== ""}
+          totalCount={totalCount}
+          onChange={(checked) => {
+            setFetchAll(checked);
+            setPage(1);
+          }}
+        />
+      </Box>
+    </HStack>
+  );
+
   return (
-    <Box pt={{ base: "130px", md: "80px", xl: "80px" }} bg={pageBg} minH="100vh">
+    <Box pt={{ base: "130px", md: "80px", xl: "80px" }} bg={pageBg}>
       <Box px="25px" pb={8}>
-        <Flex justify="space-between" align={{ base: "flex-start", md: "center" }} mb={6} gap={4} wrap="wrap">
+        <Flex justify="space-between" align={{ base: "flex-start", md: "center" }} mb={4} gap={3} wrap="wrap">
           <Box>
-            <Heading size="lg" mb={1}>
+            <Heading as="h2" fontSize="lg" fontWeight="700" mb={1}>
               Cost DB
             </Heading>
             <Text fontSize="sm" color="gray.500">
@@ -1165,15 +1194,15 @@ export default function LedgerCost() {
           </Button>
         </Flex>
 
-        <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" p={{ base: 4, md: 5 }} mb={6}>
-          <Flex gap={4} align="flex-end" wrap="wrap">
+        <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" p={{ base: 3, md: 4 }} mb={4}>
+          <Flex gap={3} align="center" wrap="wrap">
             <FormControl flex="1" minW={{ base: "100%", md: "280px" }}>
-              <FormLabel {...filterLabelProps}>Search</FormLabel>
-              <InputGroup size="md">
-                <InputLeftElement h="40px" pointerEvents="none">
+              <InputGroup size="sm">
+                <InputLeftElement h="32px" pointerEvents="none">
                   <MdSearch color={searchIconColor} />
                 </InputLeftElement>
                 <Input
+                  aria-label="Search"
                   placeholder="Search SO, invoice number, destination, agent, agent code, company, client, client case ref..."
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
@@ -1181,7 +1210,7 @@ export default function LedgerCost() {
                   {...controlProps}
                 />
                 {searchValue && (
-                  <InputRightElement h="40px">
+                  <InputRightElement h="32px">
                     <IconButton
                       aria-label="Clear search"
                       icon={<MdClear />}
@@ -1194,15 +1223,14 @@ export default function LedgerCost() {
               </InputGroup>
             </FormControl>
 
-            <FormControl w={{ base: "100%", sm: "auto" }} minW="180px">
-              <FormLabel {...filterLabelProps}>Advanced Filters</FormLabel>
+            <FormControl w={{ base: "100%", sm: "auto" }} minW="150px">
               <Button
+                size="sm"
                 w="100%"
                 leftIcon={<Icon as={MdFilterList} />}
                 variant={hasAdvancedFilters || isAdvancedPanelOpen ? "solid" : "outline"}
                 colorScheme={hasAdvancedFilters || isAdvancedPanelOpen ? "blue" : "gray"}
                 onClick={handleToggleAdvancedFilters}
-                h="40px"
               >
                 {hasAdvancedFilters ? "Filters" : isAdvancedPanelOpen ? "Hide Filters" : "Show Filters"}
                 {hasAdvancedFilters && (
@@ -1215,44 +1243,15 @@ export default function LedgerCost() {
 
             {(hasAdvancedFilters || searchValue.trim() !== "") && (
               <FormControl w={{ base: "100%", sm: "auto" }}>
-                <FormLabel {...filterLabelProps} visibility="hidden">
-                  Clear
-                </FormLabel>
-                <Button size="sm" variant="outline" colorScheme="red" h="40px" onClick={handleClearAllFilters}>
+                <Button size="sm" variant="outline" colorScheme="red" onClick={handleClearAllFilters}>
                   Clear Filters
                 </Button>
               </FormControl>
             )}
 
-            <FormControl w={{ base: "100%", sm: "auto" }} display="flex" alignItems="center" gap={2} pb="6px">
-              <Switch
-                id="cost-show-cancelled"
-                isChecked={showCancelled}
-                onChange={(e) => {
-                  setShowCancelled(e.target.checked);
-                  setPage(1);
-                }}
-              />
-              <FormLabel htmlFor="cost-show-cancelled" m={0} whiteSpace="nowrap" {...filterLabelProps}>
-                Show cancelled
-              </FormLabel>
-            </FormControl>
-
-            <Box w={{ base: "100%", sm: "auto" }} pb="6px">
-              <LedgerFetchAllSwitch
-                isChecked={fetchAll}
-                hasFilters={hasAdvancedFilters || searchQuery !== ""}
-                totalCount={totalCount}
-                onChange={(checked) => {
-                  setFetchAll(checked);
-                  setPage(1);
-                }}
-              />
-            </Box>
-
-            <FormControl w={{ base: "100%", sm: "160px" }}>
-              <FormLabel {...filterLabelProps}>Page Size</FormLabel>
+            <FormControl w={{ base: "100%", sm: "130px" }}>
               <Select
+                aria-label="Page size"
                 isDisabled={useAll}
                 value={pageSize}
                 onChange={(e) => {
@@ -1283,7 +1282,6 @@ export default function LedgerCost() {
                 <HStack spacing={3} wrap="wrap">
                   <Button
                     size="sm"
-                    h="40px"
                     variant={activeDateCount > 0 ? "solid" : "outline"}
                     colorScheme={activeDateCount > 0 ? "blue" : "gray"}
                     leftIcon={<Icon as={MdDateRange} />}
@@ -1296,7 +1294,6 @@ export default function LedgerCost() {
                       size="sm"
                       variant="outline"
                       colorScheme="red"
-                      h="40px"
                       onClick={handleClearAdvancedFilters}
                     >
                       Clear All
@@ -1545,6 +1542,7 @@ export default function LedgerCost() {
               )}
                 </>
               )}
+            {listToggles}
             </Flex>
           )}
           <CostSelectionSummary
@@ -1553,6 +1551,11 @@ export default function LedgerCost() {
             hasFilters={hasAdvancedFilters || searchQuery !== ""}
             borderColor={tableBorderColor}
           />
+          {records.length === 0 && (
+            <Flex px={4} py={2} borderBottom="1px" borderColor={tableBorderColor}>
+              {listToggles}
+            </Flex>
+          )}
           {isLoading && records.length === 0 ? (
             <Flex justify="center" align="center" py={16}>
               <Spinner />
@@ -1578,6 +1581,8 @@ export default function LedgerCost() {
             <>
               <Box
                 overflowX="auto"
+                overflowY="auto"
+                maxH="600px"
                 opacity={isLoading ? 0.6 : 1}
                 aria-busy={isLoading}
                 sx={{
@@ -1586,7 +1591,7 @@ export default function LedgerCost() {
                 }}
               >
                 <Table size="sm" variant="simple" minW={tableMinW}>
-                  <Thead>
+                  <Thead position="sticky" top={0} zIndex={5}>
                     <Tr>
                       <Th {...thProps} position="sticky" left={0} zIndex={3} w={CHECKBOX_COL_W} minW={CHECKBOX_COL_W} px={3}>
                         <Checkbox

@@ -17,11 +17,18 @@ export const shouldShowDesktopNotification = ({ permission, enabled = true, hidd
 export const pickFreshMessages = (messages = [], previousMaxId = 0) =>
   messages.filter((m) => m && !m.is_mine && m.id > previousMaxId);
 
-export const buildNotificationContent = (message) => ({
-  title: message?.sender?.name || "New chat message",
-  body: messagePreview(message),
-  tag: `chat-${message?.id}`,
-});
+export const NOTIFICATION_TITLE = "Narvi Maritime";
+
+// Branded heading; the sender goes into the body so the title stays constant
+export const buildNotificationContent = (message) => {
+  const sender = message?.sender?.name;
+  const preview = messagePreview(message);
+  return {
+    title: NOTIFICATION_TITLE,
+    body: sender ? `${sender}: ${preview}` : preview,
+    tag: `chat-${message?.id}`,
+  };
+};
 
 // Shows one desktop notification per message (at most MAX_NOTIFICATIONS_PER_POLL, newest),
 // calls onClick(message) when it is clicked. Returns the notifications shown.
@@ -32,7 +39,7 @@ export const showChatNotifications = (messages = [], onClick) => {
     const notification = new window.Notification(title, {
       body,
       tag,
-      icon: `${process.env.PUBLIC_URL || ""}/favicon.ico`,
+      icon: require("assets/img/white-bg-ship-logo.webp"),
     });
     notification.onclick = () => {
       window.focus();

@@ -27,7 +27,7 @@ function FloatingChatButton() {
 
   if (!canChat) return null;
   const hasNew = unread > 0;
-  const label = hasNew ? `${unread} new chat message${unread > 1 ? "s" : ""}` : "Open Team Chat";
+  const label = hasNew ? "New chat messages" : "Open Team Chat";
 
   return (
     <Box
@@ -59,20 +59,13 @@ function FloatingChatButton() {
           position="absolute"
           top="-2px"
           right="-2px"
-          minW="18px"
-          h="18px"
-          px="4px"
+          boxSize="12px"
           borderRadius="full"
           bg="red.500"
-          color="white"
-          fontSize="11px"
-          fontWeight="700"
-          lineHeight="18px"
-          textAlign="center"
+          border="2px solid"
+          borderColor="white"
           pointerEvents="none"
-        >
-          {unread > 9 ? "9+" : unread}
-        </Box>
+        />
       )}
     </Box>
   );

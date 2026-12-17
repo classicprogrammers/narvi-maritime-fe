@@ -101,9 +101,15 @@ export const globalStyles = {
         "@media (min-width: 1700px)": { fontSize: "13.5px" },
         "@media (min-width: 1024px) and (max-width: 1699px)": { fontSize: "12.6px" },
       },
-      // Table headers and cells all use the base text size, whatever size a screen set on them
-      ".chakra-table th, .chakra-table th *, .chakra-table td, .chakra-table td *": {
+      // Table cells use the base text size, whatever size a screen set on them
+      ".chakra-table td, .chakra-table td *": {
         fontSize: "sm",
+      },
+      // Uppercase headings look bigger than the data under them, so they are a touch smaller with the data's spacing
+      ".chakra-table th, .chakra-table th *": {
+        fontSize: "calc(0.9375rem * 0.9)",
+        letterSpacing: "0.02em",
+        fontWeight: "600",
       },
       // Strong keyboard-focus indicator across the app.
       // Keeps tab navigation visible on inputs, selects, buttons, links, etc.

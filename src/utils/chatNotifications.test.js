@@ -37,10 +37,10 @@ describe("pickFreshMessages", () => {
 });
 
 describe("buildNotificationContent", () => {
-  it("uses sender name, preview and a per-message tag", () => {
+  it("uses the brand title, sender + preview body and a per-message tag", () => {
     expect(buildNotificationContent({ id: 9, sender: { name: "Ali" }, body: "hello" })).toEqual({
-      title: "Ali",
-      body: "hello",
+      title: "Narvi Maritime",
+      body: "Ali: hello",
       tag: "chat-9",
     });
   });
@@ -51,7 +51,7 @@ describe("buildNotificationContent", () => {
       body: "",
       attachment: { name: "a.pdf", mimetype: "application/pdf" },
     });
-    expect(c.body).toBe("📎 a.pdf");
+    expect(c.body).toBe("Sara: 📎 a.pdf");
   });
 });
 
@@ -80,7 +80,9 @@ describe("Notification API", () => {
     const onClick = jest.fn();
     const msgs = [1, 2, 3, 4].map((id) => ({ id, sender: { name: `U${id}` }, body: `m${id}` }));
     showChatNotifications(msgs, onClick);
-    expect(created.map((n) => n.title)).toEqual(["U2", "U3", "U4"]);
+    expect(created.map((n) => n.opts.body)).toEqual(["U2: m2", "U3: m3", "U4: m4"]);
+    expect(created[0].title).toBe("Narvi Maritime");
+    expect(created[0].opts.icon).toBeTruthy();
     created[0].onclick();
     expect(onClick).toHaveBeenCalledWith(msgs[1]);
     expect(created[0].close).toHaveBeenCalled();

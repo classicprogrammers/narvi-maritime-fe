@@ -48,7 +48,6 @@ import {
 } from "react-table";
 
 // Custom components
-import Card from "components/card/Card";
 import SearchableSelect from "components/forms/SearchableSelect";
 import { useVendor } from "redux/hooks/useVendor";
 import { useToast } from "@chakra-ui/react";
@@ -712,21 +711,16 @@ export default function VendorsTable(props) {
 
   return (
     <>
-      <Card
-        direction="column"
-        w="100%"
-        px="0px"
-        overflowX={{ sm: "scroll", lg: "hidden" }}
-      >
-        <Flex px="25px" justify="space-between" mb="20px" align="center">
-          <Text
-            color={textColor}
-            fontSize="22px"
-            fontWeight="700"
-            lineHeight="100%"
-          >
-            Agent Management
-          </Text>
+      <Box w="100%">
+        <Flex justify="space-between" align="center" mb={4} flexWrap="wrap" gap={3}>
+          <Box>
+            <Text color={textColor} fontSize="lg" fontWeight="700">
+              Agent Management
+            </Text>
+            <Text fontSize="sm" color={tableTextColorSecondary}>
+              Agent directory and contact details
+            </Text>
+          </Box>
           <HStack spacing={3}>
             <Button
               leftIcon={<Icon as={MdAdd} />}
@@ -743,12 +737,10 @@ export default function VendorsTable(props) {
 
         {/* Enhanced Filter & Sort Section */}
         <Box
-          px="25px"
-          mb="20px"
-          mx="15px"
+          mb="3"
           bg={inputBg}
-          borderRadius="16px"
-          p="24px"
+          borderRadius="lg"
+          p="4"
           border="1px"
           borderColor={borderColor}
         >
@@ -762,25 +754,22 @@ export default function VendorsTable(props) {
           >
             {/* Company Name search (API key: name) */}
             <Box flex="1" minW="240px">
-              <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                Company Name
-              </Text>
               <InputGroup>
                 <InputLeftElement>
                   <Icon as={MdSearch} color="blue.500" w="16px" h="16px" />
                 </InputLeftElement>
                 <Input
+                  size="sm"
                   variant="outline"
                   fontSize="sm"
                   bg={inputBg}
                   color={inputText}
                   fontWeight="500"
-                  _placeholder={{ color: placeholderColor, fontSize: "14px" }}
-                  borderRadius="10px"
+                  _placeholder={{ color: placeholderColor }}
                   placeholder="Search by company name..."
                   value={nameSearchValue}
                   onChange={(e) => setNameSearchValue(e.target.value)}
-                  border="2px"
+                  border="1px"
                   borderColor={borderColor}
                   _focus={{
                     borderColor: "blue.400",
@@ -807,9 +796,6 @@ export default function VendorsTable(props) {
             </Box>
 
             <Box>
-              <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                &nbsp;
-              </Text>
               <HStack spacing={3}>
                 {(filters.agent_id ||
                   filters.agent_type ||
@@ -819,13 +805,12 @@ export default function VendorsTable(props) {
                   overallSearchValue ||
                   sortOrder !== "alphabetical") && (
                     <Button
-                      size="md"
+                      size="sm"
                       variant="outline"
                       onClick={clearAllFiltersAndSorting}
                       colorScheme="red"
                       _hover={{ bg: "red.50" }}
-                      borderRadius="10px"
-                      border="2px"
+                      border="1px"
                     >
                       Clear All
                     </Button>
@@ -834,11 +819,8 @@ export default function VendorsTable(props) {
             </Box>
 
             <Box>
-              <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                Advanced Filters
-              </Text>
               <Button
-                size="md"
+                size="sm"
                 variant={
                   filters.agent_id ||
                   filters.agent_type ||
@@ -859,8 +841,7 @@ export default function VendorsTable(props) {
                 }
                 leftIcon={<Icon as={MdFilterList} />}
                 onClick={() => setShowFilterFields(!showFilterFields)}
-                borderRadius="10px"
-                border="2px"
+                border="1px"
                 borderColor={borderColor}
               >
                 {showFilterFields ? "Hide Filters" : "Show Filters"}
@@ -868,17 +849,13 @@ export default function VendorsTable(props) {
             </Box>
 
             <Box>
-              <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                Sort Options
-              </Text>
               <Select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value)}
-                size="md"
+                size="sm"
                 bg={inputBg}
                 color={inputText}
-                borderRadius="8px"
-                border="2px"
+                border="1px"
                 borderColor={borderColor}
                 _focus={{
                   borderColor: "blue.400",
@@ -912,7 +889,7 @@ export default function VendorsTable(props) {
               <HStack spacing={6} flexWrap="wrap" align="flex-start">
                 {/* Search overall */}
                 <Box minW="200px" flex="1">
-                  <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                  <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                     Search overall
                   </Text>
                   <InputGroup>
@@ -920,19 +897,19 @@ export default function VendorsTable(props) {
                       <Icon as={MdSearch} color="blue.500" w="16px" h="16px" />
                     </InputLeftElement>
                     <Input
-                      variant="outline"
+                      size="sm"
+                  variant="outline"
                       fontSize="sm"
                       bg={inputBg}
                       color={inputText}
-                      borderRadius="8px"
                       placeholder="Search overall..."
                       value={overallSearchValue ?? ""}
                       onChange={(e) => setOverallSearchValue(e.target.value)}
-                      border="2px"
+                      border="1px"
                       borderColor={borderColor}
                       _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px rgba(66, 153, 225, 0.6)" }}
                       _hover={{ borderColor: "blue.300" }}
-                      _placeholder={{ color: placeholderColor, fontSize: "14px" }}
+                      _placeholder={{ color: placeholderColor }}
                       pr={overallSearchValue ? "32px" : undefined}
                     />
                     {overallSearchValue && (
@@ -952,24 +929,24 @@ export default function VendorsTable(props) {
 
                 {/* Agent ID Filter */}
                 <Box minW="200px" flex="1">
-                  <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                  <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                     Agent ID
                   </Text>
                   <InputGroup>
                     <Input
-                      variant="outline"
+                      size="sm"
+                  variant="outline"
                       fontSize="sm"
                       bg={inputBg}
                       color={inputText}
-                      borderRadius="8px"
                       placeholder="e.g., ABC, XYZ..."
                       value={filters.agent_id ?? ""}
                       onChange={(e) => handleFilterChange("agent_id", e.target.value)}
-                      border="2px"
+                      border="1px"
                       borderColor={borderColor}
                       _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px rgba(66, 153, 225, 0.6)" }}
                       _hover={{ borderColor: "blue.300" }}
-                      _placeholder={{ color: placeholderColor, fontSize: "14px" }}
+                      _placeholder={{ color: placeholderColor }}
                       pr={filters.agent_id ? "32px" : undefined}
                     />
                     {filters.agent_id && (
@@ -989,24 +966,24 @@ export default function VendorsTable(props) {
 
                 {/* Agent Type Filter */}
                 <Box minW="200px" flex="1">
-                  <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                  <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                     Agent Type
                   </Text>
                   <InputGroup>
                     <Input
-                      variant="outline"
+                      size="sm"
+                  variant="outline"
                       fontSize="sm"
                       bg={inputBg}
                       color={inputText}
-                      borderRadius="8px"
                       placeholder="e.g., Forwarder, Carrier..."
                       value={filters.agent_type ?? ""}
                       onChange={(e) => handleFilterChange("agent_type", e.target.value)}
-                      border="2px"
+                      border="1px"
                       borderColor={borderColor}
                       _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px rgba(66, 153, 225, 0.6)" }}
                       _hover={{ borderColor: "blue.300" }}
-                      _placeholder={{ color: placeholderColor, fontSize: "14px" }}
+                      _placeholder={{ color: placeholderColor }}
                       pr={filters.agent_type ? "32px" : undefined}
                     />
                     {filters.agent_type && (
@@ -1026,7 +1003,7 @@ export default function VendorsTable(props) {
 
                 {/* Country Filter - searchable select */}
                 <Box minW="200px" flex="1">
-                  <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                  <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                     Country
                   </Text>
                   <HStack spacing={1} align="stretch">
@@ -1046,7 +1023,7 @@ export default function VendorsTable(props) {
                     {filters.country && (
                       <IconButton
                         aria-label="Clear Country"
-                        size="md"
+                        size="sm"
                         style={{ width: "32px", height: "32px" }}
                         variant="ghost"
                         icon={<Icon as={MdClose} />}
@@ -1059,7 +1036,7 @@ export default function VendorsTable(props) {
 
                 {/* Approved Agent Filter */}
                 <Box minW="200px" flex="1">
-                  <Text fontSize="sm" fontWeight="500" color={textColor} mb={2}>
+                  <Text fontSize="xs" fontWeight="500" color={textColor} mb={1}>
                     Approved Agent
                   </Text>
                   <Box>
@@ -1082,8 +1059,8 @@ export default function VendorsTable(props) {
           )}
         </Box>
 
-        <Box
-          px="15px"
+        <Box bg={inputBg} border="1px" borderColor={borderColor} borderRadius="lg" overflow="hidden">
+          <Box
           maxH="600px"
           overflowX="auto"
           overflowY="auto"
@@ -1119,8 +1096,8 @@ export default function VendorsTable(props) {
                       {...column.getHeaderProps(column.getSortByToggleProps())}
                       border="1px"
                       borderColor={tableBorderColor}
-                      py="12px"
-                      px="16px"
+                      py={3}
+                      px={4}
                       key={index}
                       fontSize="12px"
                       fontWeight="600"
@@ -1475,8 +1452,8 @@ export default function VendorsTable(props) {
                             key={index}
                             borderRight="1px"
                             borderColor={tableBorderColor}
-                            py="12px"
-                            px="16px"
+                            py={3}
+                            px={4}
                             {...tableCellProps}
                           >
                             {data}
@@ -1492,7 +1469,7 @@ export default function VendorsTable(props) {
         </Box>
 
         {/* Backend Pagination */}
-        <Flex px="25px" justify="space-between" align="center" py="20px" flexWrap="wrap" gap={4}>
+        <Flex px={4} py={3} borderTop="1px" borderColor={borderColor} justify="space-between" align="center" flexWrap="wrap" gap={4}>
           <Text fontSize="sm" color={tableTextColorSecondary}>
             Showing {paginationData.total_count === 0 ? 0 : ((paginationData.page - 1) * paginationData.page_size + 1)} to {Math.min(paginationData.page * paginationData.page_size, paginationData.total_count)} of {paginationData.total_count} results
           </Text>
@@ -1573,7 +1550,8 @@ export default function VendorsTable(props) {
             </HStack>
           </HStack>
         </Flex>
-      </Card>
+        </Box>
+      </Box>
 
       <Modal isOpen={isEditOpen} onClose={handleCancelEdit}>
         <ModalOverlay bg="rgba(0, 0, 0, 0.6)" />

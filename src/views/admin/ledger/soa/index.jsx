@@ -193,10 +193,10 @@ export default function LedgerSoa() {
   const canExport = rows.length > 0 && !isStale && !isExporting;
 
   return (
-    <Box pt={{ base: "130px", md: "80px", xl: "80px" }} bg={pageBg} minH="100vh">
+    <Box pt={{ base: "130px", md: "80px", xl: "80px" }} bg={pageBg}>
       <Box px="25px" pb={8}>
         <Box mb={6}>
-          <Heading size="lg" mb={1}>
+          <Heading as="h2" fontSize="lg" fontWeight="700" mb={1}>
             Statement of Account
           </Heading>
           <Text fontSize="sm" color="gray.500">
@@ -204,13 +204,13 @@ export default function LedgerSoa() {
           </Text>
         </Box>
 
-        <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" p={{ base: 4, md: 5 }} mb={6}>
+        <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" p={{ base: 3, md: 4 }} mb={4}>
           <Flex gap={4} align="flex-end" wrap="wrap">
             <FormControl w={{ base: "100%", sm: "180px" }} isRequired>
               <FormLabel fontSize="sm" fontWeight="600">
                 SOA date
               </FormLabel>
-              <Input type="date" h="40px" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} />
+              <Input type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} />
             </FormControl>
             <FormControl flex="1" minW={{ base: "100%", md: "260px" }}>
               <FormLabel fontSize="sm" fontWeight="600">
@@ -221,12 +221,10 @@ export default function LedgerSoa() {
                 onChange={(value) => setClientId(value || "")}
                 options={clientOptions}
                 placeholder="All clients"
-                size="md"
-                h="40px"
+                size="sm"
               />
             </FormControl>
             <Button
-              h="40px"
               colorScheme="blue"
               leftIcon={<Icon as={MdSearch} />}
               onClick={handleLoad}
@@ -235,7 +233,7 @@ export default function LedgerSoa() {
             >
               Load invoices
             </Button>
-            <Button h="40px" variant="outline" leftIcon={<Icon as={MdRefresh} />} onClick={handleReset} isDisabled={isLoading}>
+            <Button variant="outline" leftIcon={<Icon as={MdRefresh} />} onClick={handleReset} isDisabled={isLoading}>
               Reset
             </Button>
           </Flex>
@@ -247,7 +245,6 @@ export default function LedgerSoa() {
                   Currency
                 </FormLabel>
                 <Select
-                  h="40px"
                   value={currency}
                   placeholder={currencies.length ? "Select currency" : "No invoices"}
                   onChange={(e) => setCurrency(e.target.value)}
@@ -262,7 +259,6 @@ export default function LedgerSoa() {
               </FormControl>
               <HStack spacing={3} ml="auto">
                 <Button
-                  h="40px"
                   variant="outline"
                   leftIcon={<Icon as={MdPictureAsPdf} />}
                   onClick={() => handleExport("pdf")}
@@ -271,7 +267,6 @@ export default function LedgerSoa() {
                   PDF
                 </Button>
                 <Button
-                  h="40px"
                   variant="outline"
                   leftIcon={<Icon as={MdFileDownload} />}
                   onClick={() => handleExport("excel")}
@@ -311,9 +306,9 @@ export default function LedgerSoa() {
               No outstanding {currency} invoices up to {formatDateDMY(loadedFor.asOfDate)}.
             </Text>
           ) : (
-            <Box overflowX="auto">
+            <Box overflowX="auto" overflowY="auto" maxH="600px">
               <Table size="sm" variant="simple" minW="1100px">
-                <Thead>
+                <Thead position="sticky" top={0} zIndex={5}>
                   <Tr>
                     {SOA_COLUMNS.map((column) => (
                       <Th key={column.key} bg={headBg} isNumeric={column.type === "number" || column.type === "days"} whiteSpace="nowrap">

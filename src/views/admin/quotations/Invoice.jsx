@@ -279,11 +279,12 @@ export default function Invoice() {
     <Box pt={{ base: "130px", md: "80px", xl: "80px" }}>
       <Card>
         <Flex mb="20px" align="center" justify="space-between" flexWrap="wrap" gap={3}>
-          <Text color={textColor} fontSize="2xl" fontWeight="700">
+          <Text color={textColor} fontSize="lg" fontWeight="700">
             Invoice
           </Text>
           <HStack spacing={3}>
             <Button
+              size="sm"
               colorScheme="blue"
               leftIcon={<Icon as={MdPictureAsPdf} />}
               onClick={handleOpenPdfPreview}

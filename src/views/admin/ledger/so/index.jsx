@@ -279,14 +279,13 @@ export default function LedgerSo() {
   };
 
   const controlProps = {
-    size: "md",
-    h: "40px",
+    size: "sm",
     bg: inputBg,
   };
   const filterLabelProps = {
-    fontSize: "sm",
+    fontSize: "xs",
     fontWeight: "600",
-    mb: 2,
+    mb: 1,
   };
   const thProps = {
     py: 3,
@@ -313,11 +312,11 @@ export default function LedgerSo() {
   const displaySo = (row) => displaySoNumber(row) || "—";
 
   return (
-    <Box pt={{ base: "130px", md: "80px", xl: "80px" }} bg={pageBg} minH="100vh">
+    <Box pt={{ base: "130px", md: "80px", xl: "80px" }} bg={pageBg}>
       <Box px="25px" pb={8}>
-        <Flex justify="space-between" align={{ base: "flex-start", md: "center" }} mb={6} gap={4} wrap="wrap">
+        <Flex justify="space-between" align={{ base: "flex-start", md: "center" }} mb={4} gap={3} wrap="wrap">
           <Box>
-            <Heading size="lg" mb={1}>
+            <Heading as="h2" fontSize="lg" fontWeight="700" mb={1}>
               SO Ledger
             </Heading>
             <Text fontSize="sm" color="gray.500">
@@ -326,15 +325,15 @@ export default function LedgerSo() {
           </Box>
         </Flex>
 
-        <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" p={{ base: 4, md: 5 }} mb={6}>
-          <Flex gap={4} align="flex-end" wrap="wrap">
+        <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" p={{ base: 3, md: 4 }} mb={4}>
+          <Flex gap={3} align="center" wrap="wrap">
             <FormControl flex="1" minW={{ base: "100%", md: "280px" }}>
-              <FormLabel {...filterLabelProps}>Search</FormLabel>
-              <InputGroup size="md">
-                <InputLeftElement h="40px" pointerEvents="none">
+              <InputGroup size="sm">
+                <InputLeftElement h="32px" pointerEvents="none">
                   <MdSearch color={searchIconColor} />
                 </InputLeftElement>
                 <Input
+                  aria-label="Search"
                   placeholder="Search SO #, destination, client, vessel..."
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
@@ -342,7 +341,7 @@ export default function LedgerSo() {
                   {...controlProps}
                 />
                 {searchValue && (
-                  <InputRightElement h="40px">
+                  <InputRightElement h="32px">
                     <IconButton
                       aria-label="Clear search"
                       icon={<MdClear />}
@@ -355,15 +354,14 @@ export default function LedgerSo() {
               </InputGroup>
             </FormControl>
 
-            <FormControl w={{ base: "100%", sm: "auto" }} minW="180px">
-              <FormLabel {...filterLabelProps}>Advanced Filters</FormLabel>
+            <FormControl w={{ base: "100%", sm: "auto" }} minW="150px">
               <Button
+                size="sm"
                 w="100%"
                 leftIcon={<Icon as={MdFilterList} />}
                 variant={hasAdvancedFilters || isAdvancedPanelOpen ? "solid" : "outline"}
                 colorScheme={hasAdvancedFilters || isAdvancedPanelOpen ? "blue" : "gray"}
                 onClick={handleToggleAdvancedFilters}
-                h="40px"
               >
                 {hasAdvancedFilters ? "Filters" : isAdvancedPanelOpen ? "Hide Filters" : "Show Filters"}
                 {hasAdvancedFilters && (
@@ -374,8 +372,7 @@ export default function LedgerSo() {
               </Button>
             </FormControl>
 
-            <FormControl w={{ base: "100%", sm: "160px" }}>
-              <FormLabel {...filterLabelProps}>Page Size</FormLabel>
+            <FormControl w={{ base: "100%", sm: "130px" }}>
               <Select
                 value={pageSize}
                 onChange={(e) => {
@@ -398,7 +395,7 @@ export default function LedgerSo() {
                   Filter by specific fields
                 </Text>
                 {hasAdvancedFilters && (
-                  <Button size="sm" variant="outline" colorScheme="red" h="40px" onClick={handleClearAdvancedFilters}>
+                  <Button size="sm" variant="outline" colorScheme="red" onClick={handleClearAdvancedFilters}>
                     Clear All
                   </Button>
                 )}
@@ -501,7 +498,7 @@ export default function LedgerSo() {
                 }}
               >
                 <Table size="sm" variant="simple" minW="1480px">
-                  <Thead>
+                  <Thead position="sticky" top={0} zIndex={5}>
                     <Tr>
                       <Th {...thProps} position="sticky" left={0} zIndex={3} minW="120px">
                         SO Number

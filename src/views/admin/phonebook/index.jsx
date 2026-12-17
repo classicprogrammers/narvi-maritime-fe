@@ -299,7 +299,7 @@ const Phonebook = () => {
     <Box pt={{ base: "130px", md: "80px", xl: "80px" }}>
       <Card direction="column" w="100%" px="0px" overflowX={{ sm: "scroll", lg: "hidden" }}>
         <Flex px="25px" justify="space-between" mb="20px" align="center">
-          <Text color={textColor} fontSize="22px" fontWeight="700" lineHeight="100%">
+          <Text color={textColor} fontSize="lg" fontWeight="700">
             Phonebook
           </Text>
         </Flex>
@@ -312,21 +312,21 @@ const Phonebook = () => {
                 <option value="client">Client</option>
                 <option value="agent">Agent</option>
               </Select>
-              <Input placeholder="Company name" value={company} onChange={(e) => setCompany(e.target.value)} bg={inputBg} w={{ base: "100%", md: "200px" }} minW={{ base: "0", md: "200px" }} />
-              <Input placeholder="People name" value={personName} onChange={(e) => setPersonName(e.target.value)} bg={inputBg} w={{ base: "100%", md: "200px" }} minW={{ base: "0", md: "200px" }} />
-              <Input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} bg={inputBg} w={{ base: "100%", md: "200px" }} minW={{ base: "0", md: "200px" }} />
-              <Input placeholder="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} bg={inputBg} w={{ base: "100%", md: "200px" }} minW={{ base: "0", md: "200px" }} />
-              <Input placeholder="DB ID / Code" value={dbId} onChange={(e) => setDbId(e.target.value)} bg={inputBg} w={{ base: "100%", md: "200px" }} minW={{ base: "0", md: "200px" }} />
-              <Button leftIcon={<Icon as={MdSearch} />} onClick={fetchData} isLoading={isLoading} colorScheme="blue">Refresh</Button>
+              <Input size="sm" placeholder="Company name" value={company} onChange={(e) => setCompany(e.target.value)} bg={inputBg} w={{ base: "100%", md: "200px" }} minW={{ base: "0", md: "200px" }} />
+              <Input size="sm" placeholder="People name" value={personName} onChange={(e) => setPersonName(e.target.value)} bg={inputBg} w={{ base: "100%", md: "200px" }} minW={{ base: "0", md: "200px" }} />
+              <Input size="sm" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} bg={inputBg} w={{ base: "100%", md: "200px" }} minW={{ base: "0", md: "200px" }} />
+              <Input size="sm" placeholder="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} bg={inputBg} w={{ base: "100%", md: "200px" }} minW={{ base: "0", md: "200px" }} />
+              <Input size="sm" placeholder="DB ID / Code" value={dbId} onChange={(e) => setDbId(e.target.value)} bg={inputBg} w={{ base: "100%", md: "200px" }} minW={{ base: "0", md: "200px" }} />
+              <Button size="sm" leftIcon={<Icon as={MdSearch} />} onClick={fetchData} isLoading={isLoading} colorScheme="blue">Refresh</Button>
               {hasActiveFilters && (
-                <Button leftIcon={<Icon as={MdClear} />} onClick={handleClearAll} variant="outline" colorScheme="red" _hover={{ bg: "red.50" }}>
+                <Button size="sm" leftIcon={<Icon as={MdClear} />} onClick={handleClearAll} variant="outline" colorScheme="red" _hover={{ bg: "red.50" }}>
                   Clear All
                 </Button>
               )}
             </HStack>
 
             <Box border="1px" borderColor={borderColor} borderRadius="md" overflow="hidden" bg={tableScrollBg}>
-              <Box maxH="500px" overflowY="auto" overflowX="auto">
+              <Box maxH="600px" overflowY="auto" overflowX="auto">
                 <Table size="sm">
                   <Thead position="sticky" top={0} zIndex={1} bg={theadBg} boxShadow="sm">
                     <Tr>

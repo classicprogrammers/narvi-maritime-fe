@@ -88,7 +88,7 @@ export default function NavbarChat() {
     if (onChatPage || document.hidden) return;
     fresh.slice(-2).forEach((m) => {
       toast({
-        position: "top-right",
+        position: "top",
         duration: 6000,
         render: ({ onClose }) => (
           <Flex

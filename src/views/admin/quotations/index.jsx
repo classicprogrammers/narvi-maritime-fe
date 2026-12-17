@@ -26,7 +26,6 @@ import {
 } from "@chakra-ui/react";
 import { MdAdd, MdClose, MdDelete, MdEdit, MdFilterList, MdSearch } from "react-icons/md";
 import { useHistory } from "react-router-dom";
-import Card from "components/card/Card";
 import SearchableSelect from "components/forms/SearchableSelect";
 import {
   deleteNarviQuotation,
@@ -123,8 +122,7 @@ export default function Quotations() {
     fontSize: "sm",
     bg: inputBg,
     color: inputText,
-    borderRadius: "8px",
-    border: "2px",
+    border: "1px",
     borderColor: borderColor,
     _focus: {
       borderColor: "blue.400",
@@ -369,11 +367,16 @@ export default function Quotations() {
   return (
     <Box pt={{ base: "130px", md: "80px", xl: "80px" }}>
       <VStack spacing={6} align="stretch">
-        <Card direction="column" w="100%" px="0px" overflowX={{ sm: "scroll", lg: "hidden" }}>
-          <Flex px="25px" justify="space-between" mb="20px" align="center">
-            <Text color={textColor} fontSize="22px" fontWeight="700" lineHeight="100%">
-              Quotations
-            </Text>
+        <Box w="100%">
+          <Flex justify="space-between" align="center" mb={4} flexWrap="wrap" gap={3}>
+            <Box>
+              <Text color={textColor} fontSize="lg" fontWeight="700">
+                Quotations
+              </Text>
+              <Text fontSize="sm" color={tableTextColorSecondary}>
+                Quotes, revisions and acceptance status
+              </Text>
+            </Box>
             <Button
               leftIcon={<Icon as={MdAdd} />}
               colorScheme="blue"
@@ -385,27 +388,22 @@ export default function Quotations() {
           </Flex>
 
           <Box
-            px="25px"
-            mb="20px"
+            mb="3"
             bg={inputBg}
-            borderRadius="16px"
-            p="24px"
+            borderRadius="lg"
+            p="4"
             border="1px"
-            mx="15px"
             borderColor={borderColor}
           >
             <HStack spacing={6} justify="space-between" align="center" flexWrap="wrap" mb={4}>
               <Box flex="1" minW="240px">
-                <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                  Search Quotations
-                </Text>
                 <InputGroup>
                   <InputLeftElement>
                     <Icon as={MdSearch} color="blue.500" w="16px" h="16px" />
                   </InputLeftElement>
                   <Input
+                    size="sm"
                     {...filterInputProps}
-                    borderRadius="10px"
                     placeholder="Search reference, client, vessel, SO..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
@@ -427,18 +425,14 @@ export default function Quotations() {
               </Box>
 
               <Box>
-                <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                  &nbsp;
-                </Text>
                 {hasAnyFilter && (
                   <Button
-                    size="md"
+                    size="sm"
                     variant="outline"
                     onClick={clearFilters}
                     colorScheme="red"
                     _hover={{ bg: "red.50" }}
-                    borderRadius="10px"
-                    border="2px"
+                    border="1px"
                   >
                     Clear All
                   </Button>
@@ -446,17 +440,13 @@ export default function Quotations() {
               </Box>
 
               <Box>
-                <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                  Advanced Filters
-                </Text>
                 <Button
-                  size="md"
+                  size="sm"
                   variant={hasAnyAdvanceFilter ? "solid" : "outline"}
                   colorScheme={hasAnyAdvanceFilter ? "blue" : "gray"}
                   leftIcon={<Icon as={MdFilterList} />}
                   onClick={() => setShowFilterFields(!showFilterFields)}
-                  borderRadius="10px"
-                  border="2px"
+                  border="1px"
                   borderColor={borderColor}
                 >
                   {showFilterFields ? "Hide Filters" : "Show Filters"}
@@ -464,20 +454,16 @@ export default function Quotations() {
               </Box>
 
               <Box>
-                <Text fontSize="sm" fontWeight="600" color={textColor} mb={2}>
-                  Page Size
-                </Text>
                 <Select
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
                     setPage(1);
                   }}
-                  size="md"
+                  size="sm"
                   bg={inputBg}
                   color={inputText}
-                  borderRadius="8px"
-                  border="2px"
+                  border="1px"
                   borderColor={borderColor}
                   _focus={{
                     borderColor: "blue.400",
@@ -583,7 +569,7 @@ export default function Quotations() {
             )}
           </Box>
 
-          <HStack spacing={2} px="25px" mb={4} flexWrap="wrap">
+          <HStack spacing={2} mb={3} flexWrap="wrap">
             {QUOTATION_STATE_TABS.map((tab) => (
               <Button
                 key={tab.id || "all"}
@@ -601,7 +587,8 @@ export default function Quotations() {
             ))}
           </HStack>
 
-          <Box px="15px" maxH="65vh" overflow="auto">
+          <Box bg={inputBg} border="1px" borderColor={borderColor} borderRadius="lg" overflow="hidden">
+          <Box maxH="600px" overflow="auto">
             <Table variant="unstyled" size="sm" minW="1000px" layout="fixed">
               <Thead bg={tableHeaderBg} position="sticky" top={0} zIndex={1} boxShadow="sm">
                 <Tr>
@@ -728,7 +715,7 @@ export default function Quotations() {
             </Table>
           </Box>
 
-          <Flex px="25px" justify="space-between" align="center" py="20px" flexWrap="wrap" gap={4}>
+          <Flex px={4} py={3} borderTop="1px" borderColor={borderColor} justify="space-between" align="center" flexWrap="wrap" gap={4}>
             <Text fontSize="sm" color={tableTextColorSecondary}>
               Showing {totalCount === 0 ? 0 : (page - 1) * pageSize + 1} to{" "}
               {Math.min(page * pageSize, totalCount)} of {totalCount} results
@@ -761,7 +748,8 @@ export default function Quotations() {
               </Button>
             </HStack>
           </Flex>
-        </Card>
+          </Box>
+        </Box>
       </VStack>
     </Box>
   );

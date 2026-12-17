@@ -92,9 +92,8 @@ export default function SalesStatsPanel() {
           bg={inputBg}
           color={inputText}
           fontSize="sm"
-          border="2px"
+          border="1px"
           borderColor={borderColor}
-          borderRadius="8px"
         />
         {value ? (
           <IconButton
@@ -121,7 +120,7 @@ export default function SalesStatsPanel() {
             onChange={(v) => onChange(v ?? "")}
             options={options}
             placeholder={placeholder}
-            size="md"
+            size="sm"
             bg={inputBg}
             color={inputText}
             borderColor={borderColor}
@@ -155,7 +154,7 @@ export default function SalesStatsPanel() {
 
   return (
     <Card direction="column" w="100%" p="24px">
-      <Text color={textColor} fontSize="22px" fontWeight="700" mb={1}>
+      <Text color={textColor} fontSize="lg" fontWeight="700" mb={1}>
         Quotation statistics
       </Text>
       <Text fontSize="sm" color={muted} mb={5}>
@@ -196,7 +195,7 @@ export default function SalesStatsPanel() {
               <Thead bg={headerBg}>
                 <Tr>
                   {["Client", "Client code", "Quotations", "Converted", "Not converted", "Rate"].map((h) => (
-                    <Th key={h} py="12px" px="16px" fontSize="12px" color={muted}>
+                    <Th key={h} py={3} px={4} fontSize="12px" color={muted}>
                       {h}
                     </Th>
                   ))}
@@ -212,12 +211,12 @@ export default function SalesStatsPanel() {
                 ) : (
                   stats.data.map((row) => (
                     <Tr key={row.client_id} borderTop="1px" borderColor={borderColor}>
-                      <Td px="16px">{clientName(row)}</Td>
-                      <Td px="16px">{row.client_code || "-"}</Td>
-                      <Td px="16px">{row.total}</Td>
-                      <Td px="16px">{row.converted}</Td>
-                      <Td px="16px">{row.not_converted}</Td>
-                      <Td px="16px">{formatConversionRate(row.conversion_rate)}</Td>
+                      <Td px={4}>{clientName(row)}</Td>
+                      <Td px={4}>{row.client_code || "-"}</Td>
+                      <Td px={4}>{row.total}</Td>
+                      <Td px={4}>{row.converted}</Td>
+                      <Td px={4}>{row.not_converted}</Td>
+                      <Td px={4}>{formatConversionRate(row.conversion_rate)}</Td>
                     </Tr>
                   ))
                 )}
