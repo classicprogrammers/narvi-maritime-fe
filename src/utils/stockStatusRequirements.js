@@ -55,8 +55,10 @@ const STOCK_FIELDS = [
     ...BASE,
     ["Warehouse ID (or N/A)", hasWarehouseIdOrNa],
     ["Date on Stock", (r) => isFilled(r.dateOnStock)],
-    ["PCS", (r) => hasPositiveNumber(r.item)],
-    ["Weight", (r) => hasPositiveNumber(r.weightKgs)],
+    // Exception: sub-items of a combined shipment (one package, several POs) carry no PCS/Weight of their own;
+    // the first line holds the totals, and a filled Warning explains the rest
+    ["PCS — or fill in Warning ‼️⛔ (e.g. “part of combined shipment”)", (r) => hasPositiveNumber(r.item) || isFilled(r.warning)],
+    ["Weight — or fill in Warning ‼️⛔ (e.g. “part of combined shipment”)", (r) => hasPositiveNumber(r.weightKgs) || isFilled(r.warning)],
     // Exception: dimensions that will never be available — allowed when Warning explains it
     [
         "Dimensions — or fill in Warning ‼️⛔ (e.g. “dimensions not available”)",
