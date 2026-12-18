@@ -31,7 +31,7 @@ describe("stock status requirements: combined shipment sub-items", () => {
     });
 
     it("allows a sub-item without PCS/Weight when Warning explains it", () => {
-        const row = { ...fullStockRow, item: "", weightKgs: "", warning: "Part of combined shipment, see first line" };
+        const row = { ...fullStockRow, item: "", weightKgs: "", value: "", currency: "", warning: "Part of combined shipment, see first line" };
         expect(getMissingStatusIssues([row])).toEqual([]);
     });
 });

@@ -64,8 +64,9 @@ const STOCK_FIELDS = [
         "Dimensions — or fill in Warning ‼️⛔ (e.g. “dimensions not available”)",
         (r) => hasDimensions(r) || isFilled(r.warning),
     ],
-    ["Value", (r) => isFilled(r.value)],
-    ["Currency", (r) => hasRelation(r.currency)],
+    // Exception: same for sub-items of a combined shipment; the value sits on the first line
+    ["Value — or fill in Warning ‼️⛔", (r) => isFilled(r.value) || isFilled(r.warning)],
+    ["Currency — or fill in Warning ‼️⛔", (r) => hasRelation(r.currency) || isFilled(r.warning)],
 ];
 
 const REQUIREMENTS = {
