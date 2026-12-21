@@ -11,6 +11,7 @@ export const COST_SORT_KEYS = [
   "roe_invoice_date",
   "usd_cost",
   "invoices",
+  "issued_by",
   "date_agent_invoice",
   "date_due_agent",
   "date_agent_paid",

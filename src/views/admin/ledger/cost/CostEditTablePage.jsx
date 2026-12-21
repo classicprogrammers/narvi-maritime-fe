@@ -34,6 +34,7 @@ import {
 } from "api/ledgerCost";
 import { useMasterData } from "hooks/useMasterData";
 import useLedgerAgentOptions from "hooks/useLedgerAgentOptions";
+import useLedgerIssuerOptions from "hooks/useLedgerIssuerOptions";
 import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import { COST_TABLE_EDIT_COLUMNS } from "utils/ledgerColumns";
 import {
@@ -130,6 +131,8 @@ export default function CostEditTablePage() {
   const location = useLocation();
   const { refreshCurrencies } = useMasterData();
   const agents = useLedgerAgentOptions();
+  const issuers = useLedgerIssuerOptions();
+  const { pin: pinIssuer } = issuers;
   const [{ ids, truncated }] = useState(() => parseEditIds(location.search));
   const [rows, setRows] = useState([]);
   const [isLoading, setIsLoading] = useState(ids.length > 0);
@@ -263,6 +266,14 @@ export default function CostEditTablePage() {
     [updateRow]
   );
 
+  // Pin each loaded row's current issuer so its label shows even if a search does not return it
+  useEffect(() => {
+    rows.forEach((row) => {
+      const { issued_by_id: id, issued_by: name } = row.baseline || {};
+      if (id !== "" && id != null) pinIssuer({ id, name: name || String(id) });
+    });
+  }, [rows, pinIssuer]);
+
   const agentOptions = useMemo(
     () => agents.options.map((a) => ({ ...a, name: agentOptionLabel(a) })),
     [agents.options]
@@ -356,6 +367,25 @@ export default function CostEditTablePage() {
           <Text fontSize="sm" color={muted} noOfLines={1} title={values.so_number ? `SO-${values.so_number}` : ""}>
             {values.so_number ? `SO-${values.so_number}` : "-"}
           </Text>
+        );
+      case "issuer":
+        return (
+          <SearchableSelect
+            value={value === "" || value == null ? "" : String(value)}
+            onChange={(v) => {
+              const picked = issuers.options.find((o) => String(o.id) === String(v));
+              if (picked) pinIssuer(picked);
+              patchRow(row.key, { issued_by_id: v || "", issued_by: v ? picked?.name || "" : "" });
+            }}
+            options={issuers.options}
+            placeholder="Select issuer..."
+            serverSideSearch
+            onSearchChange={issuers.onSearchChange}
+            isLoading={issuers.isLoading}
+            fallbackDisplay={values.issued_by || baseline.issued_by || ""}
+            isDisabled={isDisabled}
+            {...common}
+          />
         );
       case "agent":
         return (

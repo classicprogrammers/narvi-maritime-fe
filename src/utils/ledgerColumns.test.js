@@ -38,6 +38,14 @@ describe("edit table columns", () => {
     expect(INVOICE_TABLE_EDIT_COLUMNS.find((c) => c.key === "issued_by_id")).toMatchObject({ type: "issuer" });
   });
 
+  test("Issued By is in Cost DB after Invoice Number (list) and as an issuer cell (tables)", () => {
+    const listKeys = COST_COLUMNS.map((c) => c.key);
+    expect(listKeys[listKeys.indexOf("invoice_number") + 1]).toBe("issued_by");
+    expect(COST_COLUMNS.find((c) => c.key === "issued_by")).toMatchObject({ sortKey: "issued_by" });
+    expect(COST_TABLE_EDIT_COLUMNS.find((c) => c.key === "issued_by_id")).toMatchObject({ type: "issuer" });
+    expect(COST_TABLE_ENTRY_COLUMNS.find((c) => c.key === "issued_by_id")).toMatchObject({ type: "issuer" });
+  });
+
   test("read-only columns are marked derived", () => {
     const derived = (cols) => cols.filter((c) => c.derived).map((c) => c.key);
     expect(derived(COST_TABLE_EDIT_COLUMNS)).toEqual(
@@ -139,7 +147,7 @@ describe("arrangeCostColumns", () => {
 
   test("uses the client's order and drops SO Agent", () => {
     const arranged = arrangeCostColumns(COST_COLUMNS);
-    expect(keys(arranged).slice(0, 4)).toEqual(["so_number", "invoice_number", "currency_code", "currency_amount"]);
+    expect(keys(arranged).slice(0, 5)).toEqual(["so_number", "invoice_number", "issued_by", "currency_code", "currency_amount"]);
     expect(keys(arranged)).not.toContain("so_agent");
     expect(keys(arranged).indexOf("invoice_file")).toBeGreaterThan(keys(arranged).indexOf("agent_label"));
     expect(keys(arranged).indexOf("so_done_status")).toBeLessThan(keys(arranged).indexOf("biz_category"));

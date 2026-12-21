@@ -8,6 +8,7 @@ import LedgerEntryTable from "components/ledger/LedgerEntryTable";
 import { getShippingOrders } from "api/shippingOrders";
 import { checkLedgerCostInvoices, createLedgerCost } from "api/ledgerCost";
 import useLedgerAgentOptions from "hooks/useLedgerAgentOptions";
+import useLedgerIssuerOptions from "hooks/useLedgerIssuerOptions";
 import { COST_TABLE_ENTRY_COLUMNS } from "utils/ledgerColumns";
 import {
   agentOptionLabel,
@@ -153,6 +154,7 @@ export default function CostEntryTableView({ currencies }) {
   const soGenRef = useRef(0);
   const soTimerRef = useRef(null);
   const agents = useLedgerAgentOptions();
+  const issuers = useLedgerIssuerOptions();
   const inputBg = useColorModeValue("white", "gray.700");
   const muted = useColorModeValue("gray.500", "gray.400");
   const labelColor = useColorModeValue("gray.700", "gray.200");
@@ -259,6 +261,24 @@ export default function CostEntryTableView({ currencies }) {
             onSearchChange={handleSoSearch}
             isLoading={isLoadingSo}
             fallbackDisplay={row.values.so_number ? `SO-${row.values.so_number}` : ""}
+            isDisabled={isDisabled}
+            {...common}
+          />
+        );
+      case "issuer":
+        return (
+          <SearchableSelect
+            value={value === "" || value == null ? "" : String(value)}
+            onChange={(v) => {
+              const picked = issuers.options.find((o) => String(o.id) === String(v));
+              if (picked) issuers.pin(picked);
+              onChange(v || "");
+            }}
+            options={issuers.options}
+            placeholder="Select issuer..."
+            serverSideSearch
+            onSearchChange={issuers.onSearchChange}
+            isLoading={issuers.isLoading}
             isDisabled={isDisabled}
             {...common}
           />

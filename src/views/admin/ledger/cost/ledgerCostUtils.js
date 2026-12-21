@@ -44,6 +44,8 @@ export const emptyCostForm = () => ({
   roe_manual: false,
   roe_date: "",
   invoices: "",
+  issued_by_id: "",
+  issued_by: "",
   internal_remarks: "",
   date_agent_invoice: "",
   date_due_agent: "",
@@ -227,6 +229,12 @@ export const fillCostFromShippingOrder = (order) => {
   };
 };
 
+// number, false or [id, name] -> string id, or "" when there is no issuer
+const issuerIdToForm = (value) => {
+  const id = getMany2oneId(value);
+  return id == null ? "" : String(id);
+};
+
 export const recordToForm = (record) => {
   if (!record) return emptyCostForm();
   const roe = readAutoField(record, "roe_invoice_date", "roe_manual");
@@ -242,6 +250,9 @@ export const recordToForm = (record) => {
     roe_date: toDateOnly(record.roe_date),
     // invoice_number replaces invoices; the old key is still read as a fallback
     invoices: textOrEmpty(record.invoice_number) || textOrEmpty(record.invoices),
+    // issued_by_id: id or null; issued_by: name or false (old costs have none)
+    issued_by_id: issuerIdToForm(record.issued_by_id),
+    issued_by: textOrEmpty(record.issued_by) || getMany2oneName(record.issued_by_id) || "",
     internal_remarks: textOrEmpty(record.internal_remarks),
     date_agent_invoice: toDateOnly(record.date_agent_invoice),
     date_due_agent: dueDate,
@@ -326,6 +337,8 @@ export const buildCreatePayload = (form) => {
   const gstIn = toNumberOrNull(form.gst_in_amount);
   if (gstIn != null) payload.gst_in_amount = gstIn;
   if (form.invoices) payload.invoice_number = form.invoices;
+  const issuerId = toIdOrNull(form.issued_by_id);
+  if (issuerId != null) payload.issued_by_id = issuerId;
   if (form.internal_remarks) payload.internal_remarks = form.internal_remarks;
   if (form.date_agent_invoice)
     payload.date_agent_invoice = form.date_agent_invoice;
@@ -359,6 +372,11 @@ export const buildUpdatePayload = (form, originalForm, recordId) => {
   }
   if (!sameValue(form.invoices, originalForm.invoices)) {
     payload.invoice_number = form.invoices || false;
+  }
+  // Never null/false/"": the backend rejects clearing the issuer, so only a picked person is sent
+  const issuerId = toIdOrNull(form.issued_by_id);
+  if (issuerId != null && !sameId(form.issued_by_id, originalForm.issued_by_id)) {
+    payload.issued_by_id = issuerId;
   }
   if (!sameValue(form.internal_remarks, originalForm.internal_remarks)) {
     payload.internal_remarks = form.internal_remarks || false;
@@ -406,6 +424,7 @@ export const getWritableCostFields = (form) => ({
   roe_manual: Boolean(form?.roe_manual),
   gst_in_amount: toNumberOrNull(form?.gst_in_amount) ?? "",
   invoices: String(form?.invoices || "").trim(),
+  issued_by_id: toIdOrNull(form?.issued_by_id) ?? "",
   internal_remarks: String(form?.internal_remarks || "").trim(),
   date_agent_invoice: form?.date_agent_invoice || "",
   date_due_agent: writableAutoValue(form, "date_due_agent", "date_due_manual") || "",

@@ -973,6 +973,8 @@ export default function LedgerCost() {
             {soDoneStatusLabel(row)}
           </Badge>
         );
+      case "issued_by":
+        return <TruncatedText value={row.issued_by || ""} maxW="160px" />;
       case "agent":
       case "agent_label": {
         const name = ledgerAgentLabel(row) || getMany2oneName(row.agent_id) || "";

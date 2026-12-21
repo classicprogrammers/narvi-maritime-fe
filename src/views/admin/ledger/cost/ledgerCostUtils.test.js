@@ -18,6 +18,29 @@ const base = () => ({
   currency_amount: "100",
 });
 
+describe("ledgerCostUtils issued by", () => {
+  test("record maps issued_by_id and name; old costs are blank", () => {
+    expect(recordToForm({ issued_by_id: 12, issued_by: "Jane" })).toMatchObject({ issued_by_id: "12", issued_by: "Jane" });
+    expect(recordToForm({ issued_by_id: null, issued_by: false })).toMatchObject({ issued_by_id: "", issued_by: "" });
+  });
+
+  test("create sends issued_by_id only when picked", () => {
+    expect(buildCreatePayload({ ...base(), issued_by_id: "12" }).issued_by_id).toBe(12);
+    expect(buildCreatePayload(base())).not.toHaveProperty("issued_by_id");
+  });
+
+  test("update sends issued_by_id only when changed to a person, never cleared", () => {
+    const original = { ...base(), issued_by_id: "12" };
+    expect(buildUpdatePayload({ ...original, issued_by_id: "15" }, original, 9).issued_by_id).toBe(15);
+    expect(buildUpdatePayload(original, original, 9)).not.toHaveProperty("issued_by_id");
+    expect(buildUpdatePayload({ ...original, issued_by_id: "" }, original, 9)).not.toHaveProperty("issued_by_id");
+  });
+
+  test("a changed issuer changes the writable signature", () => {
+    expect(getWritableCostSignature({ ...base(), issued_by_id: "3" })).not.toBe(getWritableCostSignature(base()));
+  });
+});
+
 describe("ledgerCostUtils auto fields", () => {
   test("new form defaults to Shipspares", () => {
     expect(emptyCostForm().biz_category).toBe("Shipspares");

@@ -52,6 +52,7 @@ import {
 } from "api/ledgerCost";
 import { useMasterData } from "hooks/useMasterData";
 import useLedgerAgentOptions from "hooks/useLedgerAgentOptions";
+import useLedgerIssuerOptions from "hooks/useLedgerIssuerOptions";
 import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import {
   agentOptionLabel,
@@ -184,6 +185,8 @@ export default function CostFormPage() {
   const { refreshCurrencies } = useMasterData();
   const agents = useLedgerAgentOptions();
   const { pin: pinAgent } = agents;
+  const issuers = useLedgerIssuerOptions();
+  const { pin: pinIssuer } = issuers;
   const [duplicateKey, setDuplicateKey] = useState("");
   const [duplicates, setDuplicates] = useState([]);
   const [isDuplicateOpen, setIsDuplicateOpen] = useState(false);
@@ -341,9 +344,12 @@ export default function CostFormPage() {
           agent_code: detail.agent_code,
         });
       }
+      if (record && nextForm.issued_by_id !== "" && nextForm.issued_by) {
+        pinIssuer({ id: nextForm.issued_by_id, name: nextForm.issued_by });
+      }
       fetchShippingOrders("");
     },
-    [fetchShippingOrders, pinAgent]
+    [fetchShippingOrders, pinAgent, pinIssuer]
   );
 
   useEffect(() => {
@@ -553,6 +559,19 @@ export default function CostFormPage() {
       return false;
     }
   }, []);
+
+  const handleIssuerChange = useCallback(
+    (value) => {
+      if (!value) {
+        setForm((prev) => ({ ...prev, issued_by_id: "", issued_by: "" }));
+        return;
+      }
+      const option = issuers.options.find((item) => String(item.id) === String(value));
+      if (option) pinIssuer(option);
+      setForm((prev) => ({ ...prev, issued_by_id: value, issued_by: option?.name || "" }));
+    },
+    [issuers.options, pinIssuer]
+  );
 
   const handleAgentChange = useCallback(
     (value) => {
@@ -1000,6 +1019,29 @@ export default function CostFormPage() {
                   ) : precheckFailed ? (
                     <Text fontSize="xs" color={mutedColor} mt={1}>
                       Could not check for duplicates. The server will check when you save.
+                    </Text>
+                  ) : null}
+                </FormControl>
+
+                <FormControl gridColumn={{ xl: "span 4" }}>
+                  <FormLabel {...fieldLabelProps}>Issued By</FormLabel>
+                  <SearchableSelect
+                    value={form.issued_by_id === "" ? "" : String(form.issued_by_id)}
+                    onChange={handleIssuerChange}
+                    options={issuers.options}
+                    placeholder="Select issuer..."
+                    serverSideSearch
+                    onSearchChange={issuers.onSearchChange}
+                    isLoading={issuers.isLoading}
+                    fallbackDisplay={form.issued_by}
+                    {...selectControlProps}
+                  />
+                  {issuers.error ? (
+                    <Text fontSize="xs" color="red.500" mt={1}>
+                      Could not load issuers.{" "}
+                      <Button variant="link" size="xs" colorScheme="blue" onClick={issuers.retry}>
+                        Retry
+                      </Button>
                     </Text>
                   ) : null}
                 </FormControl>
