@@ -51,6 +51,21 @@ export const mergeServerColumns = (serverColumns, localColumns) => {
   return merged.length ? merged : localColumns;
 };
 
+// Keep client-requested columns visible when the server `columns` array leaves them out.
+// Each goes after the closest column that precedes it in the local list (first when there is none).
+export const withRequiredColumns = (columns, localColumns, requiredKeys) => {
+  const result = [...columns];
+  requiredKeys.forEach((key) => {
+    const index = localColumns.findIndex((col) => col.key === key);
+    if (index === -1 || result.some((col) => col.key === key)) return;
+    const before = localColumns.slice(0, index).map((col) => col.key).reverse();
+    const anchor = before.find((k) => result.some((col) => col.key === k));
+    const at = anchor ? result.findIndex((col) => col.key === anchor) + 1 : 0;
+    result.splice(at, 0, localColumns[index]);
+  });
+  return result;
+};
+
 // Cost DB list order requested by the client. Columns the server sends that are not listed here keep their relative
 // order and go after "Invoice File". SO Agent and the second "SO Created" column are not shown.
 export const COST_LIST_ORDER = [

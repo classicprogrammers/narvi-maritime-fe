@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import {
+  Alert,
+  AlertIcon,
   Badge,
   Box,
   Button,
@@ -99,6 +101,11 @@ import {
   SHIPPING_ORDER_DEFAULT_ATH_PIC_NAMES,
   SHIPPING_ORDER_DEFAULT_SIN_PIC_NAMES,
   SHIPPING_ORDER_STATUS_FILTER_OPTIONS,
+  CASE_CLOSED_SORT_ASC,
+  CASE_CLOSED_SORT_DESC,
+  caseClosedSortDirection,
+  nextCaseClosedSort,
+  isOrderedByCaseClosedDate,
   writePersistedShippingOrderListState,
 } from "../../../utils/shippingOrderListState";
 import { formatDateDMY } from "utils/dateFormat";
@@ -998,12 +1005,25 @@ const SoNumberTab = () => {
     setPage(1);
   }, []);
 
+  const caseClosedDirection = caseClosedSortDirection(nextActionSortOption);
+  const isCaseClosedSortIgnored =
+    Boolean(caseClosedDirection) &&
+    !isLoading &&
+    !isOrderedByCaseClosedDate(orders, caseClosedDirection);
+
+  const cycleCaseClosedColumnSort = () => {
+    setNextActionSortOption(nextCaseClosedSort);
+    setPage(1);
+  };
+
   const nextActionSortLabel =
     nextActionSortOption === "next_action"
       ? "Next Action"
       : nextActionSortOption === "client_updated_at"
         ? "Client last update"
-        : "SO #";
+        : caseClosedDirection
+          ? `Case Closed ${caseClosedDirection === "asc" ? "A-Z" : "Z-A"}`
+          : "SO #";
 
   const getSoNumber = (order) => {
     if (order.so_number) return order.so_number;
@@ -2016,8 +2036,8 @@ const SoNumberTab = () => {
                 <MenuButton
                   as={Button}
                   size="sm"
-                  variant={nextActionSortOption === "next_action" ? "solid" : "outline"}
-                  colorScheme={nextActionSortOption === "next_action" ? "blue" : "gray"}
+                  variant={nextActionSortOption === "next_action" || caseClosedDirection ? "solid" : "outline"}
+                  colorScheme={nextActionSortOption === "next_action" || caseClosedDirection ? "blue" : "gray"}
                   leftIcon={<Icon as={MdSort} />}
                   flexShrink={0}
                 >
@@ -2027,6 +2047,12 @@ const SoNumberTab = () => {
                   <MenuItem onClick={() => setNextActionSort("so_number")}>SO #</MenuItem>
                   <MenuItem onClick={() => setNextActionSort("next_action")}>Next Action</MenuItem>
                   <MenuItem onClick={() => setNextActionSort("client_updated_at")}>Client last update</MenuItem>
+                  <MenuItem onClick={() => setNextActionSort(CASE_CLOSED_SORT_ASC)}>
+                    SO Case Closed Date A-Z (oldest first)
+                  </MenuItem>
+                  <MenuItem onClick={() => setNextActionSort(CASE_CLOSED_SORT_DESC)}>
+                    SO Case Closed Date Z-A (newest first)
+                  </MenuItem>
                 </MenuList>
               </Menu>
             </HStack>
@@ -2156,6 +2182,12 @@ const SoNumberTab = () => {
       </Box>
 
       <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" overflow="hidden">
+        {isCaseClosedSortIgnored && (
+          <Alert status="warning" fontSize="sm">
+            <AlertIcon />
+            The server did not return this list in SO Case Closed Date order, so the dates below are not sorted.
+          </Alert>
+        )}
         {isLoading ? (
           <Flex justify="center" align="center" py={16}>
             <Spinner />
@@ -2273,7 +2305,28 @@ const SoNumberTab = () => {
                             />
                           ) : (
                             <HStack spacing="1">
-                              <Text>{col.label}</Text>
+                              {col.field === "so_delivery_date" ? (
+                                <Button
+                                  variant="unstyled"
+                                  display="inline-flex"
+                                  alignItems="center"
+                                  h="auto"
+                                  minW={0}
+                                  font="inherit"
+                                  letterSpacing="inherit"
+                                  textTransform="inherit"
+                                  color="inherit"
+                                  title="Sort by SO Case Closed Date"
+                                  onClick={cycleCaseClosedColumnSort}
+                                >
+                                  {col.label}
+                                  <Text as="span" ml={1}>
+                                    {caseClosedDirection === "asc" ? "↑" : caseClosedDirection === "desc" ? "↓" : "↕"}
+                                  </Text>
+                                </Button>
+                              ) : (
+                                <Text>{col.label}</Text>
+                              )}
                               {col.field === "next_action" && nextActionSortOption === "next_action" && (
                                 <Text fontSize="xs">↓</Text>
                               )}

@@ -33,6 +33,7 @@ import ShippingOrderQuotations from "../../../components/shipping-order/Shipping
 import { readQuotations } from "../../../utils/soQuotations";
 import ShippingOrderLedgerInvoices from "../../../components/shipping-order/ShippingOrderLedgerInvoices";
 import ShippingOrderLedgerCosts from "../../../components/shipping-order/ShippingOrderLedgerCosts";
+import ShippingOrderSoNumbers from "../../../components/shipping-order/ShippingOrderSoNumbers";
 import {
   ShippingOrderChangesPanel,
   ShippingOrderRemarksPanel,
@@ -529,6 +530,10 @@ export default function ShippingOrderDetailPage() {
           <ShippingOrderQuotations quotations={quotations} showInternal />
         </Card>
       ) : null}
+
+      <Card p={{ base: 4, md: 6 }} bg={cardBg} border="1px" borderColor={borderColor} mb={6}>
+        <ShippingOrderSoNumbers soId={order.id} />
+      </Card>
 
       <Card p={{ base: 4, md: 6 }} bg={cardBg} border="1px" borderColor={borderColor} mb={6}>
         <ShippingOrderLedgerInvoices

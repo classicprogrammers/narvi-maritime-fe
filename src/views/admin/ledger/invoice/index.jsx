@@ -76,7 +76,7 @@ import {
   readLedgerEditView,
   validateEditSelection,
 } from "utils/ledgerEditNav";
-import { INVOICE_COLUMNS, mergeServerColumns } from "utils/ledgerColumns";
+import { INVOICE_COLUMNS, mergeServerColumns, withRequiredColumns } from "utils/ledgerColumns";
 import { isLedgerCancelled, SO_DONE_STATUS_OPTIONS, soDoneStatusColor, soDoneStatusLabel } from "utils/ledgerDisplay";
 import {
   buildDateRangeParams,
@@ -780,7 +780,11 @@ export default function LedgerInvoice() {
   };
 
   // Grid order and labels come from the server `columns`; SO Number stays the sticky column
-  const invoiceColumns = mergeServerColumns(serverColumns, INVOICE_COLUMNS);
+  const invoiceColumns = withRequiredColumns(
+    mergeServerColumns(serverColumns, INVOICE_COLUMNS),
+    INVOICE_COLUMNS,
+    ["customer_billing_remarks"]
+  );
   const tableMinW =
     SELECT_COL_W + 108 + invoiceColumns.reduce((sum, column) => sum + (parseInt(column.minW, 10) || 120), 0);
 

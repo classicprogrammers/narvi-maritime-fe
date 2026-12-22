@@ -53,6 +53,7 @@ import useLedgerIssuerOptions from "hooks/useLedgerIssuerOptions";
 import { useLedgerDueDatePreview, useLedgerRoePreview } from "hooks/useLedgerPreviews";
 import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import { describeDueRule } from "utils/ledgerAutoFields";
+import { findUsdCurrency } from "utils/defaultCurrency";
 import { isLedgerCancelled, soDoneStatusColor, soDoneStatusLabel } from "utils/ledgerDisplay";
 import { invoiceFilesOf, saveDownloadedFile } from "utils/ledgerEconomy";
 import { filesToShippingAttachments } from "utils/shippingOrderAttachments";
@@ -386,6 +387,23 @@ export default function InvoiceFormPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  // New Invoice starts in USD; applied once, so a currency the user changes or clears stays that way.
+  // Must stay below the effect above: that one resets the new form, which would wipe the default.
+  const usdDefaultAppliedRef = useRef(false);
+  useEffect(() => {
+    if (id) {
+      usdDefaultAppliedRef.current = false;
+      return;
+    }
+    if (usdDefaultAppliedRef.current) return;
+    const usd = findUsdCurrency(currencies);
+    if (!usd) return;
+    usdDefaultAppliedRef.current = true;
+    setForm((prev) =>
+      prev.currency_id === "" ? { ...prev, currency_id: usd.id, currency_code: "USD" } : prev
+    );
+  }, [id, currencies]);
 
   useEffect(() => {
     return () => {

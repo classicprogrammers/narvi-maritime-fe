@@ -37,12 +37,13 @@ function Truncated({ value, maxW = "220px" }) {
 }
 
 // Vessel Turnover. Every row is loaded; this table groups, searches and sorts them in the browser.
-// By destination: the usual table, one row per SO, grouped by SO destination (highest destination turnover first).
+// By destination: one row per SO destination (deliveries = SOs, turnover), highest turnover first.
 // By vessel: one row per vessel, highest turnover first. The search filters by vessel name in both views.
 // includeCost false (client portal): turnover only. soLinks: link SO numbers to the staff SO page.
 export default function VesselTurnoverTable({ data, includeCost = true, soLinks = false }) {
   const [view, setView] = useState("destination");
   const [search, setSearch] = useState("");
+  const [openDestination, setOpenDestination] = useState(null);
   const borderColor = useColorModeValue("secondaryGray.300", "whiteAlpha.200");
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const textColor = useColorModeValue("secondaryGray.900", "white");
@@ -197,21 +198,26 @@ export default function VesselTurnoverTable({ data, includeCost = true, soLinks 
       <Text fontSize="sm">{label}</Text>
     );
   };
-  const flatRows = groups.flatMap((group) => group.rows.map((row) => ({ ...row, destinationLabel: group.destination })));
   const soTotal = groups.reduce((n, g) => n + g.sos.length, 0);
   const sumSource = searching ? groupTotals : totals ?? groupTotals;
+  // A partial name can match several vessels: their deliveries are added up, so say which ones
+  const matched = searching ? [...new Set(groups.flatMap((g) => g.vessels))] : [];
 
-  // Plain table, one row per SO. Destinations are ordered by their total turnover (highest first), SOs inside by turnover.
+  // One line per destination, highest turnover first. The delivery count opens its SO numbers.
   return (
     <>
       {controls}
+      {matched.length > 1 ? (
+        <Text fontSize="sm" color={mutedColor} mb={2}>
+          Includes {matched.length} vessels: {matched.join(", ")}
+        </Text>
+      ) : null}
       <TableContainer borderTop="1px solid" borderColor={borderColor}>
         <Table size="sm" variant="simple">
           <Thead>
             <Tr>
               <Th>SO Destination</Th>
-              <Th>SO Number</Th>
-              <Th>Vessel</Th>
+              <Th isNumeric>Deliveries (SOs)</Th>
               <Th isNumeric>Invoices</Th>
               <Th isNumeric>Turnover USD</Th>
               {costHeads.map((label) => (
@@ -222,25 +228,51 @@ export default function VesselTurnoverTable({ data, includeCost = true, soLinks 
             </Tr>
           </Thead>
           <Tbody>
-            {flatRows.length === 0 && searching ? empty(5 + costHeads.length) : null}
-            {flatRows.map((row, index) => (
-              <Tr key={`${row.sale_order_id ?? row.so_number}-${index}`}>
-                <Td>
-                  <Truncated value={row.destinationLabel} maxW="260px" />
-                </Td>
-                <Td>{soLink(row, row.so_number || "—")}</Td>
-                <Td>
-                  <Truncated value={vesselLabel(row)} />
-                </Td>
-                <Td isNumeric>{row.invoice_count}</Td>
-                <Td isNumeric>{formatDashboardMoney(row.sale_usd, "—")}</Td>
-                {costCells(row)}
-              </Tr>
-            ))}
+            {groups.length === 0 && searching ? empty(4 + costHeads.length) : null}
+            {groups.map((group) => {
+              const isOpen = openDestination === group.destination;
+              return (
+                <React.Fragment key={group.destination}>
+                  <Tr>
+                    <Td>
+                      <Truncated value={group.destination} maxW="320px" />
+                    </Td>
+                    <Td isNumeric>
+                      <Button
+                        variant="link"
+                        size="sm"
+                        color={linkColor}
+                        onClick={() => setOpenDestination(isOpen ? null : group.destination)}
+                        aria-expanded={isOpen}
+                        title={isOpen ? "Hide SO numbers" : "Show SO numbers"}
+                      >
+                        {group.sos.length}
+                      </Button>
+                    </Td>
+                    <Td isNumeric>{group.invoice_count}</Td>
+                    <Td isNumeric>{formatDashboardMoney(group.sale_usd, "—")}</Td>
+                    {costCells(group)}
+                  </Tr>
+                  {isOpen ? (
+                    <Tr>
+                      <Td colSpan={4 + costHeads.length} whiteSpace="normal">
+                        <Flex gap={3} wrap="wrap">
+                          {group.sos.map((so) => (
+                            <React.Fragment key={`${so.sale_order_id}-${so.so_number}`}>
+                              {soLink(so, so.so_number || "—")}
+                            </React.Fragment>
+                          ))}
+                        </Flex>
+                      </Td>
+                    </Tr>
+                  ) : null}
+                </React.Fragment>
+              );
+            })}
             {groups.length ? (
               <Tr fontWeight="bold">
-                <Td colSpan={2}>Total ({searching ? soTotal : totals?.so_count ?? soTotal} SOs)</Td>
-                <Td />
+                <Td>Total</Td>
+                <Td isNumeric>{searching ? soTotal : totals?.so_count ?? soTotal}</Td>
                 <Td isNumeric>{sumSource.invoice_count}</Td>
                 <Td isNumeric>{formatDashboardMoney(sumSource.sale_usd, "—")}</Td>
                 {costCells(sumSource)}

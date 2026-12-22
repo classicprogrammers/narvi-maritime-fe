@@ -183,6 +183,21 @@ export default function ShippingOrderFormFields({
               <option value="ready_for_invoice">Ready for Invoice</option>
             </Select>
           </FormControl>
+          <FormControl flex="1" minW="220px">
+            <FormLabel>SO Case Closed Date</FormLabel>
+            <DateField
+              value={soDeliveryDateVal}
+              bg={editFieldBg}
+              color={inputText}
+              borderColor={borderColor}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  so_delivery_date: e.target.value || false,
+                }))
+              }
+            />
+          </FormControl>
         </Flex>
         <ShippingOrderStatusChangeModal
           isOpen={statusModal.isOpen}
@@ -196,7 +211,7 @@ export default function ShippingOrderFormFields({
               done: resolveStatusFromPod(podReceived),
               cancel_text: "",
               so_case_close_date: caseCloseDate,
-              // "SO Case Closed Date" field below is the same date; keep them equal.
+              // "SO Case Closed Date" field above is the same date; keep them equal.
               so_delivery_date: caseCloseDate,
               pod_received: podReceived,
             }));
@@ -662,7 +677,7 @@ export default function ShippingOrderFormFields({
         />
       </Box>
 
-      {/* Quotation & SO Case Closed Date */}
+      {/* Quotation */}
       <Box>
         <Flex gap="4" flexWrap="wrap">
           <FormControl flex="1" minW="260px" isDisabled>
@@ -689,21 +704,6 @@ export default function ShippingOrderFormFields({
               color={inputText}
               borderColor={borderColor}
               size="sm"
-            />
-          </FormControl>
-          <FormControl flex="1" minW="260px">
-            <FormLabel>SO Case Closed Date</FormLabel>
-            <DateField
-              value={soDeliveryDateVal}
-              bg={editFieldBg}
-              color={inputText}
-              borderColor={borderColor}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  so_delivery_date: e.target.value || false,
-                }))
-              }
             />
           </FormControl>
         </Flex>

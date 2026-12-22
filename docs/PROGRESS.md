@@ -207,3 +207,11 @@ Portal "SOA" tab after Hub Locations (client agreed). Backend CONFIRMED GET /api
 ## Side task: amounts with 2 decimals (client request, committed on staging, not pushed)
 Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view dialog, SO ledger tables, read-only form and edit-table cells) now always show 2 decimals; ROE and % stay as before. lint:changed, test:ci, build pass; not checked in the browser (login needed). Verifier PASS (docs/qa/ledger-amount-decimals-review.md). Not covered: inputs, stock/tariff screens.
 "Current + 30 days" due date: backend reports it fixed (end of next month; "+ 60" two month-ends), no frontend change. Existing "auto" records get the new date when next saved. Not yet checked on staging.
+
+## Client points 2026-12-22 (side task, uncommitted)
+- Done, browser-unverified (no login): SOA lists credit notes (amount < 0, balance < 0, no paid date; never overdue); Invoice DB keeps the Customer Billing Remarks column/view when server `columns` omits it; New Invoice defaults to USD; SO detail has "SO Numbers (Master Ledger)" (GET /api/ledger/so?sale_order_id=); SO list sorts by SO Case Closed Date.
+- UNCONFIRMED by backend: `sort_by=so_delivery_date` with `sort_order` on GET /api/shipping/orders. The list shows a warning if the returned rows are not in date order.
+- Waiting on backend: SO status "Pending Billing Ref / PO#" (value key); stock field for Brand Issue + list filter; portal SOA (/api/client/soa returns only balance > 0, so no credit notes); confirm list rows carry customer_billing_remarks and credit notes have a negative invoice_balance.
+- Added later: SO Case Closed Date moved next to Status in SO edit; Vessel Turnover "By destination" is one line per destination (staff and client portal).
+- Review PASS (docs/qa/client-points-2026-12-22-review.md); browser QA UNVERIFIED (no login). Open findings: confirm sort_by and sale_order_id on /api/ledger/so with backend; credit note with paid date is hidden; SOA overdue can exceed balance; cap the "Includes N vessels" line; key destination rows by group key.
+- npm run check: 107 suites pass, build compiled.

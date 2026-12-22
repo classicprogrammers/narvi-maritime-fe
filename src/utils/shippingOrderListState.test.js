@@ -1,4 +1,8 @@
 import {
+  CASE_CLOSED_SORT_ASC,
+  CASE_CLOSED_SORT_DESC,
+  nextCaseClosedSort,
+  isOrderedByCaseClosedDate,
   buildShippingOrderListQueryParams,
   buildShippingOrderListSortParams,
 } from "./shippingOrderListState";
@@ -58,5 +62,25 @@ describe("shippingOrderListState pending POD", () => {
     expect(
       buildShippingOrderListQueryParams({ activeFilters: { readyForInvoiceClient: true } }).done
     ).toEqual(["ready_for_invoice"]);
+  });
+});
+
+describe("SO Case Closed Date sort", () => {
+  test("the header cycles oldest first, newest first, then back to SO #", () => {
+    expect(nextCaseClosedSort("so_number")).toBe(CASE_CLOSED_SORT_ASC);
+    expect(nextCaseClosedSort(CASE_CLOSED_SORT_ASC)).toBe(CASE_CLOSED_SORT_DESC);
+    expect(nextCaseClosedSort(CASE_CLOSED_SORT_DESC)).toBe("so_number");
+  });
+
+  test("sends so_delivery_date with the chosen direction", () => {
+    expect(buildShippingOrderListSortParams(CASE_CLOSED_SORT_ASC)).toEqual({ sort_by: "so_delivery_date", sort_order: "asc" });
+    expect(buildShippingOrderListSortParams(CASE_CLOSED_SORT_DESC)).toEqual({ sort_by: "so_delivery_date", sort_order: "desc" });
+  });
+
+  test("detects a list the server did not sort, ignoring rows without a date", () => {
+    const rows = (...dates) => dates.map((so_delivery_date) => ({ so_delivery_date }));
+    expect(isOrderedByCaseClosedDate(rows("2026-01-01", false, "2026-02-01"), "asc")).toBe(true);
+    expect(isOrderedByCaseClosedDate(rows("2026-02-01", "", "2026-01-01"), "desc")).toBe(true);
+    expect(isOrderedByCaseClosedDate(rows("2026-02-01", "2026-01-01"), "asc")).toBe(false);
   });
 });

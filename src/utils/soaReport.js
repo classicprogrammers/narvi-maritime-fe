@@ -65,6 +65,17 @@ const isCancelled = (row) => row?.is_cancelled === true || clean(row?.state) ===
 // An invoice marked Paid is never outstanding, even if its balance field was not zeroed.
 const isPaid = (row) => clean(row?.payment_status).toLowerCase() === "paid";
 
+// A credit note is an invoice with a negative amount.
+const isCreditNote = (row) => toNumber(row?.currency_amount) < 0;
+
+// Invoices: unpaid with something still owed. Credit notes: not yet settled (negative balance, no paid date);
+// their payment status is not used because a balance below zero can read as "paid".
+const isOutstanding = (row) => {
+  const balance = round2(toNumber(row.invoice_balance));
+  if (isCreditNote(row)) return balance < 0 && !clean(row.date_paid);
+  return !isPaid(row) && balance > 0;
+};
+
 export const invoiceCurrency = (row) => clean(row?.currency_code) || nameOf(row?.currency_id);
 
 /** Sorted, unique currency codes found in the invoice rows. */
@@ -78,23 +89,24 @@ export function listSoaCurrencies(rows = []) {
 }
 
 /**
- * Rows of one SOA: the currency's invoices dated on or before `asOfDate` (YYYY-MM-DD) that still carry a balance.
+ * Rows of one SOA: the currency's invoices and credit notes dated on or before `asOfDate` (YYYY-MM-DD) that still
+ * carry a balance. Credit notes reduce the totals and are never counted as overdue.
  * Cancelled and fully paid invoices are left out. Sorted by client, then invoice date, then invoice number.
  */
 export function buildSoaRows(invoices = [], { currency, asOfDate } = {}) {
   const wanted = clean(currency);
   return invoices
     .filter((row) => {
-      if (isCancelled(row) || isPaid(row)) return false;
+      if (isCancelled(row)) return false;
       if (wanted && invoiceCurrency(row) !== wanted) return false;
       const invoiceDate = clean(row.date_sales_invoice).slice(0, 10);
       if (isIsoDate(asOfDate) && invoiceDate && invoiceDate > asOfDate) return false;
-      return round2(toNumber(row.invoice_balance)) > 0;
+      return isOutstanding(row);
     })
     .map((row) => {
       const dateDue = clean(row.date_due).slice(0, 10);
       const balance = round2(toNumber(row.invoice_balance));
-      const days = daysOverdue(dateDue, asOfDate);
+      const days = isCreditNote(row) ? 0 : daysOverdue(dateDue, asOfDate);
       return {
         id: row.id,
         client: clean(row.client) || nameOf(row.client_id),

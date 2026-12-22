@@ -302,13 +302,44 @@ export function readPersistedShippingOrderListState() {
       nextActionSortOption:
         p.nextActionSortOption === "next_action" || p.nextActionSortOption === "desc"
           ? "next_action"
-          : p.nextActionSortOption === "client_updated_at"
-            ? "client_updated_at"
+          : p.nextActionSortOption === "client_updated_at" ||
+              caseClosedSortDirection(p.nextActionSortOption)
+            ? p.nextActionSortOption
             : "so_number",
     };
   } catch {
     return null;
   }
+}
+
+export const CASE_CLOSED_SORT_ASC = "case_closed_asc";
+export const CASE_CLOSED_SORT_DESC = "case_closed_desc";
+
+/** "asc" / "desc" when the list is sorted by SO Case Closed Date, else null. */
+export function caseClosedSortDirection(sortOption) {
+  if (sortOption === CASE_CLOSED_SORT_ASC) return "asc";
+  if (sortOption === CASE_CLOSED_SORT_DESC) return "desc";
+  return null;
+}
+
+/** Header click: oldest first -> newest first -> back to the default SO # order. */
+export function nextCaseClosedSort(sortOption) {
+  if (sortOption === CASE_CLOSED_SORT_ASC) return CASE_CLOSED_SORT_DESC;
+  if (sortOption === CASE_CLOSED_SORT_DESC) return "so_number";
+  return CASE_CLOSED_SORT_ASC;
+}
+
+/**
+ * False when the dated rows are not in the asked order, i.e. the server did not apply the sort.
+ * Rows without a date are skipped.
+ */
+export function isOrderedByCaseClosedDate(orders = [], direction) {
+  const dates = orders
+    .map((order) => String(order?.so_delivery_date || "").slice(0, 10))
+    .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date));
+  return dates.every(
+    (date, i) => i === 0 || (direction === "desc" ? dates[i - 1] >= date : dates[i - 1] <= date)
+  );
 }
 
 /** sort_by / sort_order for GET /api/shipping/orders list. */
@@ -321,6 +352,8 @@ export function buildShippingOrderListSortParams(listSortOption) {
     // Latest client change first; orders the client never changed come last (backend).
     return { sort_by: "client_updated_at", sort_order: "desc" };
   }
+  const caseClosed = caseClosedSortDirection(listSortOption);
+  if (caseClosed) return { sort_by: "so_delivery_date", sort_order: caseClosed };
   return { sort_by: "so_number", sort_order: "desc" };
 }
 

@@ -132,3 +132,26 @@ describe("soaFilenameBase", () => {
     );
   });
 });
+
+describe("credit notes", () => {
+  const invoice = { id: 1, currency_code: "USD", date_sales_invoice: "2026-03-01", date_due: "2026-03-31", currency_amount: 500, invoice_balance: 500, payment_status: "open" };
+  const credit = { ...invoice, id: 2, invoice_number: "CN-1", currency_amount: -200, invoice_balance: -200 };
+  const build = (rows) => buildSoaRows(rows, { currency: "USD", asOfDate: "2026-05-09" });
+
+  test("an open credit note is listed and reduces the totals, without counting as overdue", () => {
+    const rows = build([invoice, credit]);
+    expect(rows.map((r) => r.id).sort()).toEqual([1, 2]);
+    expect(rows.find((r) => r.id === 2)).toMatchObject({ daysOverdue: 0, overdueBalance: 0 });
+    expect(soaGrandTotal(rows)).toEqual({ amount: 300, balance: 300, overdueBalance: 500 });
+  });
+
+  test("a negative balance reported as paid is still listed until it has a paid date", () => {
+    expect(build([{ ...credit, payment_status: "paid" }])).toHaveLength(1);
+    expect(build([{ ...credit, date_paid: "2026-04-01" }])).toHaveLength(0);
+    expect(build([{ ...credit, invoice_balance: 0 }])).toHaveLength(0);
+  });
+
+  test("an overpaid invoice is not treated as a credit note", () => {
+    expect(build([{ ...invoice, invoice_balance: -10 }])).toHaveLength(0);
+  });
+});

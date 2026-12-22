@@ -1,4 +1,5 @@
 import {
+  withRequiredColumns,
   COST_COLUMNS,
   INVOICE_COLUMNS,
   COST_TABLE_ENTRY_COLUMNS,
@@ -164,5 +165,19 @@ describe("arrangeCostColumns", () => {
       { key: "so_number", label: "SO" },
     ]);
     expect(keys(arranged)).toEqual(["so_number", "usd_cost", "extra"]);
+  });
+});
+
+describe("withRequiredColumns", () => {
+  const local = [{ key: "a" }, { key: "b" }, { key: "c" }];
+
+  test("adds a column the server left out after its local neighbour", () => {
+    const merged = withRequiredColumns([{ key: "a" }, { key: "x" }], local, ["c"]);
+    expect(merged.map((col) => col.key)).toEqual(["a", "c", "x"]);
+  });
+
+  test("leaves a column the server sent where it is", () => {
+    const server = [{ key: "c", label: "Server label" }, { key: "a" }];
+    expect(withRequiredColumns(server, local, ["c"])).toEqual(server);
   });
 });
