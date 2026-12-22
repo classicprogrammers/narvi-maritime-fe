@@ -59,7 +59,8 @@ const renderList = () =>
   );
 
 // The Destination Type select is the one offering "No type"
-const typeSelect = () => screen.getByRole("option", { name: "No type" }).closest("select");
+const typeSelect = () =>
+  screen.getAllByRole("combobox").find((select) => within(select).queryByRole("option", { name: "No type" }));
 const persisted = () => JSON.parse(sessionStorage.getItem(SHIPPING_ORDER_LIST_STORAGE_KEY));
 const selectAllButton = () => screen.getByRole("button", { name: /Select all matching \(\d+\)/ });
 
@@ -125,6 +126,24 @@ test("Select all matching ticks nothing and shows an error when another type com
   );
   expect(screen.queryByRole("button", { name: /Set same value/ })).toBeNull();
   expect(bulkUpdateShippingOrders).not.toHaveBeenCalled();
+});
+
+test("a rejected Select all matching also drops the earlier selection", async () => {
+  getShippingOrders.mockResolvedValue(
+    page([
+      { id: 1, destination_type: "country" },
+      { id: 2, destination_type: "port_country" },
+    ])
+  );
+  renderList();
+  await waitFor(() => expect(selectAllButton().disabled).toBe(false));
+  fireEvent.click(selectAllButton());
+  expect(await screen.findByRole("button", { name: "Set same value (2)" })).toBeTruthy();
+
+  fireEvent.change(typeSelect(), { target: { value: "country" } });
+  await waitFor(() => expect(selectAllButton().disabled).toBe(false));
+  fireEvent.click(selectAllButton());
+  await waitFor(() => expect(screen.queryByRole("button", { name: /Set same value/ })).toBeNull());
 });
 
 test("Select all matching ticks the orders when they all have no type", async () => {

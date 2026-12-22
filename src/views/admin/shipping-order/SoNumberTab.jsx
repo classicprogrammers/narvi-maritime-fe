@@ -1090,6 +1090,7 @@ const SoNumberTab = () => {
       }
       // A server without the type filter returns everything: never tick those
       if ([...found.values()].some((order) => !matchesDestinationType(order, searchDestinationTypeFilter))) {
+        setSelectedOrderIds(new Set()); // an earlier selection must not stay ticked either
         throw new Error("This server does not filter by Destination Type yet. Nothing was selected.");
       }
       found.forEach((order, orderId) => knownOrdersRef.current.set(orderId, order));

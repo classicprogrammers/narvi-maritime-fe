@@ -239,6 +239,5 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 - Open: client still reports margin % not correct; after this change, ask for an SO number + expected figures if it persists (% comes from the backend `actual_profit_percentage`).
 - test:ci 113 suites pass, ESLint on changed files clean, build passes.
 
-## SO list Destination Type (2026-12-22, uncommitted, browser-unverified)
-- Column + Excel export added. A type filter needs a backend param on GET /api/shipping/orders (not confirmed; ask before building).
-- Destination Type filter built (advanced filters); needs the next backend deploy. Uncommitted, browser-unverified.
+## SO list Destination Type (2026-12-22, browser-unverified)
+- Column, Excel export and filter (advanced filters) done; backend confirmed destination_type, live with its next deploy. Browser-unverified. Release only after that deploy.
