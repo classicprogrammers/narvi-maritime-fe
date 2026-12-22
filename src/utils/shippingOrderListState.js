@@ -234,6 +234,7 @@ export const defaultShippingOrderListState = {
   searchPicFilter: null,
   searchAgentFilter: null,
   searchAgentLabel: "",
+  searchDestinationTypeFilter: "",
   searchStatusFilter: "",
   page: 1,
   sortBy: "id",
@@ -279,6 +280,8 @@ export function readPersistedShippingOrderListState() {
       searchPicFilter: p.searchPicFilter != null ? p.searchPicFilter : null,
       searchAgentFilter: p.searchAgentFilter != null ? p.searchAgentFilter : null,
       searchAgentLabel: typeof p.searchAgentLabel === "string" ? p.searchAgentLabel : "",
+      searchDestinationTypeFilter:
+        typeof p.searchDestinationTypeFilter === "string" ? p.searchDestinationTypeFilter : "",
       searchStatusFilter:
         typeof p.searchStatusFilter === "string" ? p.searchStatusFilter : "",
       page: typeof p.page === "number" ? p.page : 1,

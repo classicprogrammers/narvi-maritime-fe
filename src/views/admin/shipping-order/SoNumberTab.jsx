@@ -88,6 +88,7 @@ import {
 import ShippingOrderColumnEmptyFilter from "./ShippingOrderColumnEmptyFilter";
 import ShippingOrderBulkDestinationModal from "../../../components/shipping-order/ShippingOrderBulkDestinationModal";
 import { runBulkInChunks } from "../../../utils/ledgerBulkChunks";
+import { matchesDestinationType } from "../../../utils/shippingOrderBulk";
 import {
   buildShippingOrderListQueryParams,
   buildShippingOrderListSortParams,
@@ -312,6 +313,9 @@ const SoNumberTab = () => {
   const agentFilterSelectOptions = useMemo(
     () => agentFilterOptions.options.map((a) => ({ ...a, name: agentOptionLabel(a) })),
     [agentFilterOptions.options]
+  );
+  const [searchDestinationTypeFilter, setSearchDestinationTypeFilter] = useState(
+    savedState.searchDestinationTypeFilter || ""
   );
   const [searchStatusFilter, setSearchStatusFilter] = useState(
     savedState.searchStatusFilter || ""
@@ -559,6 +563,7 @@ const SoNumberTab = () => {
       searchPicFilter,
       searchAgentFilter,
       searchAgentLabel,
+      searchDestinationTypeFilter,
       searchStatusFilter,
       page,
       emptyFilters,
@@ -579,6 +584,7 @@ const SoNumberTab = () => {
     searchPicFilter,
     searchAgentFilter,
     searchAgentLabel,
+    searchDestinationTypeFilter,
     searchStatusFilter,
     searchVesselFilter,
     searchCountryFilter,
@@ -688,6 +694,7 @@ const SoNumberTab = () => {
         ...(countryId != null && countryId !== "" && { country_id: countryId }),
         ...(searchAgentFilter != null && searchAgentFilter !== "" && { agent_id: searchAgentFilter }),
         ...(destinationText && { destination: destinationText }),
+        ...(searchDestinationTypeFilter && { destination_type: searchDestinationTypeFilter }),
       },
       emptyFilters
     );
@@ -706,6 +713,7 @@ const SoNumberTab = () => {
     searchClientFilter,
     searchPicFilter,
     searchAgentFilter,
+    searchDestinationTypeFilter,
     searchStatusFilter,
     searchVesselFilter,
     searchCountryFilter,
@@ -1079,6 +1087,10 @@ const SoNumberTab = () => {
         const before = found.size;
         batch.forEach((order) => found.set(order.id, order));
         more = Boolean(data?.has_next) && found.size > before;
+      }
+      // A server without the type filter returns everything: never tick those
+      if ([...found.values()].some((order) => !matchesDestinationType(order, searchDestinationTypeFilter))) {
+        throw new Error("This server does not filter by Destination Type yet. Nothing was selected.");
       }
       found.forEach((order, orderId) => knownOrdersRef.current.set(orderId, order));
       setSelectedOrderIds(new Set(found.keys()));
@@ -1697,9 +1709,9 @@ const SoNumberTab = () => {
           mb={advancedFiltersDisclosure.isOpen ? 3 : 0}
         >
           Advanced Filters
-          {(searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchAgentFilter || searchStatusFilter) && (
+          {(searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchAgentFilter || searchDestinationTypeFilter || searchStatusFilter) && (
             <Badge ml="2" colorScheme="blue" fontSize="xs">
-              {(searchClientFilter ? 1 : 0) + (searchVesselFilter ? 1 : 0) + (searchCountryFilter ? 1 : 0) + (searchDestinationFilter ? 1 : 0) + (searchPicFilter ? 1 : 0) + (searchAgentFilter ? 1 : 0) + (searchStatusFilter ? 1 : 0)}
+              {(searchClientFilter ? 1 : 0) + (searchVesselFilter ? 1 : 0) + (searchCountryFilter ? 1 : 0) + (searchDestinationFilter ? 1 : 0) + (searchPicFilter ? 1 : 0) + (searchAgentFilter ? 1 : 0) + (searchDestinationTypeFilter ? 1 : 0) + (searchStatusFilter ? 1 : 0)}
             </Badge>
           )}
         </Button>
@@ -1781,6 +1793,30 @@ const SoNumberTab = () => {
             </Box>
             <Box flex="1" minW="200px">
               <FormControl>
+                <FormLabel fontSize="xs" mb="1">Destination Type</FormLabel>
+                <Select
+                  size="sm"
+                  value={searchDestinationTypeFilter}
+                  onChange={(e) => {
+                    setSearchDestinationTypeFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  bg={inputBg}
+                  color={inputText}
+                  borderColor={borderColor}
+                >
+                  <option value="">All types</option>
+                  {["port_country", "city_country", "airport_country", "country"].map((type) => (
+                    <option key={type} value={type}>
+                      {formatShippingOrderDestinationTypeLabel(type)}
+                    </option>
+                  ))}
+                  <option value="empty">No type</option>
+                </Select>
+              </FormControl>
+            </Box>
+            <Box flex="1" minW="200px">
+              <FormControl>
                 <FormLabel fontSize="xs" mb="1">Search by PIC</FormLabel>
                 <SearchableSelect
                   value={searchPicFilter}
@@ -1855,7 +1891,7 @@ const SoNumberTab = () => {
                 </Select>
               </FormControl>
             </Box>
-            {(searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchAgentFilter || searchStatusFilter) && (
+            {(searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchAgentFilter || searchDestinationTypeFilter || searchStatusFilter) && (
               <Button
                 size="sm"
                 leftIcon={<Icon as={MdClear} />}
@@ -1871,6 +1907,7 @@ const SoNumberTab = () => {
                   setSearchPicFilter(null);
                   setSearchAgentFilter(null);
                   setSearchAgentLabel("");
+                  setSearchDestinationTypeFilter("");
                   setSearchStatusFilter("");
                   setPage(1);
                 }}
@@ -2301,7 +2338,7 @@ const SoNumberTab = () => {
               No shipping orders found
             </Text>
             <Text fontSize="sm" color="gray.500" maxW="360px">
-              {searchQuery || searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchAgentFilter || searchStatusFilter
+              {searchQuery || searchClientFilter || searchVesselFilter || searchCountryFilter || searchDestinationFilter || searchPicFilter || searchAgentFilter || searchDestinationTypeFilter || searchStatusFilter
                 ? "Try clearing search or filters to see more results."
                 : "Create a shipping order to see it listed here."}
             </Text>

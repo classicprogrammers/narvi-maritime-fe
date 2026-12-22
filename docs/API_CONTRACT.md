@@ -182,3 +182,5 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 - `/api/agent/register` and `/update` accept `currency_id` (id or `{id,name}`; `null` clears; omitted on update = kept). `/api/agent/get` and `/api/agents` return `currency_id: {id,name}`; `POST /api/ledger/agent/options` returns `currency_id` + `currency` (code).
 - `POST /api/shipping/order/bulk-update` `{ids, values: {destination_type, destination, country_id}}`: only these fields, `null`/`""` clears, all or nothing, max 500 ids, does not raise client "updated" flags.
 - `GET /api/ledger/destinations/variants?format=csv` also has `destination_type`, `country_id`, `country`; JSON has `destination_types`.
+
+- `GET /api/shipping/orders?destination_type=` (backend confirmed): `port_country` | `city_country` | `airport_country` | `country` | `empty` | `not_empty`, comma lists allowed; works with all filters and pagination; invalid value = 400. On staging with the next backend deploy.

@@ -1,3 +1,10 @@
+/** Does the order fit the list's Destination Type filter? ("empty" = no type) */
+export const matchesDestinationType = (order, filter) => {
+  if (!filter) return true;
+  const type = order?.destination_type || "";
+  return filter === "empty" ? !type : type === filter;
+};
+
 /**
  * `values` for the shipping order bulk update. The three destination fields always go together
  * so no record is left with a mix of old and new. Returns { values } or { error }.

@@ -241,3 +241,4 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 
 ## SO list Destination Type (2026-12-22, uncommitted, browser-unverified)
 - Column + Excel export added. A type filter needs a backend param on GET /api/shipping/orders (not confirmed; ask before building).
+- Destination Type filter built (advanced filters); needs the next backend deploy. Uncommitted, browser-unverified.

@@ -1,4 +1,4 @@
-import { buildBulkDestinationValues } from "./shippingOrderBulk";
+import { buildBulkDestinationValues, matchesDestinationType } from "./shippingOrderBulk";
 
 const countries = [{ id: 5, name: "Greece" }];
 
@@ -24,4 +24,11 @@ test("reports what is missing", () => {
   expect(buildBulkDestinationValues({ destination_type: "city_country", country_id: 5 }, countries).error).toMatch(
     /destination/
   );
+});
+
+test("matches the destination type filter", () => {
+  expect(matchesDestinationType({ destination_type: "country" }, "")).toBe(true);
+  expect(matchesDestinationType({ destination_type: "country" }, "country")).toBe(true);
+  expect(matchesDestinationType({ destination_type: "country" }, "port_country")).toBe(false);
+  expect(matchesDestinationType({ destination_type: false }, "empty")).toBe(true);
 });

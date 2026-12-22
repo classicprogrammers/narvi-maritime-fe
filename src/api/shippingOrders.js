@@ -103,6 +103,7 @@ export const getShippingOrders = async (params = {}) => {
       done,
       so_id,
       destination,
+      destination_type,
       pic_new,
       pic_id,
       is_mso,
@@ -177,6 +178,9 @@ export const getShippingOrders = async (params = {}) => {
     }
     if (destination != null && String(destination).trim() !== "") {
       requestParams.destination = String(destination).trim();
+    }
+    if (destination_type) {
+      requestParams.destination_type = destination_type;
     }
     const picNewSource = pic_new ?? pic_id;
     if (picNewSource != null && picNewSource !== "") {
