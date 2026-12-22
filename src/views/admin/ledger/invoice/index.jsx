@@ -78,7 +78,7 @@ import {
   readLedgerEditView,
   validateEditSelection,
 } from "utils/ledgerEditNav";
-import { INVOICE_COLUMNS, mergeServerColumns, withRequiredColumns } from "utils/ledgerColumns";
+import { INVOICE_COLUMNS, mergeServerColumns, toInvoiceListColumns, withRequiredColumns } from "utils/ledgerColumns";
 import { isLedgerCancelled, SO_DONE_STATUS_OPTIONS, soDoneStatusColor, soDoneStatusLabel } from "utils/ledgerDisplay";
 import {
   buildDateRangeParams,
@@ -759,8 +759,8 @@ export default function LedgerInvoice() {
     mb: 1,
   };
   const thProps = {
-    py: 3,
-    px: 4,
+    py: 2,
+    px: 2,
     fontSize: "11px",
     letterSpacing: "0.06em",
     color: headerColor,
@@ -773,8 +773,8 @@ export default function LedgerInvoice() {
     zIndex: 2,
   };
   const tdProps = {
-    py: 3,
-    px: 4,
+    py: 2,
+    px: 2,
     borderColor: tableBorderColor,
     fontSize: "sm",
   };
@@ -792,8 +792,10 @@ export default function LedgerInvoice() {
     INVOICE_COLUMNS,
     ["customer_billing_remarks"]
   );
+  // Table only: short headings, no ROE. The record view keeps every field
+  const tableColumns = toInvoiceListColumns(invoiceColumns);
   const tableMinW =
-    SELECT_COL_W + 108 + invoiceColumns.reduce((sum, column) => sum + (parseInt(column.minW, 10) || 120), 0);
+    SELECT_COL_W + 108 + tableColumns.reduce((sum, column) => sum + (parseInt(column.minW, 10) || 120), 0);
 
   const renderCell = (column, row) => {
     const value = row[column.key];
@@ -829,15 +831,15 @@ export default function LedgerInvoice() {
         );
       }
       case "client":
-        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="260px" />;
+        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="140px" />;
       case "vessel_name":
-        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="240px" />;
+        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="120px" />;
       case "biz_category":
         return <TruncatedText value={bizCategoryDisplay(row.biz_category, row.biz_category_label)} maxW="130px" />;
       case "issued_by":
-        return <TruncatedText value={row.issued_by} maxW="160px" />;
+        return <TruncatedText value={row.issued_by} maxW="110px" />;
       case "invoice_number":
-        return <TruncatedText value={value} maxW="160px" fontWeight="600" />;
+        return <TruncatedText value={value} maxW="120px" fontWeight="600" />;
       case "currency_code":
         return <TruncatedText value={value || getMany2oneName(row.currency_id)} maxW="90px" />;
       case "gst_output_tax":
@@ -895,19 +897,6 @@ export default function LedgerInvoice() {
           </HStack>
         );
       }
-      case "roe": {
-        const hasValue = value != null && value !== false && value !== "";
-        return (
-          <HStack spacing={1} justify="flex-start" whiteSpace="nowrap">
-            <Text sx={{ fontVariantNumeric: "tabular-nums" }}>{formatCostNumber(value, 6)}</Text>
-            {hasValue ? (
-              <Badge colorScheme={row.roe_manual ? "orange" : "blue"} fontSize="2xs" textTransform="lowercase">
-                {row.roe_manual ? "manual" : "auto"}
-              </Badge>
-            ) : null}
-          </HStack>
-        );
-      }
       case "number":
         return (
           <Text sx={{ fontVariantNumeric: "tabular-nums" }} whiteSpace="nowrap">
@@ -923,9 +912,9 @@ export default function LedgerInvoice() {
         );
       }
       case "longtext":
-        return <TruncatedText value={value} maxW="200px" />;
-      default:
         return <TruncatedText value={value} maxW="160px" />;
+      default:
+        return <TruncatedText value={value} maxW="120px" />;
     }
   };
 
@@ -1338,7 +1327,7 @@ export default function LedgerInvoice() {
                           aria-label="Select all rows on this page"
                         />
                       </Th>
-                      {invoiceColumns.map((column) => {
+                      {tableColumns.map((column) => {
                         const isSo = column.key === "so_number";
                         const colProps = {
                           ...thProps,
@@ -1393,7 +1382,7 @@ export default function LedgerInvoice() {
                               aria-label={`Select row ${displaySo(row)}`}
                             />
                           </Td>
-                          {invoiceColumns.map((column) => {
+                          {tableColumns.map((column) => {
                             const isSo = column.key === "so_number";
                             return (
                               <Td

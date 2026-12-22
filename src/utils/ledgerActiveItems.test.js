@@ -1,4 +1,7 @@
 import {
+  activeItemsByPeriod,
+  activeItemsSnapshot,
+  countActiveClients,
   activeItemsInterval,
   buildActiveItemsParams,
   isStockUpTurnoverDown,
@@ -68,5 +71,35 @@ describe("normalizeActiveItems", () => {
       totals: { active_items: 0, weight_kg: 0 },
       watch: false,
     });
+  });
+});
+
+describe("per period figures", () => {
+  const idle = { items_received: 0 };
+  const data = normalizeActiveItems({
+    series: [bucket("2024", 5, 100), bucket("2025", 8, 50)],
+    rows: [
+      { client_name: "A", buckets: [bucket("2024", 5, 100), bucket("2025", 0, 0, idle)] },
+      { client_name: "B", buckets: [bucket("2024", 0, 0, idle), bucket("2025", 8, 50)] },
+      { client_name: "C", buckets: [bucket("2025", 0, 10, idle)] },
+    ],
+    totals: { active_items: 20, weight_kg: 200 },
+  });
+
+  it("counts active clients per period and over the whole range", () => {
+    expect(activeItemsByPeriod(data.series, data.rows).map((p) => p.active_clients)).toEqual([1, 1]);
+    expect(countActiveClients(data.rows)).toBe(2);
+  });
+
+  it("uses the last bucket for an ended period and today's totals otherwise", () => {
+    expect(activeItemsSnapshot(data, "2026-02-28", "2026-12-22")).toEqual({ ended: true, active_items: 8, weight_kg: 80 });
+    expect(activeItemsSnapshot(data, "2027-02-28", "2026-12-22")).toEqual({ ended: false, active_items: 20, weight_kg: 200 });
+    expect(activeItemsSnapshot(data, undefined, "2026-12-22").ended).toBe(false);
+    const withBalance = normalizeActiveItems({
+      series: [bucket("2025", 8, 50, { date_to: "2026-02-28" })],
+      totals: { active_items: 20, weight_kg: 200, active_items_at_date_to: 9, weight_kg_at_date_to: 90 },
+    });
+    expect(activeItemsSnapshot(withBalance, "2026-02-28", "2026-12-22")).toMatchObject({ active_items: 9, weight_kg: 90 });
+    expect(activeItemsByPeriod(withBalance.series, [])[0].date_to).toBe("2026-02-28");
   });
 });

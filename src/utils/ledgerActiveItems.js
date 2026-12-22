@@ -1,6 +1,7 @@
 // Pure helpers for the Master Ledger "Active items" dashboard.
 // Contract confirmed by backend: GET /api/ledger/dashboard/active-items (docs/API_CONTRACT.md).
-// series = overall buckets; rows[] = one per client with buckets[]; totals = current active_items and weight_kg.
+// series = overall buckets; rows[] = one per client with buckets[]. A bucket's active_items / weight_kg are the stock
+// at its end; totals.active_items / weight_kg are today's, the *_at_date_to ones the stock at date_to.
 
 const has = (value) => value !== null && value !== undefined && value !== false && value !== "";
 const num = (value) => {
@@ -37,6 +38,8 @@ export const normalizeActiveItemsBucket = (bucket) => ({
   active_items: num(bucket?.active_items),
   weight_kg: num(bucket?.weight_kg),
   turnover_usd: num(bucket?.turnover_usd),
+  // Bucket end, clipped to the filter's date_to
+  ...(has(bucket?.date_to) ? { date_to: String(bucket.date_to) } : {}),
 });
 
 const sum = (buckets, key) => buckets.reduce((acc, b) => acc + b[key], 0);
@@ -71,7 +74,38 @@ export const normalizeActiveItemsRow = (row) => {
   };
 };
 
+// A client counts as active in a period when they held items at its end, or received or closed any during it.
+const isActiveBucket = (b) => b.active_items > 0 || b.items_received > 0 || b.items_closed > 0;
+
+export const countActiveClients = (rows = []) => rows.filter((row) => row.buckets.some(isActiveBucket)).length;
+
+export const activeItemsByPeriod = (series = [], rows = []) =>
+  series.map((period) => ({
+    key: period.key,
+    label: period.label,
+    active_clients: rows.filter((row) => row.buckets.some((b) => b.key === period.key && isActiveBucket(b))).length,
+    active_items: period.active_items,
+    weight_kg: period.weight_kg,
+    date_to: period.date_to || "",
+  }));
+
+// totals are always today's stock. For a period that has ended, show the stock of its last bucket instead.
+export const activeItemsSnapshot = (data, dateTo, today) => {
+  const last = lastOf(data.series);
+  const ended = Boolean(dateTo) && dateTo < today && Boolean(last);
+  // Ended period: the backend's balance at date_to, else the last bucket (the same figure)
+  const atEnd = data.totals.at_date_to || last;
+  const source = ended ? atEnd : data.totals;
+  return { ended, active_items: source.active_items, weight_kg: source.weight_kg };
+};
+
+const balanceAtDateTo = (totals) =>
+  has(totals?.active_items_at_date_to)
+    ? { active_items: num(totals.active_items_at_date_to), weight_kg: num(totals.weight_kg_at_date_to) }
+    : null;
+
 export const normalizeActiveItems = (payload) => {
+  const atDateTo = balanceAtDateTo(payload?.totals);
   const series = list(payload?.series).map(normalizeActiveItemsBucket);
   return {
     series,
@@ -79,6 +113,7 @@ export const normalizeActiveItems = (payload) => {
     totals: {
       active_items: num(payload?.totals?.active_items),
       weight_kg: num(payload?.totals?.weight_kg),
+      ...(atDateTo ? { at_date_to: atDateTo } : {}),
     },
     watch: isStockUpTurnoverDown(series),
   };

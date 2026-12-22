@@ -245,3 +245,8 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 ## Cost DB column view, compact (client, 2026-12-22, uncommitted, browser-unverified: sign-in needed)
 - Table only: short headings (SO, Invoice Nos, CUR, Amount, GST, ...), ROE column removed (still in the record view), narrower columns (`toCostListColumns`, src/utils/ledgerColumns.js). Issued By, Client Case / Invoice Ref and Invoice Link were not in the client list: kept at the end, to confirm.
 - test:ci 115 suites pass, ESLint on changed files clean, build passes. Excel export unchanged.
+- Same for Invoice DB (table only: short headings, narrower, no ROE, server order kept).
+
+## Active items dashboard (client, 2026-12-22, uncommitted, browser-unverified)
+- Tiles used totals (always today). Now: ended periods show the last bucket; added "Active clients" tile and a per-period table (clients, items, weight). "Count by: Year" gives per-year rows.
+- Backend confirmed both (end-of-bucket stock, FY year buckets); uses totals.*_at_date_to, shows balance date.

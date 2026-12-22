@@ -133,10 +133,12 @@ const COST_LIST_COMPACT = {
   issued_by: { minW: "110px" },
 };
 
-export const toCostListColumns = (columns) =>
+const toCompactColumns = (columns, roeKey, compact) =>
   columns
-    .filter((col) => col.key !== "roe_invoice_date")
-    .map((col) => ({ ...col, minW: "110px", ...COST_LIST_COMPACT[col.key] }));
+    .filter((col) => col.key !== roeKey)
+    .map((col) => ({ ...col, minW: "110px", ...compact[col.key] }));
+
+export const toCostListColumns = (columns) => toCompactColumns(columns, "roe_invoice_date", COST_LIST_COMPACT);
 
 export const INVOICE_COLUMNS = [
   { key: "so_number", label: "SO Number", sortKey: "so_number", type: "text", minW: "120px", covers: ["sale_order_id"] },
@@ -169,6 +171,40 @@ export const INVOICE_COLUMNS = [
   { key: "so_remark", label: "SO Remark", type: "longtext", minW: "160px" },
   { key: "internal_remarks", label: "Internal Remarks", type: "longtext", minW: "200px" },
 ];
+
+// Invoice DB column view only: same treatment as Cost DB, in the server's column order.
+const INVOICE_LIST_COMPACT = {
+  so_number: { label: "SO", minW: "90px" },
+  so_create_date: { label: "SO Create Date", minW: "100px" },
+  so_done_status: { label: "SO Status", minW: "100px" },
+  client_case_invoice_ref: { label: "Client Ref", minW: "110px" },
+  client: { label: "Client", minW: "140px" },
+  vessel_name: { label: "Vessel Name", minW: "120px" },
+  destination: { label: "Destination", minW: "110px" },
+  biz_category: { label: "Biz Category", minW: "100px" },
+  invoice_number: { label: "Invoice Nos", minW: "110px" },
+  issued_by: { label: "Issued By", minW: "110px" },
+  currency_code: { label: "CUR", minW: "60px" },
+  currency_amount: { label: "Amount", minW: "90px" },
+  usd_amount: { label: "USD Amount", minW: "90px" },
+  date_sales_invoice: { label: "Date Sales Inv", minW: "100px" },
+  date_due: { label: "Date Due", minW: "100px" },
+  date_paid: { label: "Date Paid", minW: "100px" },
+  client_amount_paid: { label: "Amt Paid", minW: "90px" },
+  invoice_balance: { label: "Balance", minW: "90px" },
+  invoice_balance_usd: { label: "Balance USD", minW: "90px" },
+  bank_change_usd: { label: "Bank Chg USD", minW: "90px" },
+  payment_status: { label: "Pay Status", minW: "90px" },
+  gst_output_tax: { label: "GST Tax", minW: "80px" },
+  gst_out_amount: { label: "GST", minW: "70px" },
+  invoice_soa: { label: "SOA", minW: "60px" },
+  customer_billing_remarks: { label: "Billing Remarks", minW: "140px" },
+  payment_remark: { label: "Payment Remark", minW: "120px" },
+  so_remark: { label: "SO Remark", minW: "120px" },
+  internal_remarks: { label: "Internal Remarks", minW: "140px" },
+};
+
+export const toInvoiceListColumns = (columns) => toCompactColumns(columns, "roe", INVOICE_LIST_COMPACT);
 
 // Table-view entry columns = writable fields, in form order.
 // type: so | agent | currency | number | roe | date | due | textarea | select | text | gst | bool

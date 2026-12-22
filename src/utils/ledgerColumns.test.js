@@ -9,6 +9,7 @@ import {
   mergeServerColumns,
   arrangeCostColumns,
   toCostListColumns,
+  toInvoiceListColumns,
 } from "./ledgerColumns";
 import { COST_SORT_KEYS, INVOICE_SORT_KEYS } from "./ledgerListQuery";
 import { emptyCostForm } from "views/admin/ledger/cost/ledgerCostUtils";
@@ -185,6 +186,15 @@ describe("toCostListColumns", () => {
     const full = arrangeCostColumns(COST_COLUMNS);
     expect(full.find((c) => c.key === "roe_invoice_date")).toBeDefined();
     expect(full.find((c) => c.key === "currency_code").label).toBe("Currency");
+  });
+});
+
+describe("toInvoiceListColumns", () => {
+  test("keeps the order, shortens headings and leaves ROE out", () => {
+    const list = toInvoiceListColumns(INVOICE_COLUMNS);
+    expect(list.map((c) => c.key)).toEqual(INVOICE_COLUMNS.map((c) => c.key).filter((k) => k !== "roe"));
+    expect(list.find((c) => c.key === "currency_code").label).toBe("CUR");
+    expect(list.find((c) => c.key === "gst_out_amount").label).toBe("GST");
   });
 });
 

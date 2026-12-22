@@ -7,10 +7,12 @@ import DashboardUndatedNote from "components/ledger/dashboards/DashboardUndatedN
 import useLedgerDashboard from "hooks/useLedgerDashboard";
 import { getDashboardActiveItems } from "api/ledgerDashboard";
 import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
+import { activeItemsByPeriod, activeItemsSnapshot, countActiveClients } from "utils/ledgerActiveItems";
 
 const WATCH_HINT = "Stock went up while turnover went down (second half of the periods against the first half).";
 const formatCount = (value) => Number(value || 0).toLocaleString("en-US");
 const formatKg = (value) => `${Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 1 })} kg`;
+const formatIsoDate = (value) => (value ? value.split("-").reverse().join("/") : "—");
 const formatSigned = (value) => (value > 0 ? `+${formatCount(value)}` : formatCount(value));
 
 // Props from the page: { period: { date_from, date_to }, interval, clientId, clientLabel }
@@ -75,10 +77,15 @@ export default function ActiveItemsTab({ period, interval, clientId, clientLabel
     [chart?.categories]
   );
 
+  const snapshot = data
+    ? activeItemsSnapshot(data, period?.date_to, new Date().toISOString().slice(0, 10))
+    : null;
+  const when = snapshot?.ended ? "at end of period" : "now";
   const tiles = data
     ? [
-        { key: "active", label: "Active items now", value: data.totals.active_items, type: "count" },
-        { key: "weight", label: "Active weight (kg)", value: data.totals.weight_kg, type: "decimal" },
+        { key: "clients", label: "Active clients in period", value: countActiveClients(data.rows), type: "count" },
+        { key: "active", label: `Active items ${when}`, value: snapshot.active_items, type: "count" },
+        { key: "weight", label: `Active weight (kg) ${when}`, value: snapshot.weight_kg, type: "decimal" },
       ]
     : [];
 
@@ -106,6 +113,32 @@ export default function ActiveItemsTab({ period, interval, clientId, clientLabel
             options={optionsFor}
             resetKey={`${clientId}-${interval}-${period?.date_from}-${period?.date_to}`}
           />
+          {data.series.length ? (
+            <TableContainer mt={4} borderTop="1px solid" borderColor={borderColor}>
+              <Table size="sm" variant="simple">
+                <Thead>
+                  <Tr>
+                    <Th>Period</Th>
+                    <Th>Balance date</Th>
+                    <Th isNumeric>Active clients</Th>
+                    <Th isNumeric>Active items at end</Th>
+                    <Th isNumeric>Weight at end</Th>
+                  </Tr>
+                </Thead>
+                <Tbody>
+                  {activeItemsByPeriod(data.series, data.rows).map((item) => (
+                    <Tr key={item.key}>
+                      <Td>{item.label || item.key}</Td>
+                      <Td>{formatIsoDate(item.date_to)}</Td>
+                      <Td isNumeric>{formatCount(item.active_clients)}</Td>
+                      <Td isNumeric>{formatCount(item.active_items)}</Td>
+                      <Td isNumeric>{formatKg(item.weight_kg)}</Td>
+                    </Tr>
+                  ))}
+                </Tbody>
+              </Table>
+            </TableContainer>
+          ) : null}
           {data.rows.length ? (
             <TableContainer mt={4} borderTop="1px solid" borderColor={borderColor}>
               <Table size="sm" variant="simple">
@@ -114,7 +147,7 @@ export default function ActiveItemsTab({ period, interval, clientId, clientLabel
                     <Th>Client</Th>
                     <Th isNumeric>Received</Th>
                     <Th isNumeric>Closed</Th>
-                    <Th isNumeric>Active now</Th>
+                    <Th isNumeric>Active {when}</Th>
                     <Th isNumeric>Active change</Th>
                     <Th isNumeric>Weight</Th>
                     <Th isNumeric>Turnover</Th>
