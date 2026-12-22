@@ -532,7 +532,11 @@ export default function ShippingOrderDetailPage() {
       ) : null}
 
       <Card p={{ base: 4, md: 6 }} bg={cardBg} border="1px" borderColor={borderColor} mb={6}>
-        <ShippingOrderSoNumbers soId={order.id} />
+        <ShippingOrderSoNumbers
+          soId={order.id}
+          done={order.done}
+          statusLabel={formatShippingOrderStatusLabel(order.done)}
+        />
       </Card>
 
       <Card p={{ base: 4, md: 6 }} bg={cardBg} border="1px" borderColor={borderColor} mb={6}>

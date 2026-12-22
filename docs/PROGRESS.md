@@ -215,3 +215,8 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 - Added later: SO Case Closed Date moved next to Status in SO edit; Vessel Turnover "By destination" is one line per destination (staff and client portal).
 - Review PASS (docs/qa/client-points-2026-12-22-review.md); browser QA UNVERIFIED (no login). Open findings: confirm sort_by and sale_order_id on /api/ledger/so with backend; credit note with paid date is hidden; SOA overdue can exceed balance; cap the "Includes N vessels" line; key destination rows by group key.
 - npm run check: 107 suites pass, build compiled.
+
+## Backend replies on client points (side task, uncommitted)
+- Done, browser-unverified: status pending_billing_ref in all status lists; Brand Issue next to T-1 (forms, lists, exports, stock view filter, client portal local filter); portal SOA credit notes; date sort confirmed (warning removed); staff SOA lists any credit note with a negative balance.
+- npm run lint:changed now fails on errors that predate this work in StockForm, NewStockItem, Stocks, stockReportPdf, stockCreatePayload (same counts as HEAD).
+- Unconfirmed: empty/filled header filter for brand_issue (not added).

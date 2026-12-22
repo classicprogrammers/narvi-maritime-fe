@@ -39,6 +39,7 @@ const DONE_OPTIONS = [
   { value: "done", label: "Done" },
   { value: "pending_pod", label: "Pending POD" },
   { value: "ready_for_invoice", label: "Ready for Invoice" },
+  { value: "pending_billing_ref", label: "Pending Billing Ref / PO#" },
   { value: "cancelled", label: "Cancelled" },
   { value: "archive", label: "Archive" },
 ];
@@ -56,6 +57,7 @@ function statusColor(done) {
   if (done === "cancelled") return "red";
   if (done === "archive") return "gray";
   if (done === "ready_for_invoice") return "purple";
+  if (done === "pending_billing_ref") return "teal";
   if (done === "pending_pod") return "orange";
   return "gray";
 }

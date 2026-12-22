@@ -110,6 +110,7 @@ const formatDateTime = (value) => {
 const formatStatusLabel = (done) => {
   if (done === "pending_pod") return "Pending POD";
   if (done === "ready_for_invoice") return "Ready for Invoice";
+  if (done === "pending_billing_ref") return "Pending Billing Ref / PO#";
   if (done === "done") return "Done";
   if (done === "cancelled") return "Cancelled";
   if (done === "archive") return "Archive";
@@ -122,6 +123,7 @@ const statusColorScheme = (done) => {
   if (done === "cancelled") return "red";
   if (done === "archive") return "gray";
   if (done === "ready_for_invoice") return "purple";
+  if (done === "pending_billing_ref") return "teal";
   return "orange";
 };
 

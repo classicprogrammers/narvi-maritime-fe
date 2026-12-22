@@ -171,6 +171,7 @@ export function stockListHasSearchFilters(params = {}) {
     currency_id,
     active,
     has_destination,
+    brand_issue,
   } = params;
 
   if (isNonEmpty(search) || isNonEmpty(name)) return true;
@@ -179,6 +180,7 @@ export function stockListHasSearchFilters(params = {}) {
   if (isNonEmpty(so_id) || isNonEmpty(si_number) || isNonEmpty(si_combined)) return true;
   if (isNonEmpty(di_no) || isNonEmpty(po_text) || isNonEmpty(req_no)) return true;
   if (isNonEmpty(remarks) || isNonEmpty(stock_item_id)) return true;
+  if (isNonEmpty(brand_issue)) return true;
   if (isNonEmpty(date_on_stock) || isNonEmpty(days_on_stock)) return true;
   if (isNonEmpty(days_on_stock_min) || isNonEmpty(days_on_stock_max)) return true;
   if (isNonEmpty(date_on_stock_from) || isNonEmpty(date_on_stock_to)) return true;

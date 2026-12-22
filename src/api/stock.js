@@ -221,6 +221,7 @@ export const getStockListApi = async (params = {}) => {
       currency_id,
       active, // no default; only include if caller explicitly passes it
       has_destination,
+      brand_issue,
       create_date_from = "",
       create_date_to = "",
       date_on_stock_from = "",
@@ -335,6 +336,9 @@ export const getStockListApi = async (params = {}) => {
     if (currency_id != null && currency_id !== "") requestParams.currency_id = currency_id;
     if (has_destination === true || has_destination === "true") {
       requestParams.has_destination = true;
+    }
+    if (brand_issue != null && String(brand_issue).trim() !== "") {
+      requestParams.brand_issue = String(brand_issue).trim();
     }
 
     for (const key of STOCK_EMPTY_FILTER_PARAMS) {

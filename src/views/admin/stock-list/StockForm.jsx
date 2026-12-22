@@ -63,7 +63,7 @@ import {
 } from "../../../utils/stockDraft";
 import { createStockItemApi } from "../../../api/stock";
 import { normalizeStockStatusKey } from "../../../constants/stockStatus";
-import { isStockT1Marked, STOCK_T1_HEADING, STOCK_T1_MARK } from "../../../constants/stockT1";
+import { isStockT1Marked, STOCK_T1_HEADING, STOCK_T1_MARK, STOCK_BRAND_ISSUE_HEADING } from "../../../constants/stockT1";
 import vesselsAPI from "../../../api/vessels";
 import { useStock } from "../../../redux/hooks/useStock";
 import { useUser } from "../../../redux/hooks/useUser";
@@ -148,6 +148,9 @@ export default function StockForm() {
 
     const textColor = useColorModeValue("gray.700", "white");
     const inputBg = useColorModeValue("gray.100", "gray.800");
+    const brandHeadBg = useColorModeValue("gray.600", "gray.700");
+    const brandHeadBorder = useColorModeValue("gray.500", "gray.600");
+    const brandCellBorder = useColorModeValue("gray.200", "gray.600");
     const disabledFieldBg = useColorModeValue("gray.200", "gray.700");
     const inputText = useColorModeValue("gray.700", "gray.100");
     const borderColor = useColorModeValue("gray.200", "gray.700");
@@ -186,6 +189,7 @@ export default function StockForm() {
         // Allow multiple LWH entries via multi-line text (one per line)
         lwhText: "",
         t1: "",
+        brandIssue: "",
         details: "",
         warning: "",
         value: "",
@@ -615,6 +619,7 @@ export default function StockForm() {
                 }],
             lwhText: getFieldValue(stock.lwh_text),
             t1: isStockT1Marked(getFieldValue(stock.t_1)) ? "x" : "",
+            brandIssue: isStockT1Marked(getFieldValue(stock.brand_issue)) ? "x" : "",
             details: getFieldValue(stock.details) || getFieldValue(stock.item_desc),
             warning: getFieldValue(stock.warning),
             value: normalizeStockValueForForm(getFieldValue(stock.value, "")),
@@ -1039,6 +1044,7 @@ export default function StockForm() {
             client_access: Boolean(rowData.clientAccess),
             warning: rowData.warning || "",
             t_1: rowData.t1 || "",
+            brand_issue: rowData.brandIssue || "",
             remarks: rowData.remarks || "",
             cancel_text: normalizeCancelTextForSave(rowData.cancelText),
             weight_kg: toNumber(rowData.weightKgs) || 0,
@@ -1176,6 +1182,7 @@ export default function StockForm() {
             client_access: Boolean(baselineRow.clientAccess),
             warning: baselineRow.warning || "",
             t_1: baselineRow.t1 || "",
+            brand_issue: baselineRow.brandIssue || "",
             remarks: baselineRow.remarks || "",
             cancel_text: normalizeCancelTextForSave(baselineRow.cancelText),
             weight_kg: toNumber(baselineRow.weightKgs) || 0,
@@ -1659,6 +1666,7 @@ export default function StockForm() {
                                 <Th bg={useColorModeValue("gray.600", "gray.700")} color="white" borderRight="1px" borderColor={useColorModeValue("gray.500", "gray.600")} minW="100px" px="8px" py="12px" fontSize="11px" fontWeight="600" textTransform="uppercase">CW Air Freight</Th>
                                 <Th bg={useColorModeValue("gray.600", "gray.700")} color="white" borderRight="1px" borderColor={useColorModeValue("gray.500", "gray.600")} minW="120px" px="8px" py="12px" fontSize="11px" fontWeight="600" textTransform="uppercase">LWH Text</Th>
                                 <Th bg={useColorModeValue("gray.600", "gray.700")} color="white" borderRight="1px" borderColor={useColorModeValue("gray.500", "gray.600")} minW="150px" px="8px" py="12px" fontSize="11px" fontWeight="600" textTransform="none">{STOCK_T1_HEADING}</Th>
+                                <Th bg={brandHeadBg} color="white" borderRight="1px" borderColor={brandHeadBorder} minW="150px" px="8px" py="12px" fontSize="11px" fontWeight="600" textTransform="none">{STOCK_BRAND_ISSUE_HEADING}</Th>
                                 <Th bg={useColorModeValue("gray.600", "gray.700")} color="white" borderRight="1px" borderColor={useColorModeValue("gray.500", "gray.600")} minW="150px" px="8px" py="12px" fontSize="11px" fontWeight="600" textTransform="uppercase">DG/UN Number</Th>
                                 <Th bg={useColorModeValue("gray.600", "gray.700")} color="white" borderRight="1px" borderColor={useColorModeValue("gray.500", "gray.600")} minW="100px" px="8px" py="12px" fontSize="11px" fontWeight="600" textTransform="uppercase">Value</Th>
                                 <Th bg={useColorModeValue("gray.600", "gray.700")} color="white" borderRight="1px" borderColor={useColorModeValue("gray.500", "gray.600")} minW="100px" px="8px" py="12px" fontSize="11px" fontWeight="600" textTransform="uppercase">Currency</Th>
@@ -2081,6 +2089,20 @@ export default function StockForm() {
                                         <Select
                                             value={isStockT1Marked(row.t1) ? "x" : ""}
                                             onChange={(e) => handleInputChange(rowIndex, "t1", e.target.value)}
+                                            size="sm"
+                                            minW="90px"
+                                            bg={inputBg}
+                                            color={inputText}
+                                            borderColor={borderColor}
+                                        >
+                                            <option value="">Select</option>
+                                            <option value="x">{STOCK_T1_MARK}</option>
+                                        </Select>
+                                    </Td>
+                                    <Td borderRight="1px" borderColor={brandCellBorder} px="8px" py="8px">
+                                        <Select
+                                            value={isStockT1Marked(row.brandIssue) ? "x" : ""}
+                                            onChange={(e) => handleInputChange(rowIndex, "brandIssue", e.target.value)}
                                             size="sm"
                                             minW="90px"
                                             bg={inputBg}

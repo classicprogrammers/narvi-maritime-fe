@@ -31,6 +31,7 @@ export const buildClientSoaRows = (invoices = [], { currency = "", clientName = 
       dateDue: row.dueDate,
       amount: row.invoiceAmount,
       balance: row.balance,
-      daysOverdue: row.daysOverdue,
-      overdueBalance: row.daysOverdue > 0 ? row.balance : 0,
+      // A credit note is never overdue, whatever its due date says
+      daysOverdue: row.isCreditNote ? 0 : row.daysOverdue,
+      overdueBalance: !row.isCreditNote && row.daysOverdue > 0 ? row.balance : 0,
     }));

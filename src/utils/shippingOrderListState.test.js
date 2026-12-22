@@ -1,8 +1,8 @@
 import {
+  SHIPPING_ORDER_STATUS_FILTER_OPTIONS,
   CASE_CLOSED_SORT_ASC,
   CASE_CLOSED_SORT_DESC,
   nextCaseClosedSort,
-  isOrderedByCaseClosedDate,
   buildShippingOrderListQueryParams,
   buildShippingOrderListSortParams,
 } from "./shippingOrderListState";
@@ -76,11 +76,11 @@ describe("SO Case Closed Date sort", () => {
     expect(buildShippingOrderListSortParams(CASE_CLOSED_SORT_ASC)).toEqual({ sort_by: "so_delivery_date", sort_order: "asc" });
     expect(buildShippingOrderListSortParams(CASE_CLOSED_SORT_DESC)).toEqual({ sort_by: "so_delivery_date", sort_order: "desc" });
   });
+});
 
-  test("detects a list the server did not sort, ignoring rows without a date", () => {
-    const rows = (...dates) => dates.map((so_delivery_date) => ({ so_delivery_date }));
-    expect(isOrderedByCaseClosedDate(rows("2026-01-01", false, "2026-02-01"), "asc")).toBe(true);
-    expect(isOrderedByCaseClosedDate(rows("2026-02-01", "", "2026-01-01"), "desc")).toBe(true);
-    expect(isOrderedByCaseClosedDate(rows("2026-02-01", "2026-01-01"), "asc")).toBe(false);
+describe("Pending Billing Ref / PO# status", () => {
+  test("is offered in the status filter and sent as done", () => {
+    expect(SHIPPING_ORDER_STATUS_FILTER_OPTIONS).toContainEqual({ value: "pending_billing_ref", label: "Pending Billing Ref / PO#" });
+    expect(buildShippingOrderListQueryParams({ searchStatusFilter: "pending_billing_ref" })).toEqual({ done: "pending_billing_ref" });
   });
 });

@@ -145,9 +145,9 @@ describe("credit notes", () => {
     expect(soaGrandTotal(rows)).toEqual({ amount: 300, balance: 300, overdueBalance: 500 });
   });
 
-  test("a negative balance reported as paid is still listed until it has a paid date", () => {
+  test("a credit note is listed while its balance is negative, whatever its payment status", () => {
     expect(build([{ ...credit, payment_status: "paid" }])).toHaveLength(1);
-    expect(build([{ ...credit, date_paid: "2026-04-01" }])).toHaveLength(0);
+    expect(build([{ ...credit, date_paid: "2026-04-01" }])).toHaveLength(1);
     expect(build([{ ...credit, invoice_balance: 0 }])).toHaveLength(0);
   });
 

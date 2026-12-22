@@ -47,7 +47,7 @@ import StockValueInput from "../forms/StockValueInput";
 import DmyDateInput, { getLocalTodayIso, normalizeToIsoDate } from "../forms/DmyDateInput";
 import { formatStatusForPdf } from "../../utils/stockReportPdf";
 import { calculateVolumeCbmFromLwhCm, resolveTotalWeightKg, sumDimensionsWeightKg } from "../../utils/stockVolume";
-import { isStockT1Marked, STOCK_T1_HEADING, STOCK_T1_MARK } from "../../constants/stockT1";
+import { isStockT1Marked, STOCK_T1_HEADING, STOCK_T1_MARK, STOCK_BRAND_ISSUE_HEADING } from "../../constants/stockT1";
 
 const BRAND = "#1c4a95";
 
@@ -303,7 +303,7 @@ function StockReportPreview({
         "destinationId",
         "destinationName"
     );
-    const showCommercial = shown("currency", "value", dgField, "dgUn", "t1", "warning");
+    const showCommercial = shown("currency", "value", dgField, "dgUn", "t1", "brandIssue", "warning");
     const showRemarks = shown("remarks", "internalRemark");
     const showPieces =
         shown(pcsField, "item", "items", "weightKgs", "volumeCbm", "lwhText") || visibleDimensionIndexes.length > 0;
@@ -822,6 +822,18 @@ function StockReportPreview({
                                                 {...fieldInputProps}
                                                 value={isStockT1Marked(row.t1) ? "x" : ""}
                                                 onChange={(e) => onFieldChange("t1", e.target.value)}
+                                            >
+                                                <option value="">Select</option>
+                                                <option value="x">{STOCK_T1_MARK}</option>
+                                            </Select>
+                                        </Field>
+                                    ) : null}
+                                    {shown("brandIssue") ? (
+                                        <Field label={STOCK_BRAND_ISSUE_HEADING}>
+                                            <Select
+                                                {...fieldInputProps}
+                                                value={isStockT1Marked(row.brandIssue) ? "x" : ""}
+                                                onChange={(e) => onFieldChange("brandIssue", e.target.value)}
                                             >
                                                 <option value="">Select</option>
                                                 <option value="x">{STOCK_T1_MARK}</option>

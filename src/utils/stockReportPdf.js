@@ -204,6 +204,7 @@ export function mapAdminStockItemToPdfRow(item, helpers) {
         reqNo: formatMultilinePdf(item.req_no ?? item.reqNo),
         poNo: clean(poNo),
         t1: formatStockT1Display(item.t_1 ?? item.t1),
+        brandIssue: formatStockT1Display(item.brand_issue ?? item.brandIssue),
         warning: clean(item.warning),
         dgUnNumber: clean(item.dg_un ?? item.dg_un_number),
         boxes: clean(piecesCount),
@@ -324,7 +325,7 @@ export async function buildStockReportPdfDocument(row) {
         ["Origin", clean(row.origin_text || row.origin || row.firstEntryLocation), "First Entry Date", clean(row.firstEntryDate)],
         ["Via HUB 1", clean(row.viaHub1), "Shipping docs", clean(row.shippingDoc)],
         ["Currency / Value", `${clean(row.currency)} ${clean(row.value)}`, "DG / UN Number", clean(row.dgUnNumber)],
-        ["T-1", formatStockT1Display(row.t1), "", ""],
+        ["T-1", formatStockT1Display(row.t1), "BRAND ISSUE", formatStockT1Display(row.brandIssue)],
     ];
 
     let cursorY = drawSectionHeader("Stock Report details", headerY + 10);
@@ -632,6 +633,7 @@ export function mapFormRowToAdminItemForPdf(row, helpers = {}) {
         currency_id: row.currency,
         value: formatStockValueDisplay(row.value),
         t_1: pickFormRowValue(row, "t1", "t_1"),
+        brand_issue: pickFormRowValue(row, "brandIssue", "brand_issue"),
         warning: pickFormRowValue(row, "warning"),
         dg_un: pickFormRowValue(row, "dgUn", "dg_un", "details"),
         extra: pickFormRowValue(row, "extra2", "extra", "extra_2"),

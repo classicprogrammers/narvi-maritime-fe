@@ -26,7 +26,7 @@ import {
 } from "@chakra-ui/react";
 import { MdEdit, MdFilterAlt, MdPrint, MdVisibility } from "react-icons/md";
 import { stockEmptyFilterParamForLabel } from "../../../utils/stockListFetchParams";
-import { formatStockT1Display, isStockT1Heading, STOCK_T1_HEADING } from "../../../constants/stockT1";
+import { formatStockT1Display, isStockT1Heading, STOCK_T1_HEADING, STOCK_BRAND_ISSUE_HEADING } from "../../../constants/stockT1";
 import StockCellText from "../../../components/stock-list/StockCellText";
 import StockListAttachmentsCell from "../../../components/stock-list/StockListAttachmentsCell";
 import StockSoNumberLink from "../../../components/stock-list/StockSoNumberLink";
@@ -237,6 +237,7 @@ function getClientViewFieldValues(item, shippingOrders) {
         kg: item.weight_kg ?? item.weight_kgs ?? "-",
         lwh_text: item.lwh_text || "-",
         t_1: formatStockT1Display(item.t_1),
+        brand_issue: formatStockT1Display(item.brand_issue),
         narvi_stock_via_hub1: getStockViaHub1Display(item),
         narvi_stock_via_hub2: getStockViaHub2Display(item),
         destination: formatStockDestinationDisplay(item, "destination"),
@@ -485,6 +486,9 @@ function StockViewTableRowInner({
                 <StockCellText {...textProps}>{formatStockT1Display(item.t_1)}</StockCellText>
             </Td>
             <Td {...cellProps}>
+                <StockCellText {...textProps}>{formatStockT1Display(item.brand_issue)}</StockCellText>
+            </Td>
+            <Td {...cellProps}>
                 <StockCellText {...textProps}>{renderText(item.dg_un)}</StockCellText>
             </Td>
             <Td {...cellProps} cursor="pointer" onClick={() => onOpenDimensions(item)}>
@@ -693,6 +697,7 @@ const STOCK_VIEW_HEADER_COLUMNS = [
     { label: "WEIGHT KGS" },
     { label: "LWH TEXT" },
     { label: STOCK_T1_HEADING },
+    { label: STOCK_BRAND_ISSUE_HEADING },
     { label: "DG/UN NUMBER" },
     { label: "TOTAL VOLUME CBM" },
     { label: "TOTAL CW AIR FREIGHT" },

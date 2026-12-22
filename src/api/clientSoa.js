@@ -30,10 +30,12 @@ export function normalizeClientSoa(data) {
       invoiceAmount: toNum(row?.invoice_amount),
       balance: toNum(row?.balance),
       daysOverdue: toNum(row?.days_overdue),
+      isCreditNote: row?.is_credit_note === true,
     })),
     totals: (Array.isArray(payload.totals) ? payload.totals : []).map((row) => ({
       currency: text(row?.currency),
       invoiceCount: toNum(row?.invoice_count),
+      creditNoteCount: toNum(row?.credit_note_count),
       invoiceAmount: toNum(row?.invoice_amount),
       balance: toNum(row?.balance),
       overdueBalance: toNum(row?.overdue_balance),

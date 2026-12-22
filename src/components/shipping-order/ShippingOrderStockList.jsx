@@ -27,7 +27,7 @@ import {
 } from "utils/stockLocationOptions";
 import { formatStockValueDisplay } from "utils/stockValue";
 import { sortRowsByViaHub1 } from "utils/clientStockRows";
-import { formatStockT1Display, STOCK_T1_HEADING, STOCK_WARNING_HEADING } from "constants/stockT1";
+import { formatStockT1Display, STOCK_T1_HEADING, STOCK_BRAND_ISSUE_HEADING, STOCK_WARNING_HEADING } from "constants/stockT1";
 
 const SUMMARY_COLUMNS = [
   { key: "stockItemId", label: "Stock ID" },
@@ -63,6 +63,7 @@ const FULL_COLUMNS = [
   { key: "currency", label: "Currency" },
   { key: "value", label: "Value" },
   { key: "t1", label: STOCK_T1_HEADING, keepLabelCase: true },
+  { key: "brandIssue", label: STOCK_BRAND_ISSUE_HEADING },
 ];
 
 const CLIENT_COLUMNS = [
@@ -85,6 +86,7 @@ const CLIENT_COLUMNS = [
   { key: "currency", label: "Currency" },
   { key: "value", label: "Value" },
   { key: "t1", label: STOCK_T1_HEADING, keepLabelCase: true },
+  { key: "brandIssue", label: STOCK_BRAND_ISSUE_HEADING },
   { key: "dgUnNumber", label: "DG/UN Number" },
 ];
 
@@ -139,6 +141,7 @@ export const mapShippingOrderStockRows = (stockList) =>
       value: formatStockValueDisplay(item?.value),
       dgUnNumber: toDisplay(item?.dg_un_number || item?.dg_un),
       t1: formatStockT1Display(item?.t_1 ?? item?.t1),
+      brandIssue: formatStockT1Display(item?.brand_issue ?? item?.brandIssue),
       warning: toDisplay(item?.warning),
     };
   });

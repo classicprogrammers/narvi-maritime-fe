@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import {
-  Alert,
-  AlertIcon,
   Badge,
   Box,
   Button,
@@ -105,7 +103,6 @@ import {
   CASE_CLOSED_SORT_DESC,
   caseClosedSortDirection,
   nextCaseClosedSort,
-  isOrderedByCaseClosedDate,
   writePersistedShippingOrderListState,
 } from "../../../utils/shippingOrderListState";
 import { formatDateDMY } from "utils/dateFormat";
@@ -158,6 +155,7 @@ const statusColorScheme = (done) => {
   if (done === "cancelled") return "red";
   if (done === "archive") return "gray";
   if (done === "ready_for_invoice") return "purple";
+  if (done === "pending_billing_ref") return "teal";
   if (done === "pending_pod") return "orange";
   return "orange";
 };
@@ -183,6 +181,7 @@ const formatCurrency = (value) => {
 const formatStatusLabel = (done) => {
   if (done === "pending_pod") return "Pending POD";
   if (done === "ready_for_invoice") return "Ready for Invoice";
+  if (done === "pending_billing_ref") return "Pending Billing Ref / PO#";
   if (done === "done") return "Done";
   if (done === "cancelled") return "Cancelled";
   if (done === "archive") return "Archive";
@@ -1006,11 +1005,6 @@ const SoNumberTab = () => {
   }, []);
 
   const caseClosedDirection = caseClosedSortDirection(nextActionSortOption);
-  const isCaseClosedSortIgnored =
-    Boolean(caseClosedDirection) &&
-    !isLoading &&
-    !isOrderedByCaseClosedDate(orders, caseClosedDirection);
-
   const cycleCaseClosedColumnSort = () => {
     setNextActionSortOption(nextCaseClosedSort);
     setPage(1);
@@ -2182,12 +2176,6 @@ const SoNumberTab = () => {
       </Box>
 
       <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" overflow="hidden">
-        {isCaseClosedSortIgnored && (
-          <Alert status="warning" fontSize="sm">
-            <AlertIcon />
-            The server did not return this list in SO Case Closed Date order, so the dates below are not sorted.
-          </Alert>
-        )}
         {isLoading ? (
           <Flex justify="center" align="center" py={16}>
             <Spinner />

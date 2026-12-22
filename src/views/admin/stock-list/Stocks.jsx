@@ -173,7 +173,7 @@ import {
     normalizeStockStatusKey,
     resolveStockListActiveParam,
 } from "../../../constants/stockStatus";
-import { formatStockT1Display, isStockT1Heading, STOCK_T1_HEADING, STOCK_WARNING_HEADING } from "../../../constants/stockT1";
+import { formatStockT1Display, isStockT1Heading, STOCK_T1_HEADING, STOCK_BRAND_ISSUE_HEADING, STOCK_WARNING_HEADING } from "../../../constants/stockT1";
 import { withPdfEmojiCells } from "../../../utils/stockPdfEmoji";
 import { mergeStockEmptyFilters, readStockEmptyFilters, stockListHasSearchFilters, withStockListFetchMode } from "../../../utils/stockListFetchParams";
 import StockListAttachmentsCell from "../../../components/stock-list/StockListAttachmentsCell";
@@ -214,6 +214,7 @@ const CLIENT_VIEW_TABLE_COLUMNS = {
         { key: "kg", label: "KG" },
         { key: "lwh_text", label: "LWH TEXT", type: "multiline" },
         { key: "t_1", label: STOCK_T1_HEADING },
+        { key: "brand_issue", label: STOCK_BRAND_ISSUE_HEADING },
         { key: "dg_un", label: "DG/UN" },
     ],
     filter2: [
@@ -233,6 +234,7 @@ const CLIENT_VIEW_TABLE_COLUMNS = {
         { key: "kg", label: "KG" },
         { key: "lwh_text", label: "LWH TEXT", type: "multiline" },
         { key: "t_1", label: STOCK_T1_HEADING },
+        { key: "brand_issue", label: STOCK_BRAND_ISSUE_HEADING },
     ],
     filter3: [
         { key: "client", label: "CLIENT" },
@@ -249,6 +251,7 @@ const CLIENT_VIEW_TABLE_COLUMNS = {
         { key: "kg", label: "KG" },
         { key: "lwh_text", label: "LWH TEXT", type: "multiline" },
         { key: "t_1", label: STOCK_T1_HEADING },
+        { key: "brand_issue", label: STOCK_BRAND_ISSUE_HEADING },
         { key: "origin", label: "ORIGIN" },
         { key: "narvi_stock_via_hub1", label: "HUB1" },
         { key: "narvi_stock_via_hub2", label: "HUB2" },
@@ -278,6 +281,7 @@ const PDF_EXPORT_HEADERS = [
     "KG",
     "LWH TEXT",
     STOCK_T1_HEADING,
+    STOCK_BRAND_ISSUE_HEADING,
     "ORIGIN",
     "HUB1",
     "HUB2",
@@ -327,6 +331,7 @@ const EXCEL_EXPORT_HEADERS = [
     "KG",
     "LWH TEXT",
     STOCK_T1_HEADING,
+    STOCK_BRAND_ISSUE_HEADING,
     "ORIGIN",
     "HUB1",
     "HUB2",
@@ -539,6 +544,7 @@ function readPersistedStockViewEditState(storageKey = STOCK_VIEW_EDIT_STORAGE_KE
             stockViewFilterWarehouseNew: typeof p.stockViewFilterWarehouseNew === "string" ? p.stockViewFilterWarehouseNew : "",
             stockViewSearchFilter: typeof p.stockViewSearchFilter === "string" ? p.stockViewSearchFilter : "",
             stockViewHasDestination: p.stockViewHasDestination === true,
+            stockViewBrandIssue: p.stockViewBrandIssue === true,
             stockViewViaHub1: p.stockViewViaHub1 != null ? p.stockViewViaHub1 : null,
             stockViewViaHub2: p.stockViewViaHub2 != null ? p.stockViewViaHub2 : null,
             stockViewApDestination: p.stockViewApDestination != null ? p.stockViewApDestination : null,
@@ -611,6 +617,7 @@ const defaultStockViewEditState = {
     stockViewFilterWarehouseNew: "",
     stockViewSearchFilter: "",
     stockViewHasDestination: false,
+    stockViewBrandIssue: false,
     stockViewViaHub1: null,
     stockViewViaHub2: null,
     stockViewApDestination: null,
@@ -802,6 +809,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
     const [stockViewFilterWarehouseNew, setStockViewFilterWarehouseNew] = useState(savedState.stockViewFilterWarehouseNew);
     const [stockViewSearchFilter, setStockViewSearchFilter] = useState(savedState.stockViewSearchFilter);
     const [stockViewHasDestination, setStockViewHasDestination] = useState(Boolean(savedState.stockViewHasDestination));
+    const [stockViewBrandIssue, setStockViewBrandIssue] = useState(Boolean(savedState.stockViewBrandIssue));
     const [stockViewViaHub1, setStockViewViaHub1] = useState(savedState.stockViewViaHub1);
     const [stockViewViaHub2, setStockViewViaHub2] = useState(savedState.stockViewViaHub2);
     const [stockViewApDestination, setStockViewApDestination] = useState(savedState.stockViewApDestination);
@@ -867,6 +875,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
             stockViewFilterWarehouseNew,
             stockViewSearchFilter,
             stockViewHasDestination,
+            stockViewBrandIssue,
             stockViewViaHub1,
             stockViewViaHub2,
             stockViewApDestination,
@@ -876,7 +885,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
             sortOption,
             clientSortOption,
         }, storageKey);
-    }, [storageKey, activeTab, stockViewPage, clientViewPage, vesselViewClient, vesselViewVessel, vesselViewStatuses, clientViewClient, clientViewStatuses, clientViewFilterType, clientViewSearchClient, clientViewSearchVessel, clientViewVesselFilter, clientViewViaHub1, stockViewClient, stockViewVessel, stockViewStatus, stockViewStockItemId, stockViewDateOnStock, stockViewDaysOnStock, createDateFrom, createDateTo, daysRangeFrom, daysRangeTo, fetchAllStockList, stockViewFilterSO, stockViewFilterSI, stockViewFilterSICombined, stockViewFilterDI, stockViewFilterPO, stockViewFilterReqNo, stockViewFilterWarehouseNew, stockViewSearchFilter, stockViewHasDestination, stockViewViaHub1, stockViewViaHub2, stockViewApDestination, stockViewOrigin, stockViewActiveFilter, stockViewEmptyFilters, sortOption, clientSortOption]);
+    }, [storageKey, activeTab, stockViewPage, clientViewPage, vesselViewClient, vesselViewVessel, vesselViewStatuses, clientViewClient, clientViewStatuses, clientViewFilterType, clientViewSearchClient, clientViewSearchVessel, clientViewVesselFilter, clientViewViaHub1, stockViewClient, stockViewVessel, stockViewStatus, stockViewStockItemId, stockViewDateOnStock, stockViewDaysOnStock, createDateFrom, createDateTo, daysRangeFrom, daysRangeTo, fetchAllStockList, stockViewFilterSO, stockViewFilterSI, stockViewFilterSICombined, stockViewFilterDI, stockViewFilterPO, stockViewFilterReqNo, stockViewFilterWarehouseNew, stockViewSearchFilter, stockViewHasDestination, stockViewBrandIssue, stockViewViaHub1, stockViewViaHub2, stockViewApDestination, stockViewOrigin, stockViewActiveFilter, stockViewEmptyFilters, sortOption, clientSortOption]);
 
     // Keep the in-memory selection store in step with the tab 0 selection (survives edit page + Back, gone on reload)
     useEffect(() => {
@@ -1325,6 +1334,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
         stockViewFilterWarehouseNew ||
         stockViewSearchFilter ||
         stockViewHasDestination ||
+        stockViewBrandIssue ||
         createDateFrom ||
         createDateTo ||
         daysRangeFrom ||
@@ -1357,6 +1367,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
         setStockViewFilterWarehouseNew("");
         setStockViewSearchFilter("");
         setStockViewHasDestination(false);
+        setStockViewBrandIssue(false);
         setVesselViewStatuses(new Set());
         setStockViewEmptyFilters({});
         setTextFilterResetKey((key) => key + 1);
@@ -1504,6 +1515,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                 origin_text: stockViewOrigin?.trim() || undefined,
                 active: stockViewActiveFilter,
                 has_destination: stockViewHasDestination || undefined,
+                brand_issue: stockViewBrandIssue ? "X" : undefined,
                 ...stockViewEmptyFilters,
             });
         }
@@ -1533,6 +1545,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
         stockViewFilterWarehouseNew,
         stockViewSearchFilter,
         stockViewHasDestination,
+        stockViewBrandIssue,
         stockViewViaHub1,
         stockViewViaHub2,
         stockViewApDestination,
@@ -1584,6 +1597,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
         stockViewFilterWarehouseNew,
         stockViewSearchFilter,
         stockViewHasDestination,
+        stockViewBrandIssue,
         stockViewViaHub1,
         stockViewViaHub2,
         stockViewApDestination,
@@ -1623,6 +1637,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
         stockViewVessel: resolveStockLocationOptionId(stockViewVessel) ?? stockViewVessel ?? null,
         stockViewStatus: stockViewStatus || "",
         stockViewHasDestination: Boolean(stockViewHasDestination),
+        stockViewBrandIssue: Boolean(stockViewBrandIssue),
         stockViewViaHub1: resolveStockLocationOptionId(stockViewViaHub1),
         stockViewViaHub2: resolveStockLocationOptionId(stockViewViaHub2),
         stockViewApDestination: resolveStockLocationOptionId(stockViewApDestination),
@@ -1724,6 +1739,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
         stockViewViaHub2,
         stockViewApDestination,
         stockViewHasDestination,
+        stockViewBrandIssue,
         stockViewStockItemId,
     ]);
 
@@ -1783,6 +1799,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                             narvi_stock_ap_destination: apDestId ?? undefined,
                             origin_text: originText || undefined,
                             has_destination: f.stockViewHasDestination ? true : undefined,
+                            brand_issue: f.stockViewBrandIssue ? "X" : undefined,
                             sort_by,
                         },
                         f.stockViewEmptyFilters
@@ -1865,6 +1882,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
             if (filterState.stockViewFilterWarehouseNew !== undefined) setStockViewFilterWarehouseNew(filterState.stockViewFilterWarehouseNew);
             if (filterState.stockViewSearchFilter !== undefined) setStockViewSearchFilter(filterState.stockViewSearchFilter);
             if (filterState.stockViewHasDestination !== undefined) setStockViewHasDestination(Boolean(filterState.stockViewHasDestination));
+            if (filterState.stockViewBrandIssue !== undefined) setStockViewBrandIssue(Boolean(filterState.stockViewBrandIssue));
             if (filterState.stockViewActiveFilter !== undefined) setStockViewActiveFilter(filterState.stockViewActiveFilter);
             // Clear location.state to prevent restoring on subsequent renders
             history.replace(location.pathname, {});
@@ -1975,6 +1993,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
             stockViewFilterWarehouseNew,
             stockViewSearchFilter,
             stockViewHasDestination,
+            stockViewBrandIssue,
             stockViewActiveFilter,
         };
         const editState = { selectedItems: [item], isBulkEdit: false, filterState, sourcePage };
@@ -2051,6 +2070,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                 daysRangeTo,
                 fetchAllStockList,
                 stockViewHasDestination,
+                stockViewBrandIssue,
                 stockViewActiveFilter,
             };
             const editState = { selectedItems: selectedItemsData, isBulkEdit: selectedItemsData.length > 1, filterState, sourcePage };
@@ -2622,6 +2642,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
         const kg = item.weight_kg ?? item.weight_kgs ?? "-";
         const lwhText = item.lwh_text || "-";
         const t1 = formatStockT1Display(item.t_1);
+        const brandIssue = formatStockT1Display(item.brand_issue);
         const viaHub1 = getStockViaHub1Display(item);
         const viaHub2 = getStockViaHub2Display(item);
         const destination = formatStockDestinationDisplay(item, "destination");
@@ -2640,14 +2661,14 @@ export default function Stocks({ variant = "stocks" } = {}) {
         const apDestination = formatStockDestinationDisplay(item, "ap");
 
         if (viewType === "filter1") {
-            return [vessel, warning, viaHub1, supplier, reqNo, poNumber, stockStatus, boxes, kg, lwhText, t1, dgUn];
+            return [vessel, warning, viaHub1, supplier, reqNo, poNumber, stockStatus, boxes, kg, lwhText, t1, brandIssue, dgUn];
         }
         if (viewType === "filter2") {
-            return [vessel, warning, supplier, reqNo, poNumber, soNumber, destination, warehouseId, boxes, kg, shippingDocs, exportDoc1, exportDoc2, lwhText, t1];
+            return [vessel, warning, supplier, reqNo, poNumber, soNumber, destination, warehouseId, boxes, kg, shippingDocs, exportDoc1, exportDoc2, lwhText, t1, brandIssue];
         }
         if (viewType === "filter3") {
             return [
-                vessel, warning, supplier, reqNo, poNumber, stockStatus, currency, value, dateOnStock, boxes, kg, lwhText, t1,
+                vessel, warning, supplier, reqNo, poNumber, stockStatus, currency, value, dateOnStock, boxes, kg, lwhText, t1, brandIssue,
                 origin, viaHub1, viaHub2, apDestination, destination, shippingDocs, exportDoc1, exportDoc2,
                 dgUn, soNumber, warehouseId,
             ];
@@ -2679,6 +2700,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                 item.weight_kg ?? item.weight_kgs ?? "-",
                 item.lwh_text || "-",
                 formatStockT1Display(item.t_1),
+                formatStockT1Display(item.brand_issue),
                 item.origin_text || "-",
                 getStockViaHub1Display(item),
                 getStockViaHub2Display(item),
@@ -2719,6 +2741,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                 item.weight_kg ?? item.weight_kgs ?? "-",
                 item.lwh_text || "-",
                 formatStockT1Display(item.t_1),
+                formatStockT1Display(item.brand_issue),
                 item.origin_text || "-",
                 getStockViaHub1Display(item),
                 getStockViaHub2Display(item),
@@ -2737,10 +2760,10 @@ export default function Stocks({ variant = "stocks" } = {}) {
     };
 
     const CLIENT_VIEW_EXPORT_HEADERS = {
-        filter1: ["VESSEL", STOCK_WARNING_HEADING, "HUB 1", "SUPPLIER", "REQ NO", "PO #", "STOCK STATUS", "BOXES", "KG", "LWH TEXT", STOCK_T1_HEADING, "DG/UN"],
-        filter2: ["VESSEL", STOCK_WARNING_HEADING, "SUPPLIER", "REQ NO", "PO #", "SO NUMBER", "DESTINATION", "WAREHOUSE ID", "BOXES", "KG", "SHIPPING DOCS", "EXPORT DOCS 1", "EXPORT DOCS 2", "LWH TEXT", STOCK_T1_HEADING],
+        filter1: ["VESSEL", STOCK_WARNING_HEADING, "HUB 1", "SUPPLIER", "REQ NO", "PO #", "STOCK STATUS", "BOXES", "KG", "LWH TEXT", STOCK_T1_HEADING, STOCK_BRAND_ISSUE_HEADING, "DG/UN"],
+        filter2: ["VESSEL", STOCK_WARNING_HEADING, "SUPPLIER", "REQ NO", "PO #", "SO NUMBER", "DESTINATION", "WAREHOUSE ID", "BOXES", "KG", "SHIPPING DOCS", "EXPORT DOCS 1", "EXPORT DOCS 2", "LWH TEXT", STOCK_T1_HEADING, STOCK_BRAND_ISSUE_HEADING],
         filter3: [
-            "VESSEL", STOCK_WARNING_HEADING, "SUPPLIER", "REQ NO", "PO #", "STOCK STATUS", "CUR", "VALUE", "DATE ON STOCK", "BOXES", "KG", "LWH TEXT", STOCK_T1_HEADING,
+            "VESSEL", STOCK_WARNING_HEADING, "SUPPLIER", "REQ NO", "PO #", "STOCK STATUS", "CUR", "VALUE", "DATE ON STOCK", "BOXES", "KG", "LWH TEXT", STOCK_T1_HEADING, STOCK_BRAND_ISSUE_HEADING,
             "ORIGIN", "HUB1", "HUB2", "AP DESTINATION", "DESTINATION",
             "SHIPPING DOCS", "EXPORT DOCS 1", "EXPORT DOCS 2",
             "DG/UN", "SO NUMBER", "WAREHOUSE ID",
@@ -2748,10 +2771,10 @@ export default function Stocks({ variant = "stocks" } = {}) {
     };
 
     const CLIENT_VIEW_EXCEL_HEADERS = {
-        filter1: ["VESSEL", STOCK_WARNING_HEADING, "HUB 1", "SUPPLIER", "REQ NO", "PO #", "STOCK STATUS", "BOXES", "KG", "LWH TEXT", STOCK_T1_HEADING, "DG/UN"],
-        filter2: ["VESSEL", STOCK_WARNING_HEADING, "SUPPLIER", "REQ NO", "PO #", "SO NUMBER", "DESTINATION", "WAREHOUSE ID", "BOXES", "KG", "SHIPPING DOCS", "EXPORT DOCS 1", "EXPORT DOCS 2", "LWH TEXT", STOCK_T1_HEADING],
+        filter1: ["VESSEL", STOCK_WARNING_HEADING, "HUB 1", "SUPPLIER", "REQ NO", "PO #", "STOCK STATUS", "BOXES", "KG", "LWH TEXT", STOCK_T1_HEADING, STOCK_BRAND_ISSUE_HEADING, "DG/UN"],
+        filter2: ["VESSEL", STOCK_WARNING_HEADING, "SUPPLIER", "REQ NO", "PO #", "SO NUMBER", "DESTINATION", "WAREHOUSE ID", "BOXES", "KG", "SHIPPING DOCS", "EXPORT DOCS 1", "EXPORT DOCS 2", "LWH TEXT", STOCK_T1_HEADING, STOCK_BRAND_ISSUE_HEADING],
         filter3: [
-            "VESSEL", STOCK_WARNING_HEADING, "SUPPLIER", "REQ NO", "PO #", "STOCK STATUS", "CUR", "VALUE", "DATE ON STOCK", "BOXES", "KG", "LWH TEXT", STOCK_T1_HEADING,
+            "VESSEL", STOCK_WARNING_HEADING, "SUPPLIER", "REQ NO", "PO #", "STOCK STATUS", "CUR", "VALUE", "DATE ON STOCK", "BOXES", "KG", "LWH TEXT", STOCK_T1_HEADING, STOCK_BRAND_ISSUE_HEADING,
             "ORIGIN", "HUB1", "HUB2", "AP DESTINATION", "DESTINATION",
             "SHIPPING DOCS", "EXPORT DOCS 1", "EXPORT DOCS 2",
             "DG/UN", "SO NUMBER", "WAREHOUSE ID",
@@ -2769,6 +2792,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
         const kg = item.weight_kg ?? item.weight_kgs ?? "-";
         const lwhText = item.lwh_text || "-";
         const t1 = formatStockT1Display(item.t_1);
+        const brandIssue = formatStockT1Display(item.brand_issue);
         const viaHub1 = getStockViaHub1Display(item);
         const viaHub2 = getStockViaHub2Display(item);
         const destination = formatStockDestinationDisplay(item, "destination");
@@ -2787,14 +2811,14 @@ export default function Stocks({ variant = "stocks" } = {}) {
         const apDestination = formatStockDestinationDisplay(item, "ap");
 
         if (viewType === "filter1") {
-            return [vessel, warning, viaHub1, supplier, reqNo, poNumber, stockStatus, boxes, kg, lwhText, t1, dgUn];
+            return [vessel, warning, viaHub1, supplier, reqNo, poNumber, stockStatus, boxes, kg, lwhText, t1, brandIssue, dgUn];
         }
         if (viewType === "filter2") {
-            return [vessel, warning, supplier, reqNo, poNumber, soNumber, destination, warehouseId, boxes, kg, shippingDocs, exportDoc1, exportDoc2, lwhText, t1];
+            return [vessel, warning, supplier, reqNo, poNumber, soNumber, destination, warehouseId, boxes, kg, shippingDocs, exportDoc1, exportDoc2, lwhText, t1, brandIssue];
         }
         if (viewType === "filter3") {
             return [
-                vessel, warning, supplier, reqNo, poNumber, stockStatus, currency, value, dateOnStock, boxes, kg, lwhText, t1,
+                vessel, warning, supplier, reqNo, poNumber, stockStatus, currency, value, dateOnStock, boxes, kg, lwhText, t1, brandIssue,
                 origin, viaHub1, viaHub2, apDestination, destination, shippingDocs, exportDoc1, exportDoc2,
                 dgUn, soNumber, warehouseId,
             ];
@@ -2853,6 +2877,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                 "CURRENCY",
                 "VALUE",
                 STOCK_T1_HEADING,
+                STOCK_BRAND_ISSUE_HEADING,
             ];
             const rows = items.map((item) => [
                 getDisplayName(item.client_id || item.client) || "-",
@@ -2880,6 +2905,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                 getDisplayName(item.currency_id || item.currency) || "-",
                 formatStockValueDisplay(item.value),
                 formatStockT1Display(item.t_1),
+                formatStockT1Display(item.brand_issue),
             ]);
             return { headers, rows };
         }
@@ -2903,6 +2929,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
             kg: item.weight_kg ?? item.weight_kgs ?? "-",
             lwh_text: item.lwh_text || "-",
             t_1: formatStockT1Display(item.t_1),
+            brand_issue: formatStockT1Display(item.brand_issue),
             narvi_stock_via_hub1: getStockViaHub1Display(item),
             narvi_stock_via_hub2: getStockViaHub2Display(item),
             destination: formatStockDestinationDisplay(item, "destination"),
@@ -3961,6 +3988,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
             details: item.details || item.item_desc || "",
             dg_un: item.dg_un || "",
             t_1: item.t_1 || "",
+            brand_issue: item.brand_issue || "",
             warning: item.warning || "",
             remarks: item.remarks || "",
             shipping_doc: item.shipping_doc || "",
@@ -4193,6 +4221,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
             { backend: "details", original: ["details", "item_desc"], edited: ["details"], transform: (v) => v || "" },
             { backend: "dg_un", original: ["dg_un"], edited: ["dg_un"], transform: (v) => v || "" },
             { backend: "t_1", original: ["t_1"], edited: ["t_1"], transform: (v) => v || "" },
+            { backend: "brand_issue", original: ["brand_issue"], edited: ["brand_issue"], transform: (v) => v || "" },
             { backend: "warning", original: ["warning"], edited: ["warning"], transform: (v) => v || "" },
             { backend: "item", original: ["item", "items"], edited: ["item", "items"], transform: (v) => v !== "" && v !== null && v !== undefined ? toNumber(v) || 0 : 0 },
             { backend: "lwh_text", original: ["lwh_text"], edited: ["lwh_text"], transform: (v) => v || "" },
@@ -4433,6 +4462,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
             kg: item.weight_kg ?? item.weight_kgs ?? "-",
             lwh_text: item.lwh_text || "-",
             t_1: formatStockT1Display(item.t_1),
+            brand_issue: formatStockT1Display(item.brand_issue),
             narvi_stock_via_hub1: getStockViaHub1Display(item),
             narvi_stock_via_hub2: getStockViaHub2Display(item),
             destination: formatStockDestinationDisplay(item, "destination"),
@@ -6425,6 +6455,19 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                                                 </Text>
                                                             </Checkbox>
                                                         </Box>
+                                                        {/* Brand Issue Filter */}
+                                                        <Box w="220px" minW="200px" display="flex" alignItems="center">
+                                                            <Checkbox
+                                                                size="md"
+                                                                colorScheme="blue"
+                                                                isChecked={stockViewBrandIssue}
+                                                                onChange={(e) => setStockViewBrandIssue(e.target.checked)}
+                                                            >
+                                                                <Text fontSize="sm" color={textColor} fontWeight="500">
+                                                                    Brand issue (X)
+                                                                </Text>
+                                                            </Checkbox>
+                                                        </Box>
                                                     </Flex>
                                                     <StatusFilterRow
                                                         statusEntries={Object.entries(STATUS_CONFIG).filter(([statusKey]) => {
@@ -6455,7 +6498,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                                     {isViewingSelected
                                                         ? `${allFilteredItems.length} selected items`
                                                         : `${allFilteredItems.length} of ${total_count > 0 ? total_count : stockList.length} stock items`}
-                                                    {(stockViewClient || stockViewVessel || stockViewStatus || stockViewStockItemId || stockViewDateOnStock || stockViewDaysOnStock || stockViewViaHub1 || stockViewViaHub2 || stockViewApDestination || stockViewOrigin || stockViewFilterSO || stockViewFilterSI || stockViewFilterSICombined || stockViewFilterDI || stockViewFilterPO || stockViewFilterReqNo || stockViewFilterWarehouseNew || stockViewSearchFilter || stockViewHasDestination || vesselViewStatuses.size > 0 || isViewingSelected) && " (filtered)"}
+                                                    {(stockViewClient || stockViewVessel || stockViewStatus || stockViewStockItemId || stockViewDateOnStock || stockViewDaysOnStock || stockViewViaHub1 || stockViewViaHub2 || stockViewApDestination || stockViewOrigin || stockViewFilterSO || stockViewFilterSI || stockViewFilterSICombined || stockViewFilterDI || stockViewFilterPO || stockViewFilterReqNo || stockViewFilterWarehouseNew || stockViewSearchFilter || stockViewHasDestination || stockViewBrandIssue || vesselViewStatuses.size > 0 || isViewingSelected) && " (filtered)"}
                                                 </Text>
                                             </VStack>
                                         </Card>
@@ -7506,7 +7549,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                             </Text>
                                             <Text color={tableTextColorSecondary} fontSize="sm" textAlign="center">
                                                 {(() => {
-                                                    const hasStockViewFilters = stockViewStockItemId || stockViewClient || stockViewVessel || stockViewStatus || stockViewDateOnStock || stockViewDaysOnStock || stockViewViaHub1 || stockViewViaHub2 || stockViewApDestination || stockViewOrigin || stockViewFilterSO || stockViewFilterSI || stockViewFilterSICombined || stockViewFilterDI || stockViewFilterPO || stockViewFilterReqNo || stockViewFilterWarehouseNew || stockViewSearchFilter || stockViewHasDestination || vesselViewVessel || vesselViewClient || vesselViewStatuses.size > 0 || isViewingSelected;
+                                                    const hasStockViewFilters = stockViewStockItemId || stockViewClient || stockViewVessel || stockViewStatus || stockViewDateOnStock || stockViewDaysOnStock || stockViewViaHub1 || stockViewViaHub2 || stockViewApDestination || stockViewOrigin || stockViewFilterSO || stockViewFilterSI || stockViewFilterSICombined || stockViewFilterDI || stockViewFilterPO || stockViewFilterReqNo || stockViewFilterWarehouseNew || stockViewSearchFilter || stockViewHasDestination || stockViewBrandIssue || vesselViewVessel || vesselViewClient || vesselViewStatuses.size > 0 || isViewingSelected;
                                                     const hasClientViewFilters = clientViewClient || clientViewVesselFilter || clientViewViaHub1 || clientViewSearchClient || clientViewSearchVessel || clientViewStatuses.size > 0 || isViewingSelected;
                                                     if (activeTab === 0) {
                                                         return hasStockViewFilters

@@ -68,11 +68,11 @@ const isPaid = (row) => clean(row?.payment_status).toLowerCase() === "paid";
 // A credit note is an invoice with a negative amount.
 const isCreditNote = (row) => toNumber(row?.currency_amount) < 0;
 
-// Invoices: unpaid with something still owed. Credit notes: not yet settled (negative balance, no paid date);
+// Invoices: unpaid with something still owed. Credit notes: open while the balance is negative (0 once settled);
 // their payment status is not used because a balance below zero can read as "paid".
 const isOutstanding = (row) => {
   const balance = round2(toNumber(row.invoice_balance));
-  if (isCreditNote(row)) return balance < 0 && !clean(row.date_paid);
+  if (isCreditNote(row)) return balance < 0;
   return !isPaid(row) && balance > 0;
 };
 

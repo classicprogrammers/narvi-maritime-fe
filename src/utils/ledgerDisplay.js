@@ -3,6 +3,7 @@ export const SO_DONE_STATUS_OPTIONS = [
   { value: "done", label: "Done", color: "green" },
   { value: "pending_pod", label: "Pending POD", color: "orange" },
   { value: "ready_for_invoice", label: "Ready for Invoice", color: "purple" },
+  { value: "pending_billing_ref", label: "Pending Billing Ref / PO#", color: "teal" },
   { value: "archive", label: "Archive", color: "gray" },
   { value: "cancelled", label: "Cancelled", color: "red" },
 ];

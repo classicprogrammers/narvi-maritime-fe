@@ -50,8 +50,9 @@ describe("client soa api", () => {
       invoiceAmount: 100.5,
       balance: 40,
       daysOverdue: 15,
+      isCreditNote: false,
     });
-    expect(res.totals[0]).toEqual({ currency: "USD", invoiceCount: 1, invoiceAmount: 100.5, balance: 40, overdueBalance: 40 });
+    expect(res.totals[0]).toEqual({ currency: "USD", invoiceCount: 1, creditNoteCount: 0, invoiceAmount: 100.5, balance: 40, overdueBalance: 40 });
   });
 
   test("empty or malformed payload gives empty lists", () => {
@@ -71,4 +72,13 @@ describe("client soa api", () => {
     api.get.mockResolvedValue({ data: { status: "error", message: "No access" } });
     await expect(getClientSoa({})).rejects.toThrow("No access");
   });
+});
+
+test("reads the credit note flag and count", () => {
+  const res = normalizeClientSoa({
+    data: [{ id: 1, is_credit_note: true, balance: -50 }],
+    totals: [{ currency: "USD", credit_note_count: 1 }],
+  });
+  expect(res.invoices[0]).toMatchObject({ isCreditNote: true, balance: -50 });
+  expect(res.totals[0].creditNoteCount).toBe(1);
 });

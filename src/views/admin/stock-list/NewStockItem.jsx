@@ -71,7 +71,7 @@ import {
     resolveStockDraftSource,
 } from "../../../utils/stockDraft";
 import { formatStockStatusLabel, normalizeStockStatusKey } from "../../../constants/stockStatus";
-import { isStockT1Heading, isStockT1Marked, STOCK_T1_HEADING, STOCK_T1_MARK } from "../../../constants/stockT1";
+import { isStockT1Heading, isStockT1Marked, STOCK_T1_HEADING, STOCK_T1_MARK, STOCK_BRAND_ISSUE_HEADING } from "../../../constants/stockT1";
 import { useStock } from "../../../redux/hooks/useStock";
 import { useUser } from "../../../redux/hooks/useUser";
 import { useMasterData } from "../../../hooks/useMasterData";
@@ -166,6 +166,7 @@ const STOCK_FORM_SORT_COLUMNS = [
     { label: "Dimension", sortKey: "dimensions", type: "dimensions", minW: "150px" },
     { label: "LWH Text Details", sortKey: "lwhText", type: "text", minW: "200px" },
     { label: STOCK_T1_HEADING, sortKey: "t1", type: "text", minW: "80px" },
+    { label: STOCK_BRAND_ISSUE_HEADING, sortKey: "brandIssue", type: "text", minW: "110px" },
     { label: "DG/UN Number", sortKey: "dgUn", type: "text", minW: "150px" },
     { label: "Value", sortKey: "value", type: "number", minW: "100px" },
     { label: "Currency", sortKey: "currency", type: "lookup", lookup: "currencies", minW: "100px" },
@@ -595,6 +596,7 @@ export default function StockForm() {
         volumeNoDim: "", // Volume no dim - numbers
         lwhText: "", // LWH Text Details - Free text + textarea
         t1: "",
+        brandIssue: "",
         dgUn: "", // DG/UN Number - Free text
         value: "", // Value - numbers
         currency: null, // Currency ID
@@ -1293,6 +1295,7 @@ export default function StockForm() {
             volumeNoDim: getFieldValue(stock.volume_no_dim ?? stock.volume_dim ?? stock.volume_cbm, ""),
             lwhText: getFieldValue(stock.lwh_text),
             t1: isStockT1Marked(getFieldValue(stock.t_1)) ? "x" : "",
+            brandIssue: isStockT1Marked(getFieldValue(stock.brand_issue)) ? "x" : "",
             dgUn: getFieldValue(stock.dg_un) || "",
             value: normalizeStockValueForForm(getFieldValue(stock.value, "")),
             currency: resolveRelationId(stock.currency_id, stock.currency) || null,
@@ -2002,6 +2005,7 @@ export default function StockForm() {
             client_access: Boolean(rowData.clientAccess),
             warning: rowData.warning || "",
             t_1: rowData.t1 || "",
+            brand_issue: rowData.brandIssue || "",
             remarks: rowData.remarks || "",
             internal_remark: rowData.internalRemark || "",
             cancel_text: normalizeCancelTextForSave(rowData.cancelText),
@@ -2171,6 +2175,7 @@ export default function StockForm() {
             client_access: Boolean(baselineRow.clientAccess),
             warning: baselineRow.warning || "",
             t_1: baselineRow.t1 || "",
+            brand_issue: baselineRow.brandIssue || "",
             remarks: baselineRow.remarks || "",
             internal_remark: baselineRow.internalRemark || "",
             cancel_text: normalizeCancelTextForSave(baselineRow.cancelText),
@@ -3140,6 +3145,22 @@ export default function StockForm() {
                                                 <Select
                                                     value={isStockT1Marked(row.t1) ? "x" : ""}
                                                     onChange={(e) => handleInputChange(rowIndex, "t1", e.target.value)}
+                                                    size="sm"
+                                                    minW="90px"
+                                                    bg={inputBg}
+                                                    color={inputText}
+                                                    borderColor={borderColor}
+                                                >
+                                                    <option value="">Select</option>
+                                                    <option value="x">{STOCK_T1_MARK}</option>
+                                                </Select>
+                                            )}
+                                        </Td>
+                                        <Td {...cellProps} overflow="visible">
+                                            {assignCell(rowIndex, "brandIssue",
+                                                <Select
+                                                    value={isStockT1Marked(row.brandIssue) ? "x" : ""}
+                                                    onChange={(e) => handleInputChange(rowIndex, "brandIssue", e.target.value)}
                                                     size="sm"
                                                     minW="90px"
                                                     bg={inputBg}

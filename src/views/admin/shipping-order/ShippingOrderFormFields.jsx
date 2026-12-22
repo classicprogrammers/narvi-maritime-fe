@@ -181,6 +181,7 @@ export default function ShippingOrderFormFields({
               <option value="done">Done</option>
               <option value="pending_pod">Pending POD</option>
               <option value="ready_for_invoice">Ready for Invoice</option>
+              <option value="pending_billing_ref">Pending Billing Ref / PO#</option>
             </Select>
           </FormControl>
           <FormControl flex="1" minW="220px">

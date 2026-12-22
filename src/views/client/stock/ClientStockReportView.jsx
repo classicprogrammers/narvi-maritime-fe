@@ -84,7 +84,7 @@ import {
   mapStockSortOptionToApiSortBy,
 } from "utils/stockSortOptions";
 import { formatStockValueDisplay } from "utils/stockValue";
-import { formatStockT1Display, STOCK_T1_HEADING, STOCK_WARNING_HEADING } from "constants/stockT1";
+import { formatStockT1Display, isStockT1Marked, STOCK_T1_HEADING, STOCK_BRAND_ISSUE_HEADING, STOCK_WARNING_HEADING } from "constants/stockT1";
 import { formatStockDestinationDisplay, getStockM2OId } from "utils/stockDestinationOptions";
 import {
   getStockEffectiveHubDisplay,
@@ -166,6 +166,7 @@ const mapClientStockRows =(stockList, clientName = "") =>
           ? item.req_no.map((x) => String(x)).join(", ")
           : toClientStockDisplay(item.req_no).replace(/\n+/g, ", "),
       t1: formatStockT1Display(item.t_1),
+      brandIssue: formatStockT1Display(item.brand_issue),
       dgUnNumber: toClientStockDisplay(item.dg_un_number || item.dg_un),
       boxes: toClientStockDisplay(item.boxes ?? item.box ?? item.pieces ?? item.pcs?.count),
       weight: formatStockValueDisplay(item.weight ?? item.weight_kg),
@@ -226,6 +227,7 @@ const EMPTY_CLIENT_STOCK_FILTERS = {
   reqNo: "",
   soNumber: "",
   onlyWithSo: false,
+  onlyBrandIssue: false,
 };
 
 const PAGE_COPY = {
@@ -451,6 +453,7 @@ const CLIENT_STOCK_EXPORT_COLUMNS = [
   { header: "Value", value: (row) => row.value || "-" },
   { header: "Client", value: (row) => row.client || "-" },
   { header: STOCK_T1_HEADING, value: (row) => formatStockT1Display(row.t1) },
+  { header: STOCK_BRAND_ISSUE_HEADING, value: (row) => formatStockT1Display(row.brandIssue) },
   { header: "DG/UN Number", value: (row) => row.dgUnNumber || "-" },
   { header: "Files", value: (row) => formatClientStockReportNames(row) },
 ];
@@ -584,6 +587,7 @@ function ClientStockReportView() {
   const usesLocalSearchSort =
     Boolean(String(searchQuery || "").trim()) ||
     Boolean(filters.onlyWithSo) ||
+    Boolean(filters.onlyBrandIssue) ||
     Boolean(clientSortOption && clientSortOption !== "none");
   const fetchPage = usesLocalSearchSort ? 1 : currentPage;
 
@@ -766,11 +770,13 @@ function ClientStockReportView() {
   const processedRows = useMemo(
     () =>
       applyClientStockSearchSort(
-        filterRowsBySoNumber(stockRows, { onlyWithSo: filters.onlyWithSo }),
+        filterRowsBySoNumber(stockRows, { onlyWithSo: filters.onlyWithSo }).filter(
+          (row) => !filters.onlyBrandIssue || isStockT1Marked(row.brandIssue)
+        ),
         searchQuery,
         clientSortOption
       ),
-    [clientSortOption, filters.onlyWithSo, searchQuery, stockRows]
+    [clientSortOption, filters.onlyBrandIssue, filters.onlyWithSo, searchQuery, stockRows]
   );
   const pageSize = Number(entries) || 50;
   const visibleTotalCount = usesLocalSearchSort ? processedRows.length : totalCount;
@@ -1392,6 +1398,15 @@ function ClientStockReportView() {
             >
               Only items with an SO number
             </Checkbox>
+            <Checkbox
+              mt={2}
+              ml={4}
+              size="sm"
+              isChecked={Boolean(filters.onlyBrandIssue)}
+              onChange={(e) => handleFilterChange("onlyBrandIssue", e.target.checked)}
+            >
+              Only items with a Brand issue (X)
+            </Checkbox>
           </GridItem>
         </Grid>
 
@@ -1629,6 +1644,7 @@ function ClientStockReportView() {
               <Th>VALUE</Th>
               <Th>CLIENT</Th>
               <Th textTransform="none">{STOCK_T1_HEADING}</Th>
+              <Th>{STOCK_BRAND_ISSUE_HEADING}</Th>
               <Th>DG/UN NUMBER</Th>
               <Th>FILES</Th>
             </Tr>
@@ -1742,6 +1758,9 @@ function ClientStockReportView() {
                   </Td>
                   <Td>
                     <StockCellText fontSize="sm" isTruncated maxW="80px">{formatStockT1Display(row.t1)}</StockCellText>
+                  </Td>
+                  <Td>
+                    <StockCellText fontSize="sm" isTruncated maxW="80px">{formatStockT1Display(row.brandIssue)}</StockCellText>
                   </Td>
                   <Td>
                     <StockCellText fontSize="sm" isTruncated maxW="240px">{row.dgUnNumber}</StockCellText>

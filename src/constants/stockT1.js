@@ -1,5 +1,7 @@
 export const STOCK_T1_MARK = "❌";
 export const STOCK_T1_HEADING = "T-1 ❌";
+// Brand Issue is marked with an X exactly like T-1, so it shares the mark helpers below.
+export const STOCK_BRAND_ISSUE_HEADING = "BRAND ISSUE";
 export const STOCK_WARNING_MARK = "‼️⛔";
 export const STOCK_WARNING_HEADING = "Warning ‼️⛔";
 

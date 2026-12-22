@@ -31,6 +31,7 @@ export const SHIPPING_ORDER_STATUS_FILTER_OPTIONS = [
   { value: "done", label: "Done" },
   { value: "pending_pod", label: "Pending POD" },
   { value: "ready_for_invoice", label: "Ready for Invoice" },
+  { value: "pending_billing_ref", label: "Pending Billing Ref / PO#" },
 ];
 
 /** Status values for Ready for Invoice preset chips (Pending POD has its own chip). */
@@ -327,19 +328,6 @@ export function nextCaseClosedSort(sortOption) {
   if (sortOption === CASE_CLOSED_SORT_ASC) return CASE_CLOSED_SORT_DESC;
   if (sortOption === CASE_CLOSED_SORT_DESC) return "so_number";
   return CASE_CLOSED_SORT_ASC;
-}
-
-/**
- * False when the dated rows are not in the asked order, i.e. the server did not apply the sort.
- * Rows without a date are skipped.
- */
-export function isOrderedByCaseClosedDate(orders = [], direction) {
-  const dates = orders
-    .map((order) => String(order?.so_delivery_date || "").slice(0, 10))
-    .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date));
-  return dates.every(
-    (date, i) => i === 0 || (direction === "desc" ? dates[i - 1] >= date : dates[i - 1] <= date)
-  );
 }
 
 /** sort_by / sort_order for GET /api/shipping/orders list. */

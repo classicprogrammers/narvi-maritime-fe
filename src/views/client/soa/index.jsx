@@ -247,6 +247,9 @@ function ClientSoa() {
       {total && (
         <SimpleGrid columns={{ base: 2, md: 4 }} spacing={4} mb={4}>
           <TotalCard label="Open invoices" value={total.invoiceCount} muted={muted} cardBg={cardBg} borderColor={borderColor} />
+          {total.creditNoteCount > 0 && (
+            <TotalCard label="Open credit notes" value={total.creditNoteCount} muted={muted} cardBg={cardBg} borderColor={borderColor} />
+          )}
           <TotalCard label={`Invoice amount (${currency})`} value={formatSoaMoney(total.invoiceAmount)} muted={muted} cardBg={cardBg} borderColor={borderColor} />
           <TotalCard label={`Balance (${currency})`} value={formatSoaMoney(total.balance)} muted={muted} cardBg={cardBg} borderColor={borderColor} />
           <TotalCard label={`Overdue balance (${currency})`} value={formatSoaMoney(total.overdueBalance)} muted={muted} cardBg={cardBg} borderColor={borderColor} />

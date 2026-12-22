@@ -527,6 +527,7 @@ export function captureFormRowUpdateBaseline(row) {
     remarks: row.remarks || "",
     warning: row.warning || "",
     t1: row.t1 || "",
+    brandIssue: row.brandIssue || "",
     internalRemark: row.internalRemark || "",
     cancelText: row.cancelText || "",
     weightKgs: row.weightKgs,

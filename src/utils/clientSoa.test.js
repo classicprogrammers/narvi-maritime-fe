@@ -53,3 +53,8 @@ describe("clientSoa utils", () => {
     expect(buildClientSoaRows(invoices)).toHaveLength(2);
   });
 });
+
+test("a credit note is never overdue", () => {
+  const [row] = buildClientSoaRows([{ id: 1, currency: "USD", balance: -50, daysOverdue: 12, isCreditNote: true }], { currency: "USD" });
+  expect(row).toMatchObject({ balance: -50, daysOverdue: 0, overdueBalance: 0 });
+});
