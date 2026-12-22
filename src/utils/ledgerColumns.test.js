@@ -147,7 +147,9 @@ describe("arrangeCostColumns", () => {
 
   test("uses the client's order and drops SO Agent", () => {
     const arranged = arrangeCostColumns(COST_COLUMNS);
-    expect(keys(arranged).slice(0, 5)).toEqual(["so_number", "invoice_number", "issued_by", "currency_code", "currency_amount"]);
+    expect(keys(arranged).slice(0, 4)).toEqual(["so_number", "invoice_number", "currency_code", "currency_amount"]);
+    const paid = keys(arranged).indexOf("date_agent_paid");
+    expect(keys(arranged).slice(paid + 1, paid + 3)).toEqual(["issued_by", "client"]);
     expect(keys(arranged)).not.toContain("so_agent");
     expect(keys(arranged).indexOf("invoice_file")).toBeGreaterThan(keys(arranged).indexOf("agent_label"));
     expect(keys(arranged).indexOf("so_done_status")).toBeLessThan(keys(arranged).indexOf("biz_category"));
