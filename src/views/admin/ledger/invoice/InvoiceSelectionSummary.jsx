@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Box, Flex, Spinner, Text } from "@chakra-ui/react";
+import { Box, Flex, Spinner, Table, TableContainer, Tbody, Td, Text, Tfoot, Th, Thead, Tr } from "@chakra-ui/react";
 import { getLedgerInvoiceSummary } from "api/ledgerInvoice";
 import { formatCostNumber } from "../cost/ledgerCostUtils";
 
@@ -50,25 +50,54 @@ export default function InvoiceSelectionSummary({ ids, filters, hasFilters, bord
       {error ? (
         <Text color="red.500">{error}</Text>
       ) : summary ? (
-        <>
-          {summary.by_currency.map((line) => (
-            <Flex key={line.currency} gap={4} wrap="wrap" sx={{ fontVariantNumeric: "tabular-nums" }}>
-              <Text fontWeight="600" minW="48px">
-                {line.currency}
-              </Text>
-              <Text>{line.count} invoice(s)</Text>
-              <Text>Amount: {formatCostNumber(line.currency_amount, 2)}</Text>
-              <Text>Paid: {formatCostNumber(line.client_amount_paid, 2)}</Text>
-              <Text>Balance: {formatCostNumber(line.invoice_balance, 2)}</Text>
-              <Text>USD: {formatCostNumber(line.usd_amount, 2)}</Text>
-            </Flex>
-          ))}
-          <Text mt={1} fontWeight="600" sx={{ fontVariantNumeric: "tabular-nums" }}>
-            {summary.count} invoice(s) · Total USD amount: {formatCostNumber(summary.total_usd_amount, 2)} · Total USD
-            balance: {formatCostNumber(summary.total_usd_balance, 2)}
-            {summary.mixed_currencies ? " (mixed currencies)" : ""}
-          </Text>
-        </>
+        <TableContainer>
+            <Table size="sm" variant="simple" w="auto" sx={{ fontVariantNumeric: "tabular-nums" }}>
+              <Thead>
+                <Tr>
+                  <Th pl={0}>Currency</Th>
+                  <Th isNumeric>Invoices</Th>
+                  <Th isNumeric>Amount</Th>
+                  <Th isNumeric>Paid</Th>
+                  <Th isNumeric>Balance</Th>
+                  <Th isNumeric>USD amount</Th>
+                  <Th isNumeric>USD balance</Th>
+                </Tr>
+              </Thead>
+              <Tbody>
+                {summary.by_currency.map((line) => (
+                  <Tr key={line.currency}>
+                    <Td pl={0} fontWeight="600">
+                      {line.currency}
+                    </Td>
+                    <Td isNumeric>{line.count}</Td>
+                    <Td isNumeric>{formatCostNumber(line.currency_amount, 2)}</Td>
+                    <Td isNumeric>{formatCostNumber(line.client_amount_paid, 2)}</Td>
+                    <Td isNumeric>{formatCostNumber(line.invoice_balance, 2)}</Td>
+                    <Td isNumeric>{formatCostNumber(line.usd_amount, 2)}</Td>
+                    <Td isNumeric>{formatCostNumber(line.usd_balance, 2)}</Td>
+                  </Tr>
+                ))}
+              </Tbody>
+              <Tfoot>
+                <Tr>
+                  <Td pl={0} fontWeight="700">
+                    Total
+                  </Td>
+                  <Td isNumeric fontWeight="700">
+                    {summary.count}
+                  </Td>
+                  {/* Amounts in different currencies are not added up; only the USD columns have a total */}
+                  <Td colSpan={3} />
+                  <Td isNumeric fontWeight="700">
+                    {formatCostNumber(summary.total_usd_amount, 2)}
+                  </Td>
+                  <Td isNumeric fontWeight="700">
+                    {formatCostNumber(summary.total_usd_balance, 2)}
+                  </Td>
+                </Tr>
+              </Tfoot>
+            </Table>
+          </TableContainer>
       ) : null}
     </Box>
   );

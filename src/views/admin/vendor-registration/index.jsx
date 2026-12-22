@@ -63,6 +63,8 @@ import { useResumeDraft } from "hooks/useResumeDraft";
 import { makeDraftId } from "utils/drafts";
 import { resolveDraftSource } from "utils/draftSource";
 import { applyRegistrationDraft } from "utils/registrationDraft";
+import { useMasterData } from "hooks/useMasterData";
+import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 
 // Constants
 const REQUIRED_PERSON_FIELDS = ["first_name"];
@@ -109,6 +111,7 @@ const INITIAL_FORM_DATA = {
     remarks: "",
     payment_term: "",
     type_client: "",
+    currency_id: "",
     attachments: [], // Array of { filename, mimetype, datas } for new uploads
     attachment_to_delete: [], // Array of attachment IDs to delete (for updates)
     existingAttachments: [], // Array of existing attachments from API { id, filename, mimetype }
@@ -325,6 +328,20 @@ function VendorRegistration() {
     const { countries, isLoading: countriesLoading, getCountries } = useVendor();
     const countryList = countries?.countries;
     const { jobTitleOptions, setQJobTitle, openOptions } = useJobTitleOptions();
+    const { refreshCurrencies } = useMasterData();
+    const [currencies, setCurrencies] = React.useState(() => getCached(MASTER_KEYS.CURRENCIES) ?? []);
+
+    React.useEffect(() => {
+        let cancelled = false;
+        refreshCurrencies()
+            .then((list) => {
+                if (!cancelled && Array.isArray(list)) setCurrencies(list);
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, [refreshCurrencies]);
 
     // Only treat as edit mode if id exists and is a valid number (not "new", "register", etc.)
     const pathId = params.id || location.pathname.split('/').pop();
@@ -649,6 +666,7 @@ function VendorRegistration() {
                 remarks: vendorData.remarks || "",
                 payment_term: vendorData.payment_term || "",
                 type_client: vendorData.type_client || "",
+                currency_id: vendorData.currency_id?.id ?? (vendorData.currency_id || ""),
                 attachments: [], // New uploads
                 attachment_to_delete: [], // IDs to delete
                 existingAttachments: Array.isArray(vendorData.attachments) ? vendorData.attachments.map(att => ({
@@ -1232,6 +1250,11 @@ function VendorRegistration() {
                     agent_cnee_ids: buildCneePayload(),
                     attachments: formData.attachments && formData.attachments.length > 0 ? formData.attachments : undefined,
                 };
+
+            // Send an empty currency only when the user cleared a saved one
+            if (!updatePayload.currency_id && !originalVendorData?.currency_id) {
+                delete updatePayload.currency_id;
+            }
 
             const draftMode = isEditMode ? "update" : "create";
             const result = await saveWithDraft({
@@ -1826,12 +1849,25 @@ function VendorRegistration() {
                                         </VStack>
                                     </Box>
 
-                                    {/* LEFT: Phone2 / RIGHT empty */}
+                                    {/* LEFT: Phone2 / RIGHT: Currency */}
                                     <Box px={4} py={2} borderColor={borderLight} borderRight={{ base: "none", md: `1px solid ${borderLight}` }} display="flex" justifyContent="space-between" alignItems="center" gap={2}>
                                         <Text fontSize="sm" fontWeight="600" textTransform="uppercase" color={textColorSecondary}>Phone2</Text>
                                         <Input name="phone2" value={formData.phone2} onChange={(e) => handleInputChange('phone2', e.target.value)} placeholder="optional" size="sm" w={gridInputWidth} />
                                     </Box>
-                                    <Box px={4} py={2} borderColor={borderLight}></Box>
+                                    <Box px={4} py={2} borderColor={borderLight} display="flex" justifyContent="space-between" alignItems="center" gap={2}>
+                                        <Text fontSize="sm" fontWeight="600" textTransform="uppercase" color={textColorSecondary}>Currency</Text>
+                                        <Box w={gridInputWidth}>
+                                            <SearchableSelect
+                                                value={formData.currency_id}
+                                                onChange={(val) => handleInputChange("currency_id", val || "")}
+                                                options={currencies}
+                                                placeholder="Select currency"
+                                                displayKey="name"
+                                                valueKey="id"
+                                                bg={isEditMode ? editModeBg : undefined}
+                                            />
+                                        </Box>
+                                    </Box>
 
                                     {/* LEFT: Email1 / RIGHT empty */}
                                     <Box px={4} py={2} borderColor={borderLight} borderRight={{ base: "none", md: `1px solid ${borderLight}` }} display="flex" justifyContent="space-between" alignItems="center" gap={2}>

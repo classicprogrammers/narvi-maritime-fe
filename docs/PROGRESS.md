@@ -11,6 +11,9 @@ Implemented T1-T12; verifier PASS (docs/qa/004-ledger-dashboards-review.md), fin
 ## Side task: Invoice DB totals (done, uncommitted)
 Client asked for "Totals for all matching records" on Master Ledger InvoiceDB like CostDB. Backend confirmed `POST /api/ledger/invoice/summary` (see API_CONTRACT). Added `getLedgerInvoiceSummary`/`buildInvoiceSummaryBody` (src/api/ledgerInvoice.js + tests), `InvoiceSelectionSummary.jsx`, wired in invoice/index.jsx. Not yet checked in the browser against the live backend.
 
+## Side task: Cost DB / Invoice DB Excel export (urgent, done, uncommitted)
+Accounts need the lists in Excel. "Export Excel" button on both screens: all records matching the current search/filters/Show cancelled, or only ticked rows. `utils/ledgerExcel.js` (+ tests), `components/ledger/LedgerExportButton.jsx`; uses `page_size=all`, pages by 500 above 5,000 rows. No new endpoint. npm run check passed. Not yet checked in the browser against the live backend (needs sign-in).
+
 ## Branch
 `staging` (no feature branch: CLAUDE.md hard rule + user preference; user confirmed). No commits unless user asks.
 
@@ -220,3 +223,12 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 - Done, browser-unverified: status pending_billing_ref in all status lists; Brand Issue next to T-1 (forms, lists, exports, stock view filter, client portal local filter); portal SOA credit notes; date sort confirmed (warning removed); staff SOA lists any credit note with a negative balance.
 - npm run lint:changed now fails on errors that predate this work in StockForm, NewStockItem, Stocks, stockReportPdf, stockCreatePayload (same counts as HEAD).
 - Unconfirmed: empty/filled header filter for brand_issue (not added).
+
+## Client questions 2026-12-22 (comment only, no code)
+- New Invoice USD default: already in e767e83 (origin/staging, not on main); tests pass; browser-unverified (sign-in page).
+- Agent currency auto-fill on New Cost: needs a currency field on Agent + in /api/agent create/update and /api/ledger/agent/options. Waiting for client OK + backend.
+- SO bulk "Set same value" for destination: no SO bulk-update endpoint exists. Waiting for client choice (backend bulk endpoint recommended; or destinations/variants CSV cleanup).
+
+## Agent currency + SO bulk destination (built 2026-12-22, uncommitted, browser-unverified)
+- Backend confirmed. Agent form/detail have Currency; New Cost fills it from the agent (src/utils/ledgerAgentCurrency.js). SO list: Select all matching, Set same value (ShippingOrderBulkDestinationModal, 500 per call).
+- test:ci and build pass. Other uncommitted files in the tree belong to other chats.

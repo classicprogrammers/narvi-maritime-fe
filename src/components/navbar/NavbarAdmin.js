@@ -65,7 +65,7 @@ export default function AdminNavbar(props) {
 			mx='auto'
 			mt={secondaryMargin}
 			pb='8px'
-			right={{ base: '12px', md: '30px', lg: '30px', xl: '30px' }}
+			right={{ base: '12px', md: '30px', lg: '30px', xl: '40px' }}
 			px={{
 				sm: paddingX,
 				md: '10px'
@@ -75,19 +75,14 @@ export default function AdminNavbar(props) {
 			}}
 			pt='8px'
 			top={{ base: '12px', md: '16px', lg: '20px', xl: '20px' }}
+			// Same left and right edges as the page content in layouts/admin (sidebar + 35px, 40px from the right).
+			// Percentages, not vw, so the scrollbar is not counted.
 			w={{
 				base: "100%",
 				xl:
 					toggleSidebar || isSidebarHovered
-						? "calc(100vw - 350px)"
-						: "calc(100vw - 135px)",
-			}}
-			maxWidth={{
-				base: "100%",
-				xl:
-					toggleSidebar || isSidebarHovered
-						? "calc(100vw - 358px)"
-						: "calc(100vw - 135px)",
+						? "calc(100% - 300px)"
+						: "calc(100% - 155px)",
 			}}
 			pointerEvents="auto"
 			zIndex="1000">

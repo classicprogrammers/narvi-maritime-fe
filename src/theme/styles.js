@@ -102,11 +102,12 @@ export const globalStyles = {
         "@media (min-width: 1024px) and (max-width: 1699px)": { fontSize: "12.6px" },
       },
       // Table cells use the base text size, whatever size a screen set on them
-      ".chakra-table td, .chakra-table td *": {
+      // Checkbox internals are left out: their font size sets the tick size, and a bigger one breaks out of the box
+      ".chakra-table td, .chakra-table td *:not(:where(.chakra-checkbox__control *))": {
         fontSize: "sm",
       },
       // Uppercase headings look bigger than the data under them, so they are a touch smaller with the data's spacing
-      ".chakra-table th, .chakra-table th *": {
+      ".chakra-table th, .chakra-table th *:not(:where(.chakra-checkbox__control *))": {
         fontSize: "calc(0.9375rem * 0.9)",
         letterSpacing: "0.02em",
         fontWeight: "600",

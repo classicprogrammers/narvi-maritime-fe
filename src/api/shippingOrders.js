@@ -388,6 +388,15 @@ export const updateShippingOrder = async (id, orderData, originalData = {}) => {
   }
 };
 
+/** Sets the same destination on up to 500 orders; all or nothing. */
+export const bulkUpdateShippingOrders = async ({ ids, values }) => {
+  const response = await api.post(getApiEndpoint("SHIPPING_ORDER_BULK_UPDATE"), { ids, values });
+  throwIfApiError(response.data);
+  const result = unwrapApiPayload(response.data);
+  throwIfApiError(result);
+  return result;
+};
+
 /** GET /api/shipping/order/:orderId/attachments — metadata only */
 export const getShippingOrderAttachmentsApi = async (orderId) => {
   try {

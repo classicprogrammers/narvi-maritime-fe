@@ -71,6 +71,7 @@ import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import SearchableSelect from "components/forms/SearchableSelect";
 import LedgerAutoTag from "components/ledger/LedgerAutoTag";
 import LedgerBulkEditModal from "components/ledger/LedgerBulkEditModal";
+import LedgerExportButton from "components/ledger/LedgerExportButton";
 import LedgerFetchAllSwitch from "components/ledger/LedgerFetchAllSwitch";
 import LedgerSelectAllButton from "components/ledger/LedgerSelectAllButton";
 import useLedgerSelectAll from "hooks/useLedgerSelectAll";
@@ -128,6 +129,25 @@ import {
 import { formatDateDMY } from "utils/dateFormat";
 
 const COST_LIST_STORAGE_KEY = "narvi_cost_list_state";
+
+// Excel export cells that need the same labels as the list
+const COST_EXPORT_OVERRIDES = {
+  currency_code: (row) => row.currency_code || getMany2oneName(row.currency_id),
+  biz_category: (row) => {
+    const label = bizCategoryDisplay(row.biz_category, row.biz_category_label);
+    return label === "-" ? "" : label;
+  },
+  invoice_file: (row) => readCostInvoiceFile(row)?.filename || "",
+  agent_paid_pending: (row) => (isAgentPaidPending(row) ? "Yes" : ""),
+};
+
+// The list shows a pending paid date in blue; the export says so in its own column after "Paid"
+const toCostExportColumns = (columns) =>
+  columns.flatMap((col) =>
+    col.key === "date_agent_paid"
+      ? [col, { key: "agent_paid_pending", label: "Paid Pending Approval", type: "text" }]
+      : [col]
+  );
 const LEDGER_COST_BASE = "/admin/ledger/cost";
 
 const defaultCostListState = {
@@ -1191,9 +1211,20 @@ export default function LedgerCost() {
               Agent invoice costs linked to shipping orders
             </Text>
           </Box>
-          <Button leftIcon={<Icon as={MdAdd} />} colorScheme="blue" size="sm" onClick={handleOpenCreate}>
-            New Cost
-          </Button>
+          <HStack spacing={2}>
+            <LedgerExportButton
+              fetchList={getLedgerCosts}
+              params={{ ...summaryFilters, sort_by: sortBy, sort_order: sortOrder }}
+              selectedIds={selectedIds}
+              columns={toCostExportColumns(costColumns)}
+              overrides={COST_EXPORT_OVERRIDES}
+              sheetName="Cost DB"
+              fileName="Cost_DB"
+            />
+            <Button leftIcon={<Icon as={MdAdd} />} colorScheme="blue" size="sm" onClick={handleOpenCreate}>
+              New Cost
+            </Button>
+          </HStack>
         </Flex>
 
         <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" p={{ base: 3, md: 4 }} mb={4}>

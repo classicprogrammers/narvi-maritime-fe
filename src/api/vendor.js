@@ -197,6 +197,10 @@ const buildAgentPayload = (agentData = {}, userId) => {
     payment_term: normalizeString(agentData.payment_term),
     type_client: normalizeString(agentData.type_client),
     is_agent: agentData.is_agent ?? true,
+    // Not sent = the server keeps it; null clears it
+    ...(agentData.currency_id !== undefined && {
+      currency_id: Number(agentData.currency_id?.id ?? agentData.currency_id) || null,
+    }),
     children,
     // NEW CNEE payload structure
     agent_cnee_ids: agentCneeIds,

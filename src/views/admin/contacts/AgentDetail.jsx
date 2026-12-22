@@ -91,6 +91,7 @@ const agentInfoSections = [
       { label: "Agent Code", key: "agentsdb_id" },
       { label: "Reg No", key: "reg_no" },
       { label: "Payment Terms", key: "payment_term" },
+      { label: "Currency", key: "currency_id", formatter: (value) => value?.name || "-" },
       { label: "Agents Type", key: "type_client" },
       { label: "Address Type", key: "address_type" },
       { label: "Warnings", key: "warnings" },
@@ -590,6 +591,7 @@ const AgentDetail = () => {
       "agentsdb_id",      // Agent Code
       "type_client",      // Agent Type
       "payment_term",     // Payment Terms
+      "currency_id",      // Currency
       "remarks",          // Remarks
       "website",          // Website
       "warnings",         // Warnings
@@ -788,6 +790,7 @@ const AgentDetail = () => {
                     "agentsdb_id",
                     "type_client",
                     "payment_term",
+                    "currency_id",
                     "remarks",
                     "website",
                     "warnings",

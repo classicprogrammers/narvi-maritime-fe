@@ -70,6 +70,7 @@ import { useStockAttachmentsGallery } from "../../../hooks/useStockAttachmentsGa
 import {
   getShippingOrders,
   updateShippingOrder,
+  bulkUpdateShippingOrders,
   mergeShippingOrderPackage,
   resolveShippingPackageDownloadUrl,
   downloadShippingOrderAttachmentApi,
@@ -77,7 +78,7 @@ import {
 } from "../../../api/shippingOrders";
 import { useHistory, Link, useLocation } from "react-router-dom";
 import * as XLSX from "xlsx";
-import { normalizeOrder, getOrderAttachmentsForDisplay, getOrderAgentName } from "./shippingOrderUtils";
+import { normalizeOrder, getOrderAttachmentsForDisplay, getOrderAgentName, formatShippingOrderDestinationTypeLabel } from "./shippingOrderUtils";
 import useLedgerAgentOptions from "../../../hooks/useLedgerAgentOptions";
 import { agentOptionLabel } from "../../../utils/ledgerDisplay";
 import {
@@ -85,6 +86,8 @@ import {
   resolveShippingOrderDownloadFilename,
 } from "../../../utils/shippingOrderAttachments";
 import ShippingOrderColumnEmptyFilter from "./ShippingOrderColumnEmptyFilter";
+import ShippingOrderBulkDestinationModal from "../../../components/shipping-order/ShippingOrderBulkDestinationModal";
+import { runBulkInChunks } from "../../../utils/ledgerBulkChunks";
 import {
   buildShippingOrderListQueryParams,
   buildShippingOrderListSortParams,
@@ -353,6 +356,12 @@ const SoNumberTab = () => {
   const [packageLinkData, setPackageLinkData] = useState({ url: "", soNumber: "" });
   const [downloadingFileKey, setDownloadingFileKey] = useState(null);
   const [selectedOrderIds, setSelectedOrderIds] = useState(() => new Set());
+  // Every order seen so far, so the bulk modal can show ticked records from any page
+  const knownOrdersRef = useRef(new Map());
+  const listKeyRef = useRef("");
+  const [selectAllProgress, setSelectAllProgress] = useState(null);
+  const [bulkProgress, setBulkProgress] = useState(null);
+  const bulkModal = useDisclosure();
 
   const resolveShippingOrderPreviewUrl = useCallback(async (attachment, orderId) => {
     if (!orderId || attachment?.id == null) {
@@ -737,6 +746,7 @@ const SoNumberTab = () => {
         .map(normalizeOrder)
         .filter(Boolean);
 
+      normalized.forEach((order) => knownOrdersRef.current.set(order.id, order));
       setOrders(normalized);
       setTotalCount(data.total_count || normalized.length);
       setTotalPages(data.total_pages || 1);
@@ -1049,6 +1059,83 @@ const SoNumberTab = () => {
   const allPageOrdersSelected =
     orders.length > 0 && orders.every((order) => order?.id != null && selectedOrderIds.has(order.id));
   const somePageOrdersSelected = orders.some((order) => order?.id != null && selectedOrderIds.has(order.id));
+
+  listKeyRef.current = JSON.stringify(buildListRequestParams({ page: 1 }));
+  // The destination box is debounced: wait until the list matches what is typed
+  const isFilterPending = String(searchDestinationFilter || "").trim() !== searchDestinationQuery;
+
+  // Ticks every record of the current search and filters (replaces the selection).
+  // Loaded in pages: the list is too slow to fetch thousands of rows in one request.
+  const handleSelectAllMatching = async () => {
+    const listKey = listKeyRef.current;
+    const found = new Map();
+    try {
+      for (let pageNumber = 1, more = true; more; pageNumber += 1) {
+        setSelectAllProgress(found.size);
+        const data = await getShippingOrders(buildListRequestParams({ page: pageNumber, page_size: 200 }));
+        if (listKey !== listKeyRef.current) return; // filters changed while loading
+        const batch = (Array.isArray(data?.orders) ? data.orders : []).map(normalizeOrder).filter(Boolean);
+        const before = found.size;
+        batch.forEach((order) => found.set(order.id, order));
+        more = Boolean(data?.has_next) && found.size > before;
+      }
+      found.forEach((order, orderId) => knownOrdersRef.current.set(orderId, order));
+      setSelectedOrderIds(new Set(found.keys()));
+    } catch (error) {
+      toast({
+        title: "Could not select all records",
+        description: error?.response?.data?.message || error.message || "Please try again",
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setSelectAllProgress(null);
+    }
+  };
+
+  const bulkRows = bulkModal.isOpen
+    ? [...selectedOrderIds].map((orderId) => {
+        const order = knownOrdersRef.current.get(orderId) || { id: orderId };
+        return {
+          id: orderId,
+          soNumber: getSoNumber(order),
+          client: order.client || getClientName(order.client_id),
+          type: formatShippingOrderDestinationTypeLabel(order.destination_type),
+          destination: getDestinationDisplay(order),
+        };
+      })
+    : [];
+
+  const handleBulkApply = async (values) => {
+    let lastError = null;
+    const result = await runBulkInChunks({
+      ids: [...selectedOrderIds],
+      values,
+      call: async (payload) => {
+        try {
+          return await bulkUpdateShippingOrders(payload);
+        } catch (error) {
+          lastError = error;
+          throw error;
+        }
+      },
+      onProgress: setBulkProgress,
+    });
+    setBulkProgress(null);
+    const failed = result.failedIds.length;
+    toast({
+      title: failed ? `${result.ids.length} updated, ${failed} not updated` : `${result.ids.length} records updated`,
+      description: failed ? lastError?.response?.data?.message || lastError?.message : undefined,
+      status: failed ? "error" : "success",
+      duration: failed ? null : 4000,
+      isClosable: true,
+    });
+    // Records that were not saved stay ticked for another try
+    setSelectedOrderIds(new Set(result.failedIds));
+    if (!failed) bulkModal.onClose();
+    fetchOrders();
+  };
 
   const handleExportExcel = async () => {
     try {
@@ -2017,6 +2104,27 @@ const SoNumberTab = () => {
             <HStack spacing="3" flexShrink={0}>
               <Button
                 size="sm"
+                variant="outline"
+                colorScheme="blue"
+                onClick={handleSelectAllMatching}
+                isLoading={selectAllProgress !== null}
+                loadingText={`Selecting ${selectAllProgress || 0}...`}
+                isDisabled={isLoading || isFilterPending || totalCount === 0}
+              >
+                Select all matching ({totalCount})
+              </Button>
+              {selectedOrderIds.size > 0 && (
+                <>
+                  <Button size="sm" colorScheme="blue" onClick={bulkModal.onOpen}>
+                    Set same value ({selectedOrderIds.size})
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setSelectedOrderIds(new Set())}>
+                    Clear selection
+                  </Button>
+                </>
+              )}
+              <Button
+                size="sm"
                 leftIcon={<Icon as={MdDownload} />}
                 colorScheme="green"
                 variant="outline"
@@ -2666,6 +2774,16 @@ const SoNumberTab = () => {
           </ModalFooter>
         </ModalContent>
       </Modal>
+
+      <ShippingOrderBulkDestinationModal
+        isOpen={bulkModal.isOpen}
+        onClose={bulkModal.onClose}
+        rows={bulkRows}
+        countries={countries}
+        onUntick={(orderId) => handleSelectOrder(orderId, false)}
+        onApply={handleBulkApply}
+        progress={bulkProgress}
+      />
 
       {galleryModal}
     </Box>

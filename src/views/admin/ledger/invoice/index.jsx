@@ -62,6 +62,7 @@ import { LEDGER_FETCH_ALL_MAX, LEDGER_SELECTION_MAX } from "utils/ledgerSelectio
 import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import SearchableSelect from "components/forms/SearchableSelect";
 import LedgerBulkEditModal from "components/ledger/LedgerBulkEditModal";
+import LedgerExportButton from "components/ledger/LedgerExportButton";
 import LedgerFetchAllSwitch from "components/ledger/LedgerFetchAllSwitch";
 import LedgerSelectAllButton from "components/ledger/LedgerSelectAllButton";
 import useLedgerSelectAll from "hooks/useLedgerSelectAll";
@@ -104,6 +105,23 @@ import { formatDateDMY } from "utils/dateFormat";
 const INVOICE_LIST_STORAGE_KEY = "narvi_invoice_list_state";
 const SELECT_COL_W = 44;
 const LEDGER_INVOICE_BASE = "/admin/ledger/invoice";
+
+// Excel export cells that need the same labels as the list
+const INVOICE_EXPORT_OVERRIDES = {
+  currency_code: (row) => row.currency_code || getMany2oneName(row.currency_id),
+  biz_category: (row) => {
+    const label = bizCategoryDisplay(row.biz_category, row.biz_category_label);
+    return label === "-" ? "" : label;
+  },
+  gst_output_tax: (row) => {
+    const label = gstOutputDisplay(row.gst_output_tax);
+    return label === "-" ? "" : label;
+  },
+  payment_status: (row) => {
+    const label = paymentStatusDisplay(row.payment_status, row.payment_status_label);
+    return label === "-" ? "" : label;
+  },
+};
 
 const defaultInvoiceListState = {
   searchValue: "",
@@ -964,9 +982,25 @@ export default function LedgerInvoice() {
               Sales invoices linked to shipping orders
             </Text>
           </Box>
-          <Button leftIcon={<Icon as={MdAdd} />} colorScheme="blue" size="sm" onClick={handleOpenCreate}>
-            New Invoice
-          </Button>
+          <HStack spacing={2}>
+            <LedgerExportButton
+              fetchList={getLedgerInvoices}
+              params={{
+                ...summaryFilters,
+                state: showCancelled ? "all" : "active",
+                sort_by: sortBy,
+                sort_order: sortOrder,
+              }}
+              selectedIds={selectedIds}
+              columns={invoiceColumns}
+              overrides={INVOICE_EXPORT_OVERRIDES}
+              sheetName="Invoice DB"
+              fileName="Invoice_DB"
+            />
+            <Button leftIcon={<Icon as={MdAdd} />} colorScheme="blue" size="sm" onClick={handleOpenCreate}>
+              New Invoice
+            </Button>
+          </HStack>
         </Flex>
 
         <Box bg={cardBg} border="1px" borderColor={borderColor} borderRadius="lg" p={{ base: 3, md: 4 }} mb={4}>

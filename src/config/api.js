@@ -37,6 +37,7 @@ export const API_CONFIG = {
     SHIPPING_ORDER: "/api/shipping/order",
     SHIPPING_ORDER_CREATE: "/api/create/shipping/order",
     SHIPPING_ORDER_UPDATE: "/api/shipping/order/update",
+    SHIPPING_ORDER_BULK_UPDATE: "/api/shipping/order/bulk-update",
     // File document types (stock item, shipping order and invoice files)
     ATTACHMENT_DOCUMENT_TYPES: "/api/attachment/document-types",
     ATTACHMENT_DOCUMENT_TYPE: "/api/attachment/document-type",

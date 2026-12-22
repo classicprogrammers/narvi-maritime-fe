@@ -91,6 +91,8 @@ import {
   validateCostForm,
 } from "./ledgerCostUtils";
 import DateField from "components/forms/DateField";
+import { getLedgerAgentOptions } from "api/ledgerShared";
+import { agentCurrencyPatch } from "utils/ledgerAgentCurrency";
 
 const SO_PAGE_SIZE = 50;
 const LIST_PATH = "/admin/ledger/cost";
@@ -477,13 +479,27 @@ export default function CostFormPage() {
           ...fillCostFromShippingOrder(order),
           ...(soAgentOfOrder && prev.agent_id === "" ? { agent_id: soAgentOfOrder.id } : null),
         }));
+        // The SO carries no currency: look the agent up to fill it
+        if (soAgentOfOrder && form.agent_id === "") {
+          getLedgerAgentOptions({ q: soAgentOfOrder.name })
+            .then((list) => {
+              const agent = list.find((a) => String(a.id) === String(soAgentOfOrder.id));
+              setForm((prev) =>
+                String(prev.agent_id) === String(soAgentOfOrder.id)
+                  ? { ...prev, ...agentCurrencyPatch(prev, agent) }
+                  : prev
+              );
+            })
+            .catch(() => {});
+        }
       }
     },
-    [setField, shippingOrders, pinAgent]
+    [setField, shippingOrders, pinAgent, form.agent_id]
   );
 
   const handleCurrencyChange = useCallback((value) => {
     setField("currency_id", value || "");
+    setForm((prev) => ({ ...prev, currency_auto_id: "" }));
   }, [setField]);
 
   const patchForm = useCallback((patch) => {
@@ -578,6 +594,7 @@ export default function CostFormPage() {
       const picked = agents.options.find((a) => String(a.id) === String(value));
       if (picked) pinAgent(picked);
       setField("agent_id", value || "");
+      setForm((prev) => ({ ...prev, ...agentCurrencyPatch(prev, picked) }));
       // The duplicate check needs the agent, so run it as soon as the agent is picked
       const next = { ...form, agent_id: value || "" };
       if (duplicateKey !== invoiceCheckKey(next)) runInvoicePrecheck(next);

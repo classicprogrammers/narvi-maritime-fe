@@ -56,7 +56,7 @@ const pad = (n) => String(n).padStart(2, "0");
 
 export const formatChatTime = (value) => {
   const d = parseChatDate(value);
-  return d ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : "";
+  return d ? `${d.getHours() % 12 || 12}:${pad(d.getMinutes())} ${d.getHours() < 12 ? "AM" : "PM"}` : "";
 };
 
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
