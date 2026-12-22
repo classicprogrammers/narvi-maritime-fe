@@ -232,3 +232,12 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 ## Agent currency + SO bulk destination (built 2026-12-22, uncommitted, browser-unverified)
 - Backend confirmed. Agent form/detail have Currency; New Cost fills it from the agent (src/utils/ledgerAgentCurrency.js). SO list: Select all matching, Set same value (ShippingOrderBulkDestinationModal, 500 per call).
 - test:ci and build pass. Other uncommitted files in the tree belong to other chats.
+
+## Client feedback on 2026-12-22 points (uncommitted, browser-unverified: sign-in needed)
+- Client OK: SOA credit notes, Customer Billing Remarks, Brand Issue, Pending Billing Ref / PO#, Case Closed Date sort, New Invoice currency.
+- Fixed: SO detail "SO Numbers" shows Cost/Profit/Margin at every stage (the done-only rule is dropped, client). Vessel Turnover (admin tab + portal card): "Vessel" search moved above the totals, suggests vessel names, totals follow it, a full name matches that vessel only.
+- Open: client still reports margin % not correct; after this change, ask for an SO number + expected figures if it persists (% comes from the backend `actual_profit_percentage`).
+- test:ci 113 suites pass, ESLint on changed files clean, build passes.
+
+## SO list Destination Type (2026-12-22, uncommitted, browser-unverified)
+- Column + Excel export added. A type filter needs a backend param on GET /api/shipping/orders (not confirmed; ask before building).

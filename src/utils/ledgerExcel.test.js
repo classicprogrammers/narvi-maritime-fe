@@ -1,4 +1,9 @@
-import { buildLedgerSheet, fetchLedgerExportRows } from "./ledgerExcel";
+import {
+  buildLedgerSheet,
+  COST_EXPORT_COLUMNS,
+  fetchLedgerExportRows,
+  INVOICE_EXPORT_COLUMNS,
+} from "./ledgerExcel";
 
 const columns = [
   { key: "so_number", label: "SO Number", type: "text" },
@@ -33,6 +38,15 @@ describe("buildLedgerSheet", () => {
     expect(sheet.A3.v).toBe("SO-2");
     expect(sheet.B1.v).toBe("Record State");
     expect([sheet.B2.v, sheet.B3.v]).toEqual(["Active", "Cancelled"]);
+  });
+});
+
+describe("export columns", () => {
+  const start = ["SO", "Invoice Number", "Currency", "Currency Amount"];
+
+  it("keeps the client's order", () => {
+    expect(INVOICE_EXPORT_COLUMNS.map((c) => c.label)).toEqual([...start, "Date Sales Invoice", "Date Due", "Vessel Name"]);
+    expect(COST_EXPORT_COLUMNS.map((c) => c.label)).toEqual([...start, "Date Agent Invoice", "Date Due Agent", "Vessel Name"]);
   });
 });
 

@@ -176,7 +176,7 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 - Stock `brand_issue` (text, like `t_1`): stock create/update, list, detail, client portal stock list. `GET /api/stock/list?brand_issue=X` is a "contains" match; also covered by free-text search.
 - `GET /api/client/soa` includes open credit notes (negative balance): rows have `is_credit_note`, `totals[]` have `credit_note_count`; balances are netted.
 - Ledger credit notes: `currency_amount` and `invoice_balance` negative while open, balance 0 when settled. `customer_billing_remarks` is in invoice rows and `columns`.
-- `GET /api/ledger/so?sale_order_id=<id>`: numeric `sale.order` id only (a non-numeric value returns the whole list). `so_status` is the SO type, not the case status. It returns cost/profit/margin for any SO; the UI shows them only when the SO is `done`.
+- `GET /api/ledger/so?sale_order_id=<id>`: numeric `sale.order` id only (a non-numeric value returns the whole list). `so_status` is the SO type, not the case status. It returns cost/profit/margin for any SO; the UI shows them at every stage, not only when the SO is `done` (client, 2026-12-22).
 
 ## Agent currency and Shipping Order bulk destination (confirmed by backend 2026-12-22)
 - `/api/agent/register` and `/update` accept `currency_id` (id or `{id,name}`; `null` clears; omitted on update = kept). `/api/agent/get` and `/api/agents` return `currency_id: {id,name}`; `POST /api/ledger/agent/options` returns `currency_id` + `currency` (code).

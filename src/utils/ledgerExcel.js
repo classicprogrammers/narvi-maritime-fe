@@ -55,6 +55,20 @@ const toNumber = (value) => {
   return Number.isFinite(number) ? number : null;
 };
 
+// Short column set the client asked for, in their order, to locate invoices quickly
+const exportColumns = (dateKey, dateLabel, dueKey, dueLabel) => [
+  { key: "so_number", label: "SO", type: "text" },
+  { key: "invoice_number", label: "Invoice Number", type: "text" },
+  { key: "currency_code", label: "Currency", type: "text" },
+  { key: "currency_amount", label: "Currency Amount", type: "number" },
+  { key: dateKey, label: dateLabel, type: "date" },
+  { key: dueKey, label: dueLabel, type: "date" },
+  { key: "vessel_name", label: "Vessel Name", type: "text" },
+];
+
+export const INVOICE_EXPORT_COLUMNS = exportColumns("date_sales_invoice", "Date Sales Invoice", "date_due", "Date Due");
+export const COST_EXPORT_COLUMNS = exportColumns("date_agent_invoice", "Date Agent Invoice", "date_due_agent", "Date Due Agent");
+
 // One cell as { v, z? }. overrides: { [column.key]: (row) => value } for screen specific labels
 const exportCell = (column, row, overrides) => {
   if (overrides[column.key]) return { v: overrides[column.key](row) ?? "" };

@@ -1,13 +1,15 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Box, Text, useColorModeValue } from "@chakra-ui/react";
 import DashboardPanel from "components/ledger/dashboards/DashboardPanel";
 import DashboardStatTiles from "components/ledger/dashboards/DashboardStatTiles";
 import DashboardUndatedNote from "components/ledger/dashboards/DashboardUndatedNote";
+import VesselSearchFilter from "components/ledger/dashboards/VesselSearchFilter";
 import VesselTurnoverTable from "components/ledger/dashboards/VesselTurnoverTable";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
 import { getDashboardVesselTurnover } from "api/ledgerDashboard";
 import { dashboardBasisParams } from "utils/ledgerDashboardFilters";
 import { showMatchedMetrics } from "utils/ledgerDashboardMetrics";
+import { vesselScopedTotals } from "utils/vesselTurnover";
 
 // Vessel Turnover: turnover by SO destination (with SO numbers) and by vessel, highest first (feature 018).
 // Props from the page: { period, basis, clientId, currencyId }. Interval is not used. Client is optional.
@@ -15,6 +17,7 @@ import { showMatchedMetrics } from "utils/ledgerDashboardMetrics";
 export default function VesselTurnoverTab({ period, basis, clientId, currencyId }) {
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const showMatched = showMatchedMetrics(basis);
+  const [vesselSearch, setVesselSearch] = useState("");
   const params = useMemo(
     () => ({
       date_from: period?.date_from,
@@ -28,7 +31,7 @@ export default function VesselTurnoverTab({ period, basis, clientId, currencyId 
   );
   const { data, isLoading, error, reload } = useLedgerDashboard(getDashboardVesselTurnover, params);
 
-  const totals = data?.totals;
+  const totals = vesselScopedTotals(data, vesselSearch, showMatched);
   const tiles = totals
     ? [
         { key: "sale", label: "Turnover", value: totals.sale_usd, type: "usd", negativeRed: false },
@@ -55,9 +58,10 @@ export default function VesselTurnoverTab({ period, basis, clientId, currencyId 
     >
       {data ? (
         <>
+          <VesselSearchFilter vessels={data.vessels} value={vesselSearch} onChange={setVesselSearch} />
           <DashboardStatTiles tiles={tiles} columns={{ base: 1, sm: 2, xl: tiles.length || 1 }} />
           <Box mt={4}>
-            <VesselTurnoverTable data={data} includeCost={showMatched} soLinks />
+            <VesselTurnoverTable data={data} search={vesselSearch} includeCost={showMatched} soLinks />
           </Box>
           <DashboardUndatedNote undated={data.undated} includeCost={showMatched} />
           <Text fontSize="xs" color={mutedColor} mt={2}>

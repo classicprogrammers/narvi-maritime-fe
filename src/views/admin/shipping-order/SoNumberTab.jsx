@@ -201,6 +201,7 @@ const SHIPPING_ORDER_TABLE_COLUMNS = [
   { label: "SO Case Closed Date", field: "so_delivery_date", sortable: false },
   { label: "Vessel Name", field: "vessel_name", sortable: false },
   { label: "Agent", field: "agent", sortable: false },
+  { label: "Destination Type", field: "destination_type", sortable: false },
   { label: "Destination", field: "destination", sortable: false },
   { label: "Internal remarks", field: "internal_remark", sortable: false },
   { label: "Vessels Agent details", field: "vsls_agent_dtls", sortable: false },
@@ -1172,6 +1173,7 @@ const SoNumberTab = () => {
         "SO Case Closed Date",
         "Vessel Name",
         "Agent",
+        "Destination Type",
         "Destination",
         "Internal remarks",
         "Vessels Agent details",
@@ -1204,6 +1206,7 @@ const SoNumberTab = () => {
           order.so_delivery_date ? formatDate(order.so_delivery_date) : "-",
           order.vessel_name || "-",
           getOrderAgentName(order) || "-",
+          formatShippingOrderDestinationTypeLabel(order.destination_type) || "-",
           getDestinationDisplay(order),
           order.internal_remark || "-",
           order.vsls_agent_dtls || "-",
@@ -1487,6 +1490,9 @@ const SoNumberTab = () => {
           </Td>
           <Td {...tableCellProps}>
             <TruncatedText value={getOrderAgentName(order)} maxW="200px" />
+          </Td>
+          <Td {...tableCellProps} whiteSpace="nowrap">
+            {formatShippingOrderDestinationTypeLabel(order.destination_type) || "-"}
           </Td>
           <Td {...tableCellProps} minW={COLUMN_MIN_WIDTHS.Destination}>
             <TruncatedText value={destination} maxW="320px" />

@@ -164,4 +164,16 @@ describe("vessel turnover client-side views", () => {
     expect(data.rows).toHaveLength(2);
     expect(loadPage).toHaveBeenCalledTimes(2);
   });
+
+  it("a full vessel name picks that vessel only, and the totals follow the search", () => {
+    const { vesselScopedTotals } = require("./vesselTurnover");
+    const data = {
+      totals: { sale_usd: 999 },
+      rows: [row("Star", 1, "Singapore", 100), row("Star Two", 2, "Piraeus", 500), row("Star", 3, "Piraeus", 20)],
+    };
+    expect(vesselScopedTotals(data)).toBe(data.totals);
+    expect(vesselScopedTotals(data, "star")).toMatchObject({ sale_usd: 120, so_count: 2, vessel_count: 1, margin: 0.5 });
+    expect(vesselScopedTotals(data, "sta")).toMatchObject({ sale_usd: 620, so_count: 3, vessel_count: 2 });
+    expect(groupByDestination(data.rows, { search: "Star" }).map((g) => g.sale_usd)).toEqual([100, 20]);
+  });
 });

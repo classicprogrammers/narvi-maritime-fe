@@ -3,9 +3,6 @@ import {
   Button,
   ButtonGroup,
   Flex,
-  Input,
-  InputGroup,
-  InputLeftElement,
   Link,
   Table,
   TableContainer,
@@ -18,7 +15,6 @@ import {
   Tr,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { SearchIcon } from "@chakra-ui/icons";
 import { Link as RouterLink } from "react-router-dom";
 import { formatMarginPct } from "utils/ledgerDashboardData";
 import { soDoneDetailPath } from "utils/ledgerSoDone";
@@ -38,18 +34,16 @@ function Truncated({ value, maxW = "220px" }) {
 
 // Vessel Turnover. Every row is loaded; this table groups, searches and sorts them in the browser.
 // By destination: one row per SO destination (deliveries = SOs, turnover), highest turnover first.
-// By vessel: one row per vessel, highest turnover first. The search filters by vessel name in both views.
+// By vessel: one row per vessel, highest turnover first. search (from VesselSearchFilter) filters both views.
 // includeCost false (client portal): turnover only. soLinks: link SO numbers to the staff SO page.
-export default function VesselTurnoverTable({ data, includeCost = true, soLinks = false }) {
+export default function VesselTurnoverTable({ data, search = "", includeCost = true, soLinks = false }) {
   const [view, setView] = useState("destination");
-  const [search, setSearch] = useState("");
   const [openDestination, setOpenDestination] = useState(null);
   const borderColor = useColorModeValue("secondaryGray.300", "whiteAlpha.200");
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const textColor = useColorModeValue("secondaryGray.900", "white");
   const negativeColor = useColorModeValue("red.500", "red.300");
   const linkColor = useColorModeValue("blue.600", "blue.200");
-  const inputBg = useColorModeValue("white", "navy.900");
   const moneyColor = (value) => (value != null && Number(value) < 0 ? negativeColor : textColor);
 
   const searching = search.trim() !== "";
@@ -85,7 +79,7 @@ export default function VesselTurnoverTable({ data, includeCost = true, soLinks 
     ) : null;
 
   const controls = (
-    <Flex mb={3} gap={3} wrap="wrap" align="center" justify="space-between">
+    <Flex mb={3}>
       <ButtonGroup size="sm" isAttached variant="outline" aria-label="Group by">
         {[
           ["destination", "By destination"],
@@ -102,18 +96,6 @@ export default function VesselTurnoverTable({ data, includeCost = true, soLinks 
           </Button>
         ))}
       </ButtonGroup>
-      <InputGroup size="sm" maxW="280px">
-        <InputLeftElement pointerEvents="none">
-          <SearchIcon color={mutedColor} boxSize={3} />
-        </InputLeftElement>
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search vessel name"
-          aria-label="Search vessel name"
-          bg={inputBg}
-        />
-      </InputGroup>
     </Flex>
   );
 

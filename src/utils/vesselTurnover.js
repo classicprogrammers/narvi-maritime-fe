@@ -128,11 +128,21 @@ export const matchesVesselSearch = (name, search) => {
   return vesselLabel({ vessel: name }).toLowerCase().includes(needle);
 };
 
+// A full vessel name picks that vessel only ("Star" does not add "Star Two"); part of a name keeps every match
+export const vesselSearchMatcher = (names = [], search = "") => {
+  const needle = str(search).trim().toLowerCase();
+  const exact = (name) => vesselLabel({ vessel: name }).toLowerCase() === needle;
+  return needle && names.some(exact) ? exact : (name) => matchesVesselSearch(name, search);
+};
+
 // By Vessel: filtered by name, highest turnover first (ties by name)
 export const sortVesselsByTurnover = (vessels = [], search = "") =>
-  vessels
-    .filter((v) => matchesVesselSearch(v.vessel, search))
+{
+  const matches = vesselSearchMatcher(vessels.map((v) => v.vessel), search);
+  return vessels
+    .filter((v) => matches(v.vessel))
     .sort((a, b) => bySaleDesc(a, b) || vesselLabel(a).localeCompare(vesselLabel(b)));
+};
 
 const sumRows = (rows, includeCost) => {
   const sale = rows.reduce((acc, r) => acc + r.sale_usd, 0);
@@ -148,8 +158,9 @@ const sumRows = (rows, includeCost) => {
 // By destination: one row per destination, highest turnover first, with the SO numbers (and vessels) behind it
 export const groupByDestination = (rows = [], { search = "", includeCost = true } = {}) => {
   const groups = new Map();
+  const matches = vesselSearchMatcher(rows.map((row) => row.vessel), search);
   rows
-    .filter((row) => matchesVesselSearch(row.vessel, search))
+    .filter((row) => matches(row.vessel))
     .forEach((row) => {
       // destination_key (from the backend) merges spellings of the same place; without it, fall back to the text
       const text = destinationText(row) || "No destination";
@@ -182,6 +193,19 @@ export const groupByDestination = (rows = [], { search = "", includeCost = true 
 
 // Totals of the destination groups (shown when a vessel search is active)
 export const sumGroups = (groups = [], includeCost = true) => sumRows(groups, includeCost);
+
+// Figures above the table: the server totals, or those of the searched vessel only
+export const vesselScopedTotals = (data, search = "", includeCost = true) => {
+  if (!str(search).trim()) return data?.totals ?? null;
+  const all = data?.rows ?? [];
+  const matches = vesselSearchMatcher(all.map((row) => row.vessel), search);
+  const rows = all.filter((row) => matches(row.vessel));
+  return {
+    ...sumRows(rows, includeCost),
+    so_count: new Set(rows.map((row) => row.sale_order_id ?? row.so_number)).size,
+    vessel_count: new Set(rows.map(vesselLabel)).size,
+  };
+};
 
 // Loads every page of rows. loadPage(page, pageSize) -> raw payload. vessels[] / totals come from the first page.
 export const loadAllVesselTurnover = async (loadPage, { includeCost = true } = {}) => {

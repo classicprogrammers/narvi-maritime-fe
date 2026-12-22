@@ -63,6 +63,7 @@ import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import SearchableSelect from "components/forms/SearchableSelect";
 import LedgerBulkEditModal from "components/ledger/LedgerBulkEditModal";
 import LedgerExportButton from "components/ledger/LedgerExportButton";
+import { INVOICE_EXPORT_COLUMNS } from "utils/ledgerExcel";
 import LedgerFetchAllSwitch from "components/ledger/LedgerFetchAllSwitch";
 import LedgerSelectAllButton from "components/ledger/LedgerSelectAllButton";
 import useLedgerSelectAll from "hooks/useLedgerSelectAll";
@@ -106,21 +107,9 @@ const INVOICE_LIST_STORAGE_KEY = "narvi_invoice_list_state";
 const SELECT_COL_W = 44;
 const LEDGER_INVOICE_BASE = "/admin/ledger/invoice";
 
-// Excel export cells that need the same labels as the list
+// Excel export cells whose field differs from the column key
 const INVOICE_EXPORT_OVERRIDES = {
   currency_code: (row) => row.currency_code || getMany2oneName(row.currency_id),
-  biz_category: (row) => {
-    const label = bizCategoryDisplay(row.biz_category, row.biz_category_label);
-    return label === "-" ? "" : label;
-  },
-  gst_output_tax: (row) => {
-    const label = gstOutputDisplay(row.gst_output_tax);
-    return label === "-" ? "" : label;
-  },
-  payment_status: (row) => {
-    const label = paymentStatusDisplay(row.payment_status, row.payment_status_label);
-    return label === "-" ? "" : label;
-  },
 };
 
 const defaultInvoiceListState = {
@@ -1000,7 +989,7 @@ export default function LedgerInvoice() {
                 sort_order: sortOrder,
               }}
               selectedIds={selectedIds}
-              columns={invoiceColumns}
+              columns={INVOICE_EXPORT_COLUMNS}
               overrides={INVOICE_EXPORT_OVERRIDES}
               sheetName="Invoice DB"
               fileName="Invoice_DB"

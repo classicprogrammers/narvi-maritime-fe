@@ -4,11 +4,13 @@ import Card from "components/card/Card";
 import DashboardPanel from "components/ledger/dashboards/DashboardPanel";
 import DashboardStatTiles from "components/ledger/dashboards/DashboardStatTiles";
 import DashboardUndatedNote from "components/ledger/dashboards/DashboardUndatedNote";
+import VesselSearchFilter from "components/ledger/dashboards/VesselSearchFilter";
 import VesselTurnoverTable from "components/ledger/dashboards/VesselTurnoverTable";
 import { getClientVesselTurnover } from "api/clientDashboard";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
 import { usePortalClient } from "views/client/PortalClientContext";
 import { vesselYearOptions, yearRange } from "utils/clientVesselInvoices";
+import { vesselScopedTotals } from "utils/vesselTurnover";
 
 // Portal "Vessel turnover": the client's invoice value per vessel and SO with the SO destination, USD,
 // for a calendar year. Turnover only (the endpoint has no cost, profit or margin).
@@ -17,6 +19,7 @@ export default function VesselTurnoverCard() {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [currencyId, setCurrencyId] = useState("");
   const [currencies, setCurrencies] = useState([]);
+  const [vesselSearch, setVesselSearch] = useState("");
   const years = useMemo(() => vesselYearOptions(), []);
   const inputBg = useColorModeValue("white", "navy.900");
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
@@ -49,7 +52,7 @@ export default function VesselTurnoverCard() {
     return currencies;
   }, [currencies, currencyId]);
 
-  const totals = data?.totals;
+  const totals = vesselScopedTotals(data, vesselSearch, false);
   const tiles = totals
     ? [
         { key: "sale", label: "Turnover", value: totals.sale_usd, type: "usd", negativeRed: false },
@@ -106,8 +109,9 @@ export default function VesselTurnoverCard() {
             <Text fontSize="xs" color={mutedColor} mb={2}>
               Amounts in USD
             </Text>
+            <VesselSearchFilter vessels={data.vessels} value={vesselSearch} onChange={setVesselSearch} />
             <DashboardStatTiles tiles={tiles} columns={{ base: 1, sm: 3 }} />
-            <VesselTurnoverTable data={data} includeCost={false} />
+            <VesselTurnoverTable data={data} search={vesselSearch} includeCost={false} />
           </>
         ) : null}
       </DashboardPanel>

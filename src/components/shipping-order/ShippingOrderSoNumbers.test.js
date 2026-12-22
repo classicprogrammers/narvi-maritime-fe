@@ -21,22 +21,15 @@ const shown = () => document.body.textContent;
 
 beforeEach(() => getLedgerSos.mockReset().mockResolvedValue({ data: [row] }));
 
-test("a closed SO shows cost, profit and margin", async () => {
-  render(<ShippingOrderSoNumbers soId={7} done="done" statusLabel="Done" />);
+test.each(["Done", "Pending POD"])("shows cost, profit and margin at any stage (%s)", async (statusLabel) => {
+  render(<ShippingOrderSoNumbers soId={7} statusLabel={statusLabel} />);
   await screen.findByText("n60");
+  expect(shown()).toContain("n100");
   expect(shown()).toContain("n40");
   expect(shown()).toContain("40%");
 });
 
-test("an open SO shows T/O only", async () => {
-  render(<ShippingOrderSoNumbers soId={7} done="pending_pod" statusLabel="Pending POD" />);
-  await screen.findByText("n100");
-  expect(shown()).not.toContain("n60");
-  expect(shown()).not.toContain("n40");
-  expect(shown()).not.toContain("40%");
-});
-
 test("a non-numeric id is never sent", () => {
-  render(<ShippingOrderSoNumbers soId="SO-7" done="done" />);
+  render(<ShippingOrderSoNumbers soId="SO-7" />);
   expect(getLedgerSos).not.toHaveBeenCalled();
 });

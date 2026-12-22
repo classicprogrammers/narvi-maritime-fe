@@ -72,6 +72,7 @@ import SearchableSelect from "components/forms/SearchableSelect";
 import LedgerAutoTag from "components/ledger/LedgerAutoTag";
 import LedgerBulkEditModal from "components/ledger/LedgerBulkEditModal";
 import LedgerExportButton from "components/ledger/LedgerExportButton";
+import { COST_EXPORT_COLUMNS } from "utils/ledgerExcel";
 import LedgerFetchAllSwitch from "components/ledger/LedgerFetchAllSwitch";
 import LedgerSelectAllButton from "components/ledger/LedgerSelectAllButton";
 import useLedgerSelectAll from "hooks/useLedgerSelectAll";
@@ -130,24 +131,11 @@ import { formatDateDMY } from "utils/dateFormat";
 
 const COST_LIST_STORAGE_KEY = "narvi_cost_list_state";
 
-// Excel export cells that need the same labels as the list
+// Excel export cells whose field differs from the column key
 const COST_EXPORT_OVERRIDES = {
   currency_code: (row) => row.currency_code || getMany2oneName(row.currency_id),
-  biz_category: (row) => {
-    const label = bizCategoryDisplay(row.biz_category, row.biz_category_label);
-    return label === "-" ? "" : label;
-  },
-  invoice_file: (row) => readCostInvoiceFile(row)?.filename || "",
-  agent_paid_pending: (row) => (isAgentPaidPending(row) ? "Yes" : ""),
+  invoice_number: (row) => row.invoice_number || row.invoices || "",
 };
-
-// The list shows a pending paid date in blue; the export says so in its own column after "Paid"
-const toCostExportColumns = (columns) =>
-  columns.flatMap((col) =>
-    col.key === "date_agent_paid"
-      ? [col, { key: "agent_paid_pending", label: "Paid Pending Approval", type: "text" }]
-      : [col]
-  );
 const LEDGER_COST_BASE = "/admin/ledger/cost";
 
 const defaultCostListState = {
@@ -1223,7 +1211,7 @@ export default function LedgerCost() {
               fetchList={getLedgerCosts}
               params={{ ...summaryFilters, sort_by: sortBy, sort_order: sortOrder }}
               selectedIds={selectedIds}
-              columns={toCostExportColumns(costColumns)}
+              columns={COST_EXPORT_COLUMNS}
               overrides={COST_EXPORT_OVERRIDES}
               sheetName="Cost DB"
               fileName="Cost_DB"
