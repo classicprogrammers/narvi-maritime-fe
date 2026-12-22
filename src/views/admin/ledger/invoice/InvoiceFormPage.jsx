@@ -169,7 +169,7 @@ function InvoiceAutosaveBadge({ mode, savedCaption, pulse }) {
   );
 }
 
-const displayComputed = (previewValue, apiValue, digits = 4) => {
+const displayComputed = (previewValue, apiValue, digits = 2) => {
   const value = previewValue !== "" && previewValue != null ? previewValue : apiValue;
   if (value === "" || value == null) return "";
   return formatCostNumber(value, digits);
@@ -1142,7 +1142,7 @@ export default function InvoiceFormPage() {
                   <FormLabel {...fieldLabelProps}>USD Amount</FormLabel>
                   <Input
                     isReadOnly
-                    value={displayComputed(preview.usd_amount, form.usd_amount, 4)}
+                    value={displayComputed(preview.usd_amount, form.usd_amount)}
                     placeholder="Auto-calculated"
                     {...controlProps}
                     bg={readonlyBg}
@@ -1212,7 +1212,7 @@ export default function InvoiceFormPage() {
                   <FormLabel {...fieldLabelProps}>Invoice Balance</FormLabel>
                   <Input
                     isReadOnly
-                    value={displayComputed(preview.invoice_balance, form.invoice_balance, 4)}
+                    value={displayComputed(preview.invoice_balance, form.invoice_balance)}
                     placeholder="Auto-calculated"
                     {...controlProps}
                     bg={readonlyBg}
@@ -1223,7 +1223,7 @@ export default function InvoiceFormPage() {
                   <FormLabel {...fieldLabelProps}>Invoice Balance USD</FormLabel>
                   <Input
                     isReadOnly
-                    value={displayComputed(preview.invoice_balance_usd, form.invoice_balance_usd, 4)}
+                    value={displayComputed(preview.invoice_balance_usd, form.invoice_balance_usd)}
                     placeholder="Auto-calculated"
                     {...controlProps}
                     bg={readonlyBg}

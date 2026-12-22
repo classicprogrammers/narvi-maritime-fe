@@ -169,12 +169,13 @@ export const formatSoLabel = (order) => {
   return `SO-${str}`;
 };
 
+// Amounts (digits = 2) always show both decimals (280.40); rates such as ROE pass more digits and stay trimmed
 export const formatCostNumber = (value, digits = 2) => {
   if (value == null || value === false || value === "") return "-";
   const n = Number(value);
   if (!Number.isFinite(n)) return String(value);
   return n.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
+    minimumFractionDigits: digits === 2 ? 2 : 0,
     maximumFractionDigits: digits,
   });
 };

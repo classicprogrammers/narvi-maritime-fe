@@ -46,7 +46,8 @@ describe("ledgerDisplay", () => {
   test("ledgerViewValue formats by column type", () => {
     expect(ledgerViewValue({ key: "date_due", type: "due" }, { date_due: "2026-09-30 00:00:00", date_due_manual: true })).toBe("2026-09-30 (manual)");
     expect(ledgerViewValue({ key: "roe", type: "roe" }, { roe: 2 })).toBe("2 (auto)");
-    expect(ledgerViewValue({ key: "currency_amount", type: "number" }, { currency_amount: 1234.5 })).toBe("1,234.5");
+    expect(ledgerViewValue({ key: "currency_amount", type: "number" }, { currency_amount: 1234.5 })).toBe("1,234.50");
+    expect(ledgerViewValue({ key: "gst_in_amount", type: "number" }, { gst_in_amount: 0 })).toBe("0.00");
     expect(ledgerViewValue({ key: "invoice_soa", type: "bool" }, { invoice_soa: true })).toBe("Yes");
     expect(ledgerViewValue({ key: "so_done_status", type: "badge" }, { so_done_status: "done" })).toBe("Done");
     expect(ledgerViewValue({ key: "payment_status", type: "badge" }, { payment_status: "open", payment_status_label: "Open" })).toBe("Open");

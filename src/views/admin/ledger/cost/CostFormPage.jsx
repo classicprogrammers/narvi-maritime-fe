@@ -1275,7 +1275,7 @@ export default function CostFormPage() {
                   <FormLabel {...fieldLabelProps}>USD Cost</FormLabel>
                   <Input
                     isReadOnly
-                    value={form.usd_cost === "" ? "" : formatCostNumber(form.usd_cost, 4)}
+                    value={form.usd_cost === "" ? "" : formatCostNumber(form.usd_cost)}
                     placeholder="Filled by server"
                     {...controlProps}
                     bg={readonlyBg}

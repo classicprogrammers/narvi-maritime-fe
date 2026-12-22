@@ -1053,7 +1053,7 @@ export default function LedgerCost() {
       case "usd_cost":
         return (
           <Text fontWeight="600" sx={{ fontVariantNumeric: "tabular-nums" }} whiteSpace="nowrap">
-            {formatCostNumber(row.usd_cost, 4)}
+            {formatCostNumber(row.usd_cost)}
           </Text>
         );
       case "gst_in_amount":

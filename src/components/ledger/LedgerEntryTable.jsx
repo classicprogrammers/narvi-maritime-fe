@@ -137,9 +137,13 @@ const LedgerEntryTable = ({
     const onChange = (v) => onChangeCell(row.key, column.key, v);
     const common = { size: "sm", bg: inputBg, borderColor, isDisabled, "aria-label": column.label };
     if (column.derived) {
+      const amount = column.money && value !== "" && value != null ? Number(value) : NaN;
+      const shown = Number.isFinite(amount)
+        ? amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : value;
       return (
-        <Text fontSize="sm" color={muted} noOfLines={1} title={String(value || "")}>
-          {value || "-"}
+        <Text fontSize="sm" color={muted} noOfLines={1} title={String(shown || "")}>
+          {shown || "-"}
         </Text>
       );
     }

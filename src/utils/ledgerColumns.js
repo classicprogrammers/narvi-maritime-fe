@@ -183,7 +183,7 @@ export const COST_TABLE_EDIT_COLUMNS = toEditColumns(COST_TABLE_ENTRY_COLUMNS, R
     { key: "client", label: "Client", derived: true, minW: "160px" },
     { key: "vessel_name", label: "Vessel", derived: true, minW: "140px" },
   ],
-  roe_invoice_date: [{ key: "usd_cost", label: "USD Cost", derived: true, minW: "110px" }],
+  roe_invoice_date: [{ key: "usd_cost", label: "USD Cost", derived: true, money: true, minW: "110px" }],
   invoices: [{ ...COST_FILE_COLUMN, derived: true }],
 });
 
@@ -193,7 +193,7 @@ export const INVOICE_TABLE_EDIT_COLUMNS = toEditColumns(INVOICE_TABLE_ENTRY_COLU
     { key: "vessel_name", label: "Vessel Name", derived: true, minW: "140px" },
   ],
   invoice_number: [{ key: "issued_by_id", label: "Issued By", type: "issuer", minW: "200px" }],
-  roe: [{ key: "usd_amount", label: "USD Amount", derived: true, minW: "110px" }],
-  client_amount_paid: [{ key: "invoice_balance", label: "Invoice Balance", derived: true, minW: "120px" }],
+  roe: [{ key: "usd_amount", label: "USD Amount", derived: true, money: true, minW: "110px" }],
+  client_amount_paid: [{ key: "invoice_balance", label: "Invoice Balance", derived: true, money: true, minW: "120px" }],
   bank_change_usd: [{ key: "payment_status", label: "Payment Status", derived: true, minW: "110px" }],
 });

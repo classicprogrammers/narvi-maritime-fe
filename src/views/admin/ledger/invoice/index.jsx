@@ -900,7 +900,7 @@ export default function LedgerInvoice() {
       case "number":
         return (
           <Text sx={{ fontVariantNumeric: "tabular-nums" }} whiteSpace="nowrap">
-            {formatCostNumber(value, column.key === "currency_amount" ? 2 : 4)}
+            {formatCostNumber(value)}
           </Text>
         );
       case "bool": {
