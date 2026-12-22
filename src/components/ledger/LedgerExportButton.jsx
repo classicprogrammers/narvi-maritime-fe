@@ -5,7 +5,8 @@ import { downloadLedgerExcel, fetchLedgerExportRows } from "utils/ledgerExcel";
 
 // "Export Excel" for the Cost DB / Invoice DB lists.
 // fetchList + params: the list request. selectedIds: when not empty only those rows are exported.
-const LedgerExportButton = ({ fetchList, params, selectedIds, columns, overrides, sheetName, fileName }) => {
+// isDisabled: params do not match what is typed yet.
+const LedgerExportButton = ({ fetchList, params, selectedIds, columns, overrides, sheetName, fileName, isDisabled }) => {
   const toast = useToast();
   const [isExporting, setIsExporting] = useState(false);
 
@@ -45,6 +46,7 @@ const LedgerExportButton = ({ fetchList, params, selectedIds, columns, overrides
       variant="outline"
       colorScheme="green"
       leftIcon={<Icon as={MdFileDownload} />}
+      isDisabled={isDisabled}
       isLoading={isExporting}
       loadingText="Exporting"
       onClick={handleExport}

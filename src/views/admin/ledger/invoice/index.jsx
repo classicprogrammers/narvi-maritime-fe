@@ -984,6 +984,14 @@ export default function LedgerInvoice() {
           </Box>
           <HStack spacing={2}>
             <LedgerExportButton
+              // Typed filters apply after a short delay; exporting before that would use the previous ones
+              isDisabled={
+                searchValue.trim() !== searchQuery ||
+                soNumber.trim() !== soNumberQuery ||
+                destination.trim() !== destinationQuery ||
+                clientCaseRef.trim() !== clientCaseRefQuery ||
+                invoiceNumber.trim() !== invoiceNumberQuery
+              }
               fetchList={getLedgerInvoices}
               params={{
                 ...summaryFilters,

@@ -1213,6 +1213,13 @@ export default function LedgerCost() {
           </Box>
           <HStack spacing={2}>
             <LedgerExportButton
+              // Typed filters apply after a short delay; exporting before that would use the previous ones
+              isDisabled={
+                searchValue.trim() !== searchQuery ||
+                soNumber.trim() !== soNumberQuery ||
+                destination.trim() !== destinationQuery ||
+                clientCaseRef.trim() !== clientCaseRefQuery
+              }
               fetchList={getLedgerCosts}
               params={{ ...summaryFilters, sort_by: sortBy, sort_order: sortOrder }}
               selectedIds={selectedIds}
