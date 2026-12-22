@@ -8,6 +8,7 @@ import {
   INVOICE_TABLE_EDIT_COLUMNS,
   mergeServerColumns,
   arrangeCostColumns,
+  toCostListColumns,
 } from "./ledgerColumns";
 import { COST_SORT_KEYS, INVOICE_SORT_KEYS } from "./ledgerListQuery";
 import { emptyCostForm } from "views/admin/ledger/cost/ledgerCostUtils";
@@ -150,7 +151,7 @@ describe("arrangeCostColumns", () => {
     const arranged = arrangeCostColumns(COST_COLUMNS);
     expect(keys(arranged).slice(0, 4)).toEqual(["so_number", "invoice_number", "currency_code", "currency_amount"]);
     const paid = keys(arranged).indexOf("date_agent_paid");
-    expect(keys(arranged).slice(paid + 1, paid + 3)).toEqual(["issued_by", "client"]);
+    expect(keys(arranged).slice(paid + 1, paid + 3)).toEqual(["client", "vessel_name"]);
     expect(keys(arranged)).not.toContain("so_agent");
     expect(keys(arranged).indexOf("invoice_file")).toBeGreaterThan(keys(arranged).indexOf("agent_label"));
     expect(keys(arranged).indexOf("so_done_status")).toBeLessThan(keys(arranged).indexOf("biz_category"));
@@ -165,6 +166,25 @@ describe("arrangeCostColumns", () => {
       { key: "so_number", label: "SO" },
     ]);
     expect(keys(arranged)).toEqual(["so_number", "usd_cost", "extra"]);
+  });
+});
+
+describe("toCostListColumns", () => {
+  const list = toCostListColumns(arrangeCostColumns(COST_COLUMNS));
+
+  test("shows the client's columns, order and headings without ROE", () => {
+    expect(list.slice(0, 18).map((c) => c.label)).toEqual([
+      "SO", "Invoice Nos", "CUR", "Amount", "GST", "USD Cost", "Internal Remarks", "Date Agent Inv",
+      "Date Due Agent", "Date Paid Agent", "Client", "Vessel Name", "Destination", "SO Status", "Biz Category",
+      "SO Create Date", "Agent", "Invoice File",
+    ]);
+    expect(list.map((c) => c.key)).not.toContain("roe_invoice_date");
+  });
+
+  test("keeps ROE and the full headings for the record view", () => {
+    const full = arrangeCostColumns(COST_COLUMNS);
+    expect(full.find((c) => c.key === "roe_invoice_date")).toBeDefined();
+    expect(full.find((c) => c.key === "currency_code").label).toBe("Currency");
   });
 });
 

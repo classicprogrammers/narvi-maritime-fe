@@ -64,14 +64,14 @@ export default function LedgerCostFileCell({ file, inputId, canEdit = true, onUp
 
   const size = formatFileSize(file.file_size);
   return (
-    <Box minW="170px">
+    <Box minW="130px">
       {fileInput}
       <Button
         variant="link"
         size="xs"
         colorScheme="blue"
         fontWeight="600"
-        maxW="190px"
+        maxW="140px"
         justifyContent="flex-start"
         isLoading={busyKey === "download"}
         onClick={() => run("download", () => onDownload(file))}

@@ -80,7 +80,7 @@ import CostSelectionSummary from "./CostSelectionSummary";
 import LedgerDateRangeFilterModal from "components/ledger/LedgerDateRangeFilterModal";
 import LedgerRecordViewModal from "components/ledger/LedgerRecordViewModal";
 import LedgerSortableHeader from "components/ledger/LedgerSortableHeader";
-import { COST_COLUMNS, arrangeCostColumns, mergeServerColumns } from "utils/ledgerColumns";
+import { COST_COLUMNS, arrangeCostColumns, mergeServerColumns, toCostListColumns } from "utils/ledgerColumns";
 import LedgerCostFileCell from "components/ledger/LedgerCostFileCell";
 import { saveDownloadedFile } from "utils/ledgerEconomy";
 import {
@@ -885,8 +885,8 @@ export default function LedgerCost() {
   };
 
   const thProps = {
-    py: 3,
-    px: 4,
+    py: 2,
+    px: 2,
     fontSize: "11px",
     letterSpacing: "0.06em",
     color: headerColor,
@@ -899,8 +899,8 @@ export default function LedgerCost() {
     zIndex: 2,
   };
   const tdProps = {
-    py: 3,
-    px: 4,
+    py: 2,
+    px: 2,
     borderColor: tableBorderColor,
     fontSize: "sm",
   };
@@ -982,16 +982,16 @@ export default function LedgerCost() {
           </Badge>
         );
       case "issued_by":
-        return <TruncatedText value={row.issued_by || ""} maxW="160px" />;
+        return <TruncatedText value={row.issued_by || ""} maxW="110px" />;
       case "agent":
       case "agent_label": {
         const name = ledgerAgentLabel(row) || getMany2oneName(row.agent_id) || "";
         const second = agentOptionSecondary(row.agent_detail);
         return (
           <>
-            <TruncatedText value={name} maxW="280px" />
+            <TruncatedText value={name} maxW="150px" />
             {second && second !== name ? (
-              <Text fontSize="xs" color={mutedColor} maxW="280px" title={second}>
+              <Text fontSize="xs" color={mutedColor} maxW="150px" noOfLines={1} title={second}>
                 {second}
               </Text>
             ) : null}
@@ -1017,11 +1017,11 @@ export default function LedgerCost() {
         );
       }
       case "client":
-        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="260px" />;
+        return <TruncatedText value={row.client || getMany2oneName(row.client_id)} maxW="140px" />;
       case "vessel_name":
-        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="240px" />;
+        return <TruncatedText value={row.vessel_name || getMany2oneName(row.vessel_id)} maxW="120px" />;
       case "destination":
-        return <TruncatedText value={row.destination} maxW="260px" />;
+        return <TruncatedText value={row.destination} maxW="110px" />;
       case "biz_category": {
         const bizKey = normalizeBizCategory(row.biz_category);
         const bizLabel = bizCategoryDisplay(row.biz_category, row.biz_category_label);
@@ -1048,15 +1048,6 @@ export default function LedgerCost() {
           <Text fontWeight="700" sx={{ fontVariantNumeric: "tabular-nums" }} whiteSpace="nowrap">
             {formatCostNumber(row.currency_amount)}
           </Text>
-        );
-      case "roe_invoice_date":
-        return row.roe_invoice_date ? (
-          <Flex align="center" justify="flex-end" whiteSpace="nowrap">
-            <Text sx={{ fontVariantNumeric: "tabular-nums" }}>{formatCostNumber(row.roe_invoice_date, 6)}</Text>
-            <LedgerAutoTag mode={row.roe_manual ? "manual" : "auto"} compact />
-          </Flex>
-        ) : (
-          dash
         );
       case "usd_cost":
         return (
@@ -1143,16 +1134,17 @@ export default function LedgerCost() {
       }
       default:
         // text / longtext (client case ref, invoice number, internal remarks)
-        return <TruncatedText value={row[col.key]} maxW="200px" />;
+        return <TruncatedText value={row[col.key]} maxW={col.key === "internal_remarks" ? "160px" : "120px"} />;
     }
   };
 
-  const isNumericCol = (col) => col.type === "number" || col.type === "roe";
-  // Labels come from the server `columns`; the order is the client's fixed order (arrangeCostColumns).
-  // SO Number stays the sticky first column
+  const isNumericCol = (col) => col.type === "number";
+  // The order is the client's fixed order (arrangeCostColumns). The record view keeps the server `columns` labels
+  // and every field; the table uses the short headings. SO Number stays the sticky first column
   const costColumns = arrangeCostColumns(mergeServerColumns(serverColumns, COST_COLUMNS));
-  const listColumns = costColumns.filter((col) => col.key !== "so_number");
-  const soColumn = costColumns.find((col) => col.key === "so_number") || COST_COLUMNS[0];
+  const tableColumns = toCostListColumns(costColumns);
+  const listColumns = tableColumns.filter((col) => col.key !== "so_number");
+  const soColumn = tableColumns.find((col) => col.key === "so_number") || toCostListColumns(COST_COLUMNS)[0];
   const tableMinW = `${
     [soColumn, ...listColumns].reduce((sum, col) => sum + parseInt(col.minW, 10), 0) + 160
   }px`;

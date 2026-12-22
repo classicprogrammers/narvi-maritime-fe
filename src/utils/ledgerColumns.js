@@ -81,7 +81,6 @@ export const COST_LIST_ORDER = [
   "date_agent_invoice",
   "date_due_agent",
   "date_agent_paid",
-  "issued_by",
   "client",
   "vessel_name",
   "destination",
@@ -91,6 +90,7 @@ export const COST_LIST_ORDER = [
   "agent_label",
   "agent",
   "invoice_file",
+  "issued_by",
 ];
 
 const COST_LIST_HIDDEN = ["so_agent", "so_agent_id", "so_agent_mismatch", "so_created"];
@@ -106,6 +106,37 @@ export const arrangeCostColumns = (columns) => {
   // Array.prototype.sort is stable: unlisted columns keep the order they came in
   return [...visible].sort((a, b) => rank(a) - rank(b));
 };
+
+// Cost DB column view only: the client's short headings and narrow widths. ROE is left out of the table (it stays
+// in the record view, which uses arrangeCostColumns).
+const COST_LIST_COMPACT = {
+  so_number: { label: "SO", minW: "90px" },
+  invoice_number: { label: "Invoice Nos", minW: "110px" },
+  invoices: { label: "Invoice Nos", minW: "110px" },
+  currency_code: { label: "CUR", minW: "60px" },
+  currency_amount: { label: "Amount", minW: "90px" },
+  gst_in_amount: { label: "GST", minW: "70px" },
+  usd_cost: { label: "USD Cost", minW: "90px" },
+  internal_remarks: { label: "Internal Remarks", minW: "140px" },
+  date_agent_invoice: { label: "Date Agent Inv", minW: "100px" },
+  date_due_agent: { label: "Date Due Agent", minW: "100px" },
+  date_agent_paid: { label: "Date Paid Agent", minW: "100px" },
+  client: { label: "Client", minW: "140px" },
+  vessel_name: { label: "Vessel Name", minW: "120px" },
+  destination: { label: "Destination", minW: "110px" },
+  so_done_status: { label: "SO Status", minW: "100px" },
+  biz_category: { label: "Biz Category", minW: "100px" },
+  so_create_date: { label: "SO Create Date", minW: "100px" },
+  agent_label: { label: "Agent", minW: "150px" },
+  agent: { label: "Agent", minW: "150px" },
+  invoice_file: { label: "Invoice File", minW: "140px" },
+  issued_by: { minW: "110px" },
+};
+
+export const toCostListColumns = (columns) =>
+  columns
+    .filter((col) => col.key !== "roe_invoice_date")
+    .map((col) => ({ ...col, minW: "110px", ...COST_LIST_COMPACT[col.key] }));
 
 export const INVOICE_COLUMNS = [
   { key: "so_number", label: "SO Number", sortKey: "so_number", type: "text", minW: "120px", covers: ["sale_order_id"] },

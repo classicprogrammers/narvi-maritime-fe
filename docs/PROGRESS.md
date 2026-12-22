@@ -241,3 +241,7 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 
 ## SO list Destination Type (2026-12-22, browser-unverified)
 - Column, Excel export and filter (advanced filters) done; backend confirmed destination_type, live with its next deploy. Browser-unverified. Release only after that deploy.
+
+## Cost DB column view, compact (client, 2026-12-22, uncommitted, browser-unverified: sign-in needed)
+- Table only: short headings (SO, Invoice Nos, CUR, Amount, GST, ...), ROE column removed (still in the record view), narrower columns (`toCostListColumns`, src/utils/ledgerColumns.js). Issued By, Client Case / Invoice Ref and Invoice Link were not in the client list: kept at the end, to confirm.
+- test:ci 115 suites pass, ESLint on changed files clean, build passes. Excel export unchanged.
