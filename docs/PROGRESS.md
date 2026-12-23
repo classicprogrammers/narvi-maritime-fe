@@ -266,3 +266,6 @@ HUB 1/2 assign dropdowns (StockForm, NewStockItem, Stocks row edit) now use GET 
 
 ## Hide cancelled Shipping Orders (client, 2026-12-23, uncommitted, browser-unverified)
 - SO Number list, select all, Excel export and the Client updates count send exclude_done=cancelled unless the Status filter is Cancelled. MSO tab and SO pickers in other forms unchanged.
+
+## Cancelled SO dates (client, 2026-12-23, uncommitted, browser-unverified)
+- Cancelled orders show no Next Action / SO Case Closed Date (staff list, export, detail, edit, client portal). Picking Cancelled in the form empties both and saves them as cleared. Already-cancelled records keep their stored dates on the backend (only hidden).

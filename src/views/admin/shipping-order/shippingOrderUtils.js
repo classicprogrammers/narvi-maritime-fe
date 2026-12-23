@@ -46,6 +46,8 @@ export function normalizeOrder(order) {
   const picVal = order.pic_new || order.pic_id || order.pic;
   const clientVal = order.client_id || order.partner_id;
   const vesselVal = order.vessel_id;
+  // A cancelled order has no Next Action or SO Case Closed Date (client).
+  const isCancelled = order.done === "cancelled";
   const agentVal = order.agent_id;
   const countryVal = order.country_id;
 
@@ -109,8 +111,8 @@ export function normalizeOrder(order) {
     delivery_via_service_boat: isDeliveryViaServiceBoat(order.delivery_via_service_boat),
     service_boat_paid_by: normalizeServiceBoatPaidBy(order.service_boat_paid_by),
     cost_confirmed_to_client: isCostConfirmedToClient(order.cost_confirmed_to_client) ? "yes" : "",
-    so_delivery_date: order.so_delivery_date ? toDateOnly(String(order.so_delivery_date)) : "",
-    next_action: order.next_action ? toDateOnly(String(order.next_action)) : "",
+    so_delivery_date: !isCancelled && order.so_delivery_date ? toDateOnly(String(order.so_delivery_date)) : "",
+    next_action: !isCancelled && order.next_action ? toDateOnly(String(order.next_action)) : "",
     internal_remark: order.internal_remark,
     client_case_invoice_ref: order.client_case_invoice_ref,
     vsls_agent_dtls: order.vsls_agent_dtls || order.vsls_agent_details || "",

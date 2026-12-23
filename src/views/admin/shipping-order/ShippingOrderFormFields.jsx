@@ -168,6 +168,8 @@ export default function ShippingOrderFormFields({
                   ...prev,
                   done: nextDone,
                   ...(nextDone !== "cancelled" ? { cancel_text: "" } : null),
+                  // Cancelling empties both dates, so saving clears them.
+                  ...(nextDone === "cancelled" ? { next_action: false, so_delivery_date: false } : null),
                   // POD arrived after Pending POD: the update sends pod_received: true.
                   ...(originalDone === "pending_pod" && nextDone === "ready_for_invoice"
                     ? { pod_received: true }
@@ -188,6 +190,7 @@ export default function ShippingOrderFormFields({
             <FormLabel>SO Case Closed Date</FormLabel>
             <DateField
               value={soDeliveryDateVal}
+              isReadOnly={formData.done === "cancelled"}
               bg={editFieldBg}
               color={inputText}
               borderColor={borderColor}
@@ -485,6 +488,7 @@ export default function ShippingOrderFormFields({
             <FormLabel>Next Action</FormLabel>
             <DateField
               value={nextActionVal}
+              isReadOnly={formData.done === "cancelled"}
               bg={editFieldBg}
               color={inputText}
               borderColor={borderColor}
