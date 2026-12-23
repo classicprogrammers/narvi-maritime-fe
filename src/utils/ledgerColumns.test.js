@@ -152,9 +152,9 @@ describe("arrangeCostColumns", () => {
     const arranged = arrangeCostColumns(COST_COLUMNS);
     expect(keys(arranged).slice(0, 4)).toEqual(["so_number", "invoice_number", "currency_code", "currency_amount"]);
     const paid = keys(arranged).indexOf("date_agent_paid");
-    expect(keys(arranged).slice(paid + 1, paid + 3)).toEqual(["client", "vessel_name"]);
+    expect(keys(arranged).slice(paid + 1, paid + 5)).toEqual(["internal_remarks", "agent_label", "client", "vessel_name"]);
     expect(keys(arranged)).not.toContain("so_agent");
-    expect(keys(arranged).indexOf("invoice_file")).toBeGreaterThan(keys(arranged).indexOf("agent_label"));
+    expect(keys(arranged).indexOf("invoice_file")).toBeGreaterThan(keys(arranged).indexOf("so_create_date"));
     expect(keys(arranged).indexOf("so_done_status")).toBeLessThan(keys(arranged).indexOf("biz_category"));
   });
 
@@ -175,11 +175,20 @@ describe("toCostListColumns", () => {
 
   test("shows the client's columns, order and headings without ROE", () => {
     expect(list.slice(0, 18).map((c) => c.label)).toEqual([
-      "SO", "Invoice Nos", "CUR", "Amount", "GST", "USD Cost", "Internal Remarks", "Date Agent Inv",
-      "Date Due Agent", "Date Paid Agent", "Client", "Vessel Name", "Destination", "SO Status", "Biz Category",
-      "SO Create Date", "Agent", "Invoice File",
+      "SO", "Invoice Nos", "CUR", "Amount", "GST", "USD Cost", "Date Agent Inv", "Date Due Agent",
+      "Date Paid Agent", "Internal Remarks", "Agent", "Client", "Vessel Name", "Destination", "SO Status",
+      "Biz Category", "SO Create Date", "Invoice File",
     ]);
     expect(list.map((c) => c.key)).not.toContain("roe_invoice_date");
+  });
+
+  test("puts the server's Destination Type column right after Destination", () => {
+    const columns = arrangeCostColumns([
+      { key: "so_done_status" },
+      { key: "dest_type", label: "Destination Type" },
+      { key: "destination" },
+    ]);
+    expect(columns.map((c) => c.key)).toEqual(["destination", "dest_type", "so_done_status"]);
   });
 
   test("keeps ROE and the full headings for the record view", () => {

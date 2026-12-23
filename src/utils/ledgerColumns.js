@@ -77,18 +77,20 @@ export const COST_LIST_ORDER = [
   "gst_in_amount",
   "roe_invoice_date",
   "usd_cost",
-  "internal_remarks",
   "date_agent_invoice",
   "date_due_agent",
   "date_agent_paid",
+  "internal_remarks",
+  "agent_label",
+  "agent",
   "client",
   "vessel_name",
   "destination",
+  "destination_type",
+  "destination_type_label",
   "so_done_status",
   "biz_category",
   "so_create_date",
-  "agent_label",
-  "agent",
   "invoice_file",
   "issued_by",
 ];
@@ -100,7 +102,9 @@ export const arrangeCostColumns = (columns) => {
     (col) => !COST_LIST_HIDDEN.includes(col.key) && !/^so created$/i.test(String(col.label || "").trim())
   );
   const rank = (col) => {
-    const index = COST_LIST_ORDER.indexOf(col.key);
+    // Destination Type comes only from the server `columns`, so it is also recognised by its heading
+    const key = /^destination type$/i.test(String(col.label || "").trim()) ? "destination_type" : col.key;
+    const index = COST_LIST_ORDER.indexOf(key);
     return index === -1 ? COST_LIST_ORDER.length : index;
   };
   // Array.prototype.sort is stable: unlisted columns keep the order they came in

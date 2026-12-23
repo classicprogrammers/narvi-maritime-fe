@@ -60,6 +60,19 @@ describe("buildSoaRows", () => {
     expect(rows.map((r) => r.id)).toEqual([1, 7]);
   });
 
+  it("leaves out invoices and credit notes with Invoice SOA unticked", () => {
+    const rows = buildSoaRows(
+      [
+        inv({ id: 1, invoice_soa: true }),
+        inv({ id: 2, invoice_soa: false }),
+        inv({ id: 3, invoice_soa: "false" }),
+        inv({ id: 4, invoice_soa: false, currency_amount: -50, invoice_balance: -50 }),
+      ],
+      { currency: "USD", asOfDate: "2026-12-31" }
+    );
+    expect(rows.map((r) => r.id)).toEqual([1]);
+  });
+
   it("sorts by client then invoice date and maps many2one names", () => {
     const rows = buildSoaRows(
       [

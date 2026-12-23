@@ -63,7 +63,7 @@ export const emptyInvoiceForm = () => ({
   bank_change_usd: "",
   gst_output_tax: "",
   gst_out_amount: "",
-  invoice_soa: false,
+  invoice_soa: true,
   customer_billing_remarks: "",
   payment_remark: "",
   so_remark: "",

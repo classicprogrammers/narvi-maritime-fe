@@ -68,6 +68,9 @@ const isPaid = (row) => clean(row?.payment_status).toLowerCase() === "paid";
 // A credit note is an invoice with a negative amount.
 const isCreditNote = (row) => toNumber(row?.currency_amount) < 0;
 
+// Unticking "Invoice SOA" keeps an invoice or credit note off the SOA.
+const isExcludedFromSoa = (row) => row?.invoice_soa === false || row?.invoice_soa === "false";
+
 // Invoices: unpaid with something still owed. Credit notes: open while the balance is negative (0 once settled);
 // their payment status is not used because a balance below zero can read as "paid".
 const isOutstanding = (row) => {
@@ -91,13 +94,13 @@ export function listSoaCurrencies(rows = []) {
 /**
  * Rows of one SOA: the currency's invoices and credit notes dated on or before `asOfDate` (YYYY-MM-DD) that still
  * carry a balance. Credit notes reduce the totals and are never counted as overdue.
- * Cancelled and fully paid invoices are left out. Sorted by client, then invoice date, then invoice number.
+ * Cancelled, fully paid and unticked (Invoice SOA) invoices are left out. Sorted by client, then invoice date, then invoice number.
  */
 export function buildSoaRows(invoices = [], { currency, asOfDate } = {}) {
   const wanted = clean(currency);
   return invoices
     .filter((row) => {
-      if (isCancelled(row)) return false;
+      if (isCancelled(row) || isExcludedFromSoa(row)) return false;
       if (wanted && invoiceCurrency(row) !== wanted) return false;
       const invoiceDate = clean(row.date_sales_invoice).slice(0, 10);
       if (isIsoDate(asOfDate) && invoiceDate && invoiceDate > asOfDate) return false;

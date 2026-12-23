@@ -250,3 +250,10 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 ## Active items dashboard (client, 2026-12-22, uncommitted, browser-unverified)
 - Tiles used totals (always today). Now: ended periods show the last bucket; added "Active clients" tile and a per-period table (clients, items, weight). "Count by: Year" gives per-year rows.
 - Backend confirmed both (end-of-bucket stock, FY year buckets); uses totals.*_at_date_to, shows balance date.
+
+## Invoice SOA tick (client, 2026-12-23, uncommitted, browser-unverified: sign-in needed)
+- New invoices default to invoice_soa = true; staff SOA leaves out unticked invoices and credit notes. Portal SOA is filtered by the backend (confirmed). npm run check passes.
+- Release with the backend upgrade that sets existing invoices to true, or unticked old invoices drop off the staff SOA.
+
+## Cost DB column order (client, 2026-12-23, uncommitted, browser-unverified: sign-in needed)
+- Internal Remarks then Agent sit before Client; Destination Type (server column) follows Destination. Table and record view; export order unchanged.

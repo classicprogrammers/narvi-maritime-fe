@@ -329,6 +329,10 @@ describe("bulk edit fields", () => {
     expect(soa.type).toBe("select");
   });
 
+  test("a new invoice is ticked for the SOA", () => {
+    expect(emptyInvoiceForm().invoice_soa).toBe(true);
+  });
+
   test("invoice_soa becomes a boolean", () => {
     expect(normalizeInvoiceBulkValues({ invoice_soa: "true" }).invoice_soa).toBe(true);
     expect(normalizeInvoiceBulkValues({ invoice_soa: "false" }).invoice_soa).toBe(false);
