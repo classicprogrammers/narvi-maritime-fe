@@ -77,6 +77,7 @@ import StockOriginCountrySelect from "../../../components/forms/StockOriginCount
 import StockIdNameSearchableSelect from "../../../components/forms/StockIdNameSearchableSelect";
 import StockValueInput from "../../../components/forms/StockValueInput";
 import useStockDestinationOptions from "../../../hooks/useStockDestinationOptions";
+import useStockHubOptions from "../../../hooks/useStockHubOptions";
 import {
     buildNarviApDestinationSaveFields,
     buildNarviDestinationSaveFields,
@@ -125,17 +126,15 @@ export default function StockForm() {
     const { clients, vessels, suppliers, pics, currencies, refreshClients, refreshVessels } = useMasterData();
     const {
         destinationOptions,
-        viaHub1Options,
-        viaHub2Options,
         narviApDestinationOptions,
         originTextOptions,
         isLoading: isLoadingLocationOptions,
-        setQViaHub1,
-        setQViaHub2,
         setQNarviApDestination,
         setQOriginText,
         setQDestination,
     } = useStockDestinationOptions();
+    const { viaHub1Options, viaHub2Options, isLoadingHubs, setQViaHub1, setQViaHub2 } =
+        useStockHubOptions();
     const [isLoading, setIsLoading] = useState(isEditing);
     const [showClientVesselErrors, setShowClientVesselErrors] = useState(false);
     const [vesselOptionsByClientId, setVesselOptionsByClientId] = useState({});
@@ -2169,7 +2168,10 @@ export default function StockForm() {
                                         <StockIdNameSearchableSelect
                                             value={row.narviStockViaHub1}
                                             selectedName={row.narviStockViaHub1Name}
-                                            onChange={(id) => handleInputChange(rowIndex, "narviStockViaHub1", id)}
+                                            onChange={(id, name) => {
+                                                handleInputChange(rowIndex, "narviStockViaHub1", id);
+                                                handleInputChange(rowIndex, "narviStockViaHub1Name", name || "");
+                                            }}
                                             onSearchChange={setQViaHub1}
                                             options={mergeStockIdNameOptions(
                                                 viaHub1Options,
@@ -2181,14 +2183,17 @@ export default function StockForm() {
                                             bg={inputBg}
                                             color={inputText}
                                             borderColor={borderColor}
-                                            isLoading={isLoadingLocationOptions}
+                                            isLoading={isLoadingHubs}
                                         />
                                     </Td>
                                     <Td borderRight="1px" borderColor={useColorModeValue("gray.200", "gray.600")} px="8px" py="8px">
                                         <StockIdNameSearchableSelect
                                             value={row.narviStockViaHub2}
                                             selectedName={row.narviStockViaHub2Name}
-                                            onChange={(id) => handleInputChange(rowIndex, "narviStockViaHub2", id)}
+                                            onChange={(id, name) => {
+                                                handleInputChange(rowIndex, "narviStockViaHub2", id);
+                                                handleInputChange(rowIndex, "narviStockViaHub2Name", name || "");
+                                            }}
                                             onSearchChange={setQViaHub2}
                                             options={mergeStockIdNameOptions(
                                                 viaHub2Options,
@@ -2200,7 +2205,7 @@ export default function StockForm() {
                                             bg={inputBg}
                                             color={inputText}
                                             borderColor={borderColor}
-                                            isLoading={isLoadingLocationOptions}
+                                            isLoading={isLoadingHubs}
                                         />
                                     </Td>
                                     <Td borderRight="1px" borderColor={useColorModeValue("gray.200", "gray.600")} px="8px" py="8px">
@@ -2571,7 +2576,7 @@ export default function StockForm() {
                         return next;
                     });
                 }}
-                isLoadingLocations={isLoadingLocationOptions}
+                isLoadingLocations={isLoadingLocationOptions || isLoadingHubs}
                 pcsField="items"
                 dgField="details"
                 dateField="expReadyInStock"

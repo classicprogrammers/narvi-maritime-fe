@@ -260,3 +260,6 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 
 ## Vessel Turnover default view (client, 2026-12-23, committed 14f2071, browser-unverified: sign-in needed)
 - Opens on By vessel; By destination is the second button (staff tab and client portal).
+
+## Side task: FCO not selectable in Stocklist HUB 1 (done, uncommitted)
+HUB 1/2 assign dropdowns (StockForm, NewStockItem, Stocks row edit) now use GET /api/stock/list/locations (new `hooks/useStockHubOptions.js` + test) instead of POST /api/stock/list/options. Filter dropdowns unchanged. Tests and build pass; lint:changed fails on errors already in the three screens. NOT verified live: confirm location ids = narvi_stock_via_hub1/2 ids before release.

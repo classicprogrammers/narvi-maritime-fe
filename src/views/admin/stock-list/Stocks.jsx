@@ -1,3 +1,4 @@
+import useStockHubOptions from "../../../hooks/useStockHubOptions";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { getWarehouseDisplayText } from "../../../utils/stockUpdatePayload";
 import {
@@ -1105,6 +1106,14 @@ export default function Stocks({ variant = "stocks" } = {}) {
         setQOriginText,
         setExtraQuery,
     } = useStockDestinationOptions(stockViewOptionFilters);
+    // Inline row edit assigns hubs, so it needs every location, not the filter-narrowed lists above
+    const {
+        viaHub1Options: editViaHub1Options,
+        viaHub2Options: editViaHub2Options,
+        isLoadingHubs: isLoadingEditHubs,
+        setQViaHub1: setQEditViaHub1,
+        setQViaHub2: setQEditViaHub2,
+    } = useStockHubOptions({ enabled: editingRowIds.size > 0 });
     const { pinOption, seedOption, getOptionsForValue, findOptionById } = useStockListOptionPins();
 
     const resolveOriginOptionId = useCallback((stock) => {
@@ -4747,16 +4756,16 @@ export default function Stocks({ variant = "stocks" } = {}) {
                     pinKey: "viaHub1",
                     idField: "narvi_stock_via_hub1_id",
                     itemKey: "narvi_stock_via_hub1",
-                    options: stockViaHub1Options,
-                    setQ: setQViaHub1,
+                    options: editViaHub1Options,
+                    setQ: setQEditViaHub1,
                     placeholder: "Select Via HUB 1...",
                 },
                 stock_via_hub2: {
                     pinKey: "viaHub2",
                     idField: "narvi_stock_via_hub2_id",
                     itemKey: "narvi_stock_via_hub2",
-                    options: stockViaHub2Options,
-                    setQ: setQViaHub2,
+                    options: editViaHub2Options,
+                    setQ: setQEditViaHub2,
                     placeholder: "Select Via HUB 2...",
                 },
                 stock_narvi_ap_destination: {
@@ -4797,7 +4806,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                         onSearchChange={locationConfig.setQ}
 
                         serverSideSearch
-                        isLoading={isLoadingDestinationOptions}
+                        isLoading={type === "stock_narvi_ap_destination" ? isLoadingDestinationOptions : isLoadingEditHubs}
                         bg={inputBg}
                         color={inputText}
                         borderColor={borderColor}

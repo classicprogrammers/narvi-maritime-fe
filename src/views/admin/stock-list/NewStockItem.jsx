@@ -88,6 +88,7 @@ import StockOriginCountrySelect from "../../../components/forms/StockOriginCount
 import StockIdNameSearchableSelect from "../../../components/forms/StockIdNameSearchableSelect";
 import StockValueInput from "../../../components/forms/StockValueInput";
 import useStockDestinationOptions from "../../../hooks/useStockDestinationOptions";
+import useStockHubOptions from "../../../hooks/useStockHubOptions";
 import useStockFormRemoteSelects from "../../../hooks/useStockFormRemoteSelects";
 import useStockListOptionPins from "../../../hooks/useStockListOptionPins";
 import { mergeSelectedIntoOptions } from "../../../utils/stockFormSelectUtils";
@@ -335,17 +336,15 @@ export default function StockForm() {
     const { clients, vessels, suppliers, pics, currencies, refreshClients, refreshVessels } = useMasterData();
     const {
         destinationOptions,
-        viaHub1Options,
-        viaHub2Options,
         narviApDestinationOptions,
         originTextOptions,
         isLoading: isLoadingDestinationOptions,
         setQDestination,
-        setQViaHub1,
-        setQViaHub2,
         setQNarviApDestination,
         setQOriginText,
     } = useStockDestinationOptions();
+    const { viaHub1Options, viaHub2Options, isLoadingHubs, setQViaHub1, setQViaHub2 } =
+        useStockHubOptions();
     const { pinOption, seedOption, getOptionsForValue, findOptionById } = useStockListOptionPins();
     const {
         shippingOrders,
@@ -3310,7 +3309,7 @@ export default function StockForm() {
                                                         row.narviStockViaHub1
                                                     )}
                                                     placeholder="Select Via HUB 1..."
-                                                    isLoading={isLoadingDestinationOptions}
+                                                    isLoading={isLoadingHubs}
                                                     bg={inputBg}
                                                     color={inputText}
                                                     borderColor={borderColor}
@@ -3349,7 +3348,7 @@ export default function StockForm() {
                                                         row.narviStockViaHub2
                                                     )}
                                                     placeholder="Select Via HUB 2..."
-                                                    isLoading={isLoadingDestinationOptions}
+                                                    isLoading={isLoadingHubs}
                                                     bg={inputBg}
                                                     color={inputText}
                                                     borderColor={borderColor}
@@ -4056,7 +4055,7 @@ export default function StockForm() {
                     stockReportPreview != null &&
                     handleVesselSearchChange(formRows[stockReportPreview.rowIndex]?.client, q)
                 }
-                isLoadingLocations={isLoadingDestinationOptions}
+                isLoadingLocations={isLoadingDestinationOptions || isLoadingHubs}
                 pcsField="item"
                 dgField="dgUn"
                 dateField="dateOnStock"
