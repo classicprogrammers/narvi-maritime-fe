@@ -33,11 +33,11 @@ function Truncated({ value, maxW = "220px" }) {
 }
 
 // Vessel Turnover. Every row is loaded; this table groups, searches and sorts them in the browser.
-// By destination: one row per SO destination (deliveries = SOs, turnover), highest turnover first.
-// By vessel: one row per vessel, highest turnover first. search (from VesselSearchFilter) filters both views.
+// By vessel (default): one row per vessel, highest turnover first.
+// By destination: one row per SO destination (deliveries = SOs, turnover), highest turnover first. search (from VesselSearchFilter) filters both views.
 // includeCost false (client portal): turnover only. soLinks: link SO numbers to the staff SO page.
 export default function VesselTurnoverTable({ data, search = "", includeCost = true, soLinks = false }) {
-  const [view, setView] = useState("destination");
+  const [view, setView] = useState("vessel");
   const [openDestination, setOpenDestination] = useState(null);
   const borderColor = useColorModeValue("secondaryGray.300", "whiteAlpha.200");
   const mutedColor = useColorModeValue("secondaryGray.600", "secondaryGray.400");
@@ -82,8 +82,8 @@ export default function VesselTurnoverTable({ data, search = "", includeCost = t
     <Flex mb={3}>
       <ButtonGroup size="sm" isAttached variant="outline" aria-label="Group by">
         {[
-          ["destination", "By destination"],
           ["vessel", "By vessel"],
+          ["destination", "By destination"],
         ].map(([key, label]) => (
           <Button
             key={key}

@@ -257,3 +257,6 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 
 ## Cost DB column order (client, 2026-12-23, uncommitted, browser-unverified: sign-in needed)
 - Internal Remarks then Agent sit before Client; Destination Type (server column) follows Destination. Table and record view; export order unchanged.
+
+## Vessel Turnover default view (client, 2026-12-23, uncommitted, browser-unverified: sign-in needed)
+- Opens on By vessel; By destination is the second button (staff tab and client portal).
