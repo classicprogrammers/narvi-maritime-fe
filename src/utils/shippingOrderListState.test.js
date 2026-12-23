@@ -11,6 +11,7 @@ describe("shippingOrderListState client updates", () => {
   test("the Client updates chip asks for orders with an unseen client change", () => {
     expect(buildShippingOrderListQueryParams({ activeFilters: { clientUpdates: true } })).toEqual({
       client_update_unseen: true,
+      exclude_done: "cancelled",
     });
     expect(buildShippingOrderListQueryParams({ activeFilters: {} })).not.toHaveProperty(
       "client_update_unseen"
@@ -20,23 +21,24 @@ describe("shippingOrderListState client updates", () => {
   test("the Edited by client chip returns every client-edited order, optionally since a date", () => {
     expect(buildShippingOrderListQueryParams({ activeFilters: { clientEdited: true } })).toEqual({
       client_updated: true,
+      exclude_done: "cancelled",
     });
     expect(
       buildShippingOrderListQueryParams({
         activeFilters: { clientEdited: true },
         clientUpdatedSince: "2026-10-01",
       })
-    ).toEqual({ client_updated: true, client_updated_since: "2026-10-01" });
+    ).toEqual({ client_updated: true, client_updated_since: "2026-10-01", exclude_done: "cancelled" });
     // ignored without the chip, and when the date is malformed
     expect(
       buildShippingOrderListQueryParams({ activeFilters: {}, clientUpdatedSince: "2026-10-01" })
-    ).toEqual({});
+    ).toEqual({ exclude_done: "cancelled" });
     expect(
       buildShippingOrderListQueryParams({
         activeFilters: { clientEdited: true },
         clientUpdatedSince: "01/10/2026",
       })
-    ).toEqual({ client_updated: true });
+    ).toEqual({ client_updated: true, exclude_done: "cancelled" });
   });
 
   test("sorts by the client's last update, newest first", () => {
@@ -55,6 +57,7 @@ describe("shippingOrderListState pending POD", () => {
   test("the Pending POD chip asks only for pending_pod orders", () => {
     expect(buildShippingOrderListQueryParams({ activeFilters: { pendingPod: true } })).toEqual({
       done: "pending_pod",
+      exclude_done: "cancelled",
     });
   });
 
@@ -81,6 +84,16 @@ describe("SO Case Closed Date sort", () => {
 describe("Pending Billing Ref / PO# status", () => {
   test("is offered in the status filter and sent as done", () => {
     expect(SHIPPING_ORDER_STATUS_FILTER_OPTIONS).toContainEqual({ value: "pending_billing_ref", label: "Pending Billing Ref / PO#" });
-    expect(buildShippingOrderListQueryParams({ searchStatusFilter: "pending_billing_ref" })).toEqual({ done: "pending_billing_ref" });
+    expect(buildShippingOrderListQueryParams({ searchStatusFilter: "pending_billing_ref" })).toEqual({ done: "pending_billing_ref", exclude_done: "cancelled" });
+  });
+});
+
+describe("cancelled Shipping Orders", () => {
+  test("are excluded by default", () => {
+    expect(buildShippingOrderListQueryParams().exclude_done).toBe("cancelled");
+  });
+
+  test("are requested when the Cancelled status is picked", () => {
+    expect(buildShippingOrderListQueryParams({ searchStatusFilter: "cancelled" })).toEqual({ done: "cancelled" });
   });
 });

@@ -263,3 +263,6 @@ Client asked why amounts show ",5" not ",50". Master Ledger amounts (lists, view
 
 ## Side task: FCO not selectable in Stocklist HUB 1 (done, uncommitted)
 HUB 1/2 assign dropdowns (StockForm, NewStockItem, Stocks row edit) now use GET /api/stock/list/locations (new `hooks/useStockHubOptions.js` + test) instead of POST /api/stock/list/options. Filter dropdowns unchanged. Tests and build pass; lint:changed fails on errors already in the three screens. NOT verified live: confirm location ids = narvi_stock_via_hub1/2 ids before release.
+
+## Hide cancelled Shipping Orders (client, 2026-12-23, uncommitted, browser-unverified)
+- SO Number list, select all, Excel export and the Client updates count send exclude_done=cancelled unless the Status filter is Cancelled. MSO tab and SO pickers in other forms unchanged.

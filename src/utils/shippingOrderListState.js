@@ -131,6 +131,11 @@ export function buildShippingOrderListQueryParams({
     params.done = searchStatusFilter;
   }
 
+  // Cancelled orders are hidden unless the user picks that status (client).
+  if (![].concat(params.done || []).includes("cancelled")) {
+    params.exclude_done = "cancelled";
+  }
+
   // Orders the client changed that staff have not opened yet.
   if (f.clientUpdates) {
     params.client_update_unseen = true;

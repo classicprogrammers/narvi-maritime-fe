@@ -727,7 +727,7 @@ const SoNumberTab = () => {
   // Count for the "Client updates" chip. Reloads with the list, so it drops after staff open an order.
   const refreshUnseenClientUpdateCount = useCallback(async () => {
     try {
-      const data = await getShippingOrders({ page: 1, page_size: 1, client_update_unseen: true });
+      const data = await getShippingOrders({ page: 1, page_size: 1, client_update_unseen: true, exclude_done: "cancelled" });
       setUnseenClientUpdateCount(Number(data?.total_count) || 0);
     } catch (_error) {
       // The chip works without the count.

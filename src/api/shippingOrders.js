@@ -101,6 +101,7 @@ export const getShippingOrders = async (params = {}) => {
       country_id,
       agent_id,
       done,
+      exclude_done,
       so_id,
       destination,
       destination_type,
@@ -159,6 +160,9 @@ export const getShippingOrders = async (params = {}) => {
       } else if (doneValues.length > 1) {
         requestParams.done = doneValues;
       }
+    }
+    if (exclude_done) {
+      requestParams.exclude_done = exclude_done;
     }
     if (is_mso === true || is_mso === false) {
       requestParams.is_mso = is_mso;
