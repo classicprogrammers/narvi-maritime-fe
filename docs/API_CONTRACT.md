@@ -154,7 +154,7 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 ## Client portal: Statement of Account (feature 017)
 `GET /api/client/soa` (portal token; the portal client is attached by the axios interceptor, `client_id` narrows a multi-client login).
 - Params: `date=YYYY-MM-DD` (as-at, invoices dated on or before, default today), `currency` (optional, case-insensitive).
-- Only non-cancelled invoices with balance > 0 and an invoice date. `data[]` oldest first: `invoice_date`, `invoice_number`, `client_case_invoice_ref`, `vessel`, `due_date`, `currency`, `invoice_amount`, `balance`; extras `amount_paid`, `so_number`, `days_overdue`, `client_id`, `id`.
+- Only non-cancelled invoices with balance > 0 and an invoice date. `data[]` oldest first: `invoice_date`, `invoice_number`, `client_case_invoice_ref`, `vessel`, `due_date`, `currency`, `invoice_amount`, `balance`; extras `amount_paid`, `so_number`, `days_overdue`, `client_id`, `id`. `client_case_invoice_ref` is the invoice's `customer_billing_remarks` when filled, else the SO's ref (backend confirmed 2026-12-24).
 - `totals[]` per currency: `{currency, invoice_count, invoice_amount, balance, overdue_balance}` (never add across currencies).
 - Also `as_at_date`, `count`, `total_count`, `truncated` (cap 5000), `multi_client`, `clients`, `selected_client`, `balance_basis: "current"`, `balance_note`. Balance is the current balance; the date only selects invoices.
 - JSON only: PDF and Excel are built on the frontend (utils/soaReport.js + views/admin/ledger/soa/soaExport.js).
