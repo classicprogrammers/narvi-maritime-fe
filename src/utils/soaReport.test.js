@@ -168,3 +168,23 @@ describe("credit notes", () => {
     expect(build([{ ...invoice, invoice_balance: -10 }])).toHaveLength(0);
   });
 });
+
+describe("SOA Customer Billing Ref per invoice", () => {
+  const invoice = (id, remarks) => ({
+    id,
+    currency_code: "USD",
+    date_sales_invoice: "2026-03-10",
+    invoice_number: `INV-${id}`,
+    client_case_invoice_ref: "SO-REF",
+    customer_billing_remarks: remarks,
+    invoice_balance: 10,
+  });
+
+  it("uses each invoice's billing remarks, else the SO ref", () => {
+    const rows = buildSoaRows([invoice(1, "REF-A"), invoice(2, "REF-B"), invoice(3, false), invoice(4, "  ")], {
+      currency: "USD",
+      asOfDate: "2026-12-31",
+    });
+    expect(rows.map((row) => row.billingRef)).toEqual(["REF-A", "REF-B", "SO-REF", "SO-REF"]);
+  });
+});

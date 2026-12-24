@@ -50,3 +50,30 @@ describe("useStockHubOptions", () => {
     expect(stockListLocationsAPI.listLocations).not.toHaveBeenCalled();
   });
 });
+
+describe("useStockHubOptions AP Destination", () => {
+  afterEach(cleanup);
+
+  test("offers a configured location that no stock uses yet", async () => {
+    stockListLocationsAPI.listLocations.mockReset();
+    stockListLocationsAPI.listLocations.mockImplementation(async ({ search }) => ({
+      items: search === "ADB" ? [{ id: 9, name: "ADB" }] : [],
+    }));
+    const ApProbe = () => {
+      const { apDestinationOptions, setQApDestination } = useStockHubOptions();
+      return (
+        <div>
+          <button type="button" onClick={() => setQApDestination("ADB")}>
+            search ap
+          </button>
+          <div data-testid="ap">{apDestinationOptions.map((o) => `${o.id}:${o.name}`).join(",")}</div>
+        </div>
+      );
+    };
+    render(<ApProbe />);
+
+    fireEvent.click(screen.getByText("search ap"));
+
+    await waitFor(() => expect(screen.getByTestId("ap").textContent).toBe("9:ADB"));
+  });
+});

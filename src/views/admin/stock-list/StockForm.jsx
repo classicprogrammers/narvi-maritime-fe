@@ -126,15 +126,20 @@ export default function StockForm() {
     const { clients, vessels, suppliers, pics, currencies, refreshClients, refreshVessels } = useMasterData();
     const {
         destinationOptions,
-        narviApDestinationOptions,
         originTextOptions,
         isLoading: isLoadingLocationOptions,
-        setQNarviApDestination,
         setQOriginText,
         setQDestination,
     } = useStockDestinationOptions();
-    const { viaHub1Options, viaHub2Options, isLoadingHubs, setQViaHub1, setQViaHub2 } =
-        useStockHubOptions();
+    const {
+        viaHub1Options,
+        viaHub2Options,
+        apDestinationOptions: narviApDestinationOptions,
+        isLoadingHubs,
+        setQViaHub1,
+        setQViaHub2,
+        setQApDestination: setQNarviApDestination,
+    } = useStockHubOptions();
     const [isLoading, setIsLoading] = useState(isEditing);
     const [showClientVesselErrors, setShowClientVesselErrors] = useState(false);
     const [vesselOptionsByClientId, setVesselOptionsByClientId] = useState({});

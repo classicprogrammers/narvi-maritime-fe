@@ -336,15 +336,20 @@ export default function StockForm() {
     const { clients, vessels, suppliers, pics, currencies, refreshClients, refreshVessels } = useMasterData();
     const {
         destinationOptions,
-        narviApDestinationOptions,
         originTextOptions,
         isLoading: isLoadingDestinationOptions,
         setQDestination,
-        setQNarviApDestination,
         setQOriginText,
     } = useStockDestinationOptions();
-    const { viaHub1Options, viaHub2Options, isLoadingHubs, setQViaHub1, setQViaHub2 } =
-        useStockHubOptions();
+    const {
+        viaHub1Options,
+        viaHub2Options,
+        apDestinationOptions: narviApDestinationOptions,
+        isLoadingHubs,
+        setQViaHub1,
+        setQViaHub2,
+        setQApDestination: setQNarviApDestination,
+    } = useStockHubOptions();
     const { pinOption, seedOption, getOptionsForValue, findOptionById } = useStockListOptionPins();
     const {
         shippingOrders,
@@ -3387,7 +3392,7 @@ export default function StockForm() {
                                                         row.narviStockApDestination
                                                     )}
                                                     placeholder="Select AP destination..."
-                                                    isLoading={isLoadingDestinationOptions}
+                                                    isLoading={isLoadingHubs}
                                                     bg={inputBg}
                                                     color={inputText}
                                                     borderColor={borderColor}

@@ -116,7 +116,8 @@ export function buildSoaRows(invoices = [], { currency, asOfDate } = {}) {
         currency: invoiceCurrency(row),
         dateInvoice: clean(row.date_sales_invoice).slice(0, 10),
         invoiceNumber: clean(row.invoice_number),
-        billingRef: clean(row.client_case_invoice_ref),
+        // One SO can have several billing refs: the invoice's own text overrides the SO ref
+        billingRef: clean(row.customer_billing_remarks) || clean(row.client_case_invoice_ref),
         vesselName: clean(row.vessel_name) || nameOf(row.vessel_id),
         dateDue,
         amount: round2(toNumber(row.currency_amount)),

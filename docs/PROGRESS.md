@@ -269,3 +269,9 @@ HUB 1/2 assign dropdowns (StockForm, NewStockItem, Stocks row edit) now use GET 
 
 ## Cancelled SO dates (client, 2026-12-23, uncommitted, browser-unverified)
 - Cancelled orders show no Next Action / SO Case Closed Date (staff list, export, detail, edit, client portal). Picking Cancelled in the form empties both and saves them as cleared. Already-cancelled records keep their stored dates on the backend (only hidden).
+
+## Side task: Billing Ref per invoice (done, uncommitted)
+Client: one SO can have several Billing Refs. Staff SOA (screen/PDF/Excel) now shows the invoice's `customer_billing_remarks`, else the SO `client_case_invoice_ref` (utils/soaReport.js). Tests + lint ok; browser unverified (needs login). Pending: backend to apply the same rule on GET /api/client/soa (portal SOA).
+
+## Side task: AP Destination offers every location (done, uncommitted)
+Client could not pick ADB. AP Destination assignment (New Stock, Edit Stock, inline row edit, report modal) now uses useStockHubOptions (Configurations > Locations), like HUB 1/2 in 40b5ac7. Filter dropdowns unchanged. Unit tests pass; browser unverified (needs login).

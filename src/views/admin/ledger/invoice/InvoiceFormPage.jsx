@@ -1329,6 +1329,9 @@ export default function InvoiceFormPage() {
                     minH="80px"
                     rows={3}
                   />
+                  <FormHelperText fontSize="xs">
+                    Replaces the SO's Billing Ref for this invoice in the SOA. Leave empty to use the SO's.
+                  </FormHelperText>
                 </FormControl>
 
                 <FormControl gridColumn={{ md: "span 2" }}>

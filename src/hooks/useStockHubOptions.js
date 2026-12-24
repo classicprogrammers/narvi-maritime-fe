@@ -36,19 +36,22 @@ function useStockLocationSearch(enabled) {
 }
 
 /**
- * HUB 1 / HUB 2 options for ASSIGNING a hub: every location from Configurations > Locations.
+ * HUB 1 / HUB 2 / AP Destination options for ASSIGNING a location: every location from Configurations > Locations.
  * Do not use POST /api/stock/list/options here: it narrows to the stock list filters, so it is
  * only meant for the filter dropdowns.
  */
 export default function useStockHubOptions({ enabled = true } = {}) {
   const hub1 = useStockLocationSearch(enabled);
   const hub2 = useStockLocationSearch(enabled);
+  const apDestination = useStockLocationSearch(enabled);
 
   return {
     viaHub1Options: hub1.options,
     viaHub2Options: hub2.options,
-    isLoadingHubs: hub1.isLoading || hub2.isLoading,
+    apDestinationOptions: apDestination.options,
+    isLoadingHubs: hub1.isLoading || hub2.isLoading || apDestination.isLoading,
     setQViaHub1: hub1.setQuery,
     setQViaHub2: hub2.setQuery,
+    setQApDestination: apDestination.setQuery,
   };
 }

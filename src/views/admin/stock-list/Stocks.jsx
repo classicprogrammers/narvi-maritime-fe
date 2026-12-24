@@ -1106,13 +1106,15 @@ export default function Stocks({ variant = "stocks" } = {}) {
         setQOriginText,
         setExtraQuery,
     } = useStockDestinationOptions(stockViewOptionFilters);
-    // Inline row edit assigns hubs, so it needs every location, not the filter-narrowed lists above
+    // Inline row edit assigns hubs and AP destinations, so it needs every location, not the filter-narrowed lists above
     const {
         viaHub1Options: editViaHub1Options,
         viaHub2Options: editViaHub2Options,
+        apDestinationOptions: editApDestinationOptions,
         isLoadingHubs: isLoadingEditHubs,
         setQViaHub1: setQEditViaHub1,
         setQViaHub2: setQEditViaHub2,
+        setQApDestination: setQEditApDestination,
     } = useStockHubOptions({ enabled: editingRowIds.size > 0 });
     const { pinOption, seedOption, getOptionsForValue, findOptionById } = useStockListOptionPins();
 
@@ -4772,8 +4774,8 @@ export default function Stocks({ variant = "stocks" } = {}) {
                     pinKey: "apDestination",
                     idField: "narvi_stock_ap_destination_id",
                     itemKey: "narvi_stock_ap_destination",
-                    options: stockNarviApDestinationOptions,
-                    setQ: setQNarviApDestination,
+                    options: editApDestinationOptions,
+                    setQ: setQEditApDestination,
                     placeholder: "Select AP destination...",
                 },
             }[type];
@@ -4806,7 +4808,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                         onSearchChange={locationConfig.setQ}
 
                         serverSideSearch
-                        isLoading={type === "stock_narvi_ap_destination" ? isLoadingDestinationOptions : isLoadingEditHubs}
+                        isLoading={isLoadingEditHubs}
                         bg={inputBg}
                         color={inputText}
                         borderColor={borderColor}
