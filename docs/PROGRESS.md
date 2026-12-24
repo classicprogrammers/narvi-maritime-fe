@@ -283,4 +283,7 @@ CI/PL consignee came out garbled. utils/pdfCjkText.js now draws any text the jsP
 AP Destination (Add Stock) finds FRA, which the old stock-based source did not return. ADB is NOT in this backend's Locations (all 248 checked). SOA shows the SO ref when remarks are empty; override checked with a remark simulated in the browser (no saved data has one). CI/PL PDF preview renders the Turkish consignee (text injected for the preview only).
 
 ## Side task: SO Agent column removed (2026-12-24, uncommitted)
-Client request: Agent column gone from the SO list and its Excel export, Agent field gone from Create SO (and Create MSO). Kept: Agent field on Edit SO, "Search by Agent" filter. Checked in Chrome. Turnover previous-FY comparison: proposed to client, not built (two calls to the existing dashboard/turnover endpoint).
+Client request: Agent column gone from the SO list and its Excel export, Agent field gone from Create SO (and Create MSO). Kept: Agent field on Edit SO, "Search by Agent" filter. Checked in Chrome.
+
+## Side task: Turnover previous FY shadow (2026-12-24, uncommitted)
+Client confirmed. Turnover shows last year's Sales as pale bars behind the current ones, plus previous amount and Change % (totals compare the same months). Sales only; Cost/Profit not compared. Existing dashboard/turnover endpoint (utils/ledgerDashboardCompare.js). Checked in Chrome with sample figures (this backend holds only $10).
