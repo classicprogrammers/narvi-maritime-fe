@@ -78,7 +78,7 @@ import {
 } from "../../../api/shippingOrders";
 import { useHistory, Link, useLocation } from "react-router-dom";
 import * as XLSX from "xlsx";
-import { normalizeOrder, getOrderAttachmentsForDisplay, getOrderAgentName, formatShippingOrderDestinationTypeLabel } from "./shippingOrderUtils";
+import { normalizeOrder, getOrderAttachmentsForDisplay, formatShippingOrderDestinationTypeLabel } from "./shippingOrderUtils";
 import useLedgerAgentOptions from "../../../hooks/useLedgerAgentOptions";
 import { agentOptionLabel } from "../../../utils/ledgerDisplay";
 import {
@@ -201,7 +201,6 @@ const SHIPPING_ORDER_TABLE_COLUMNS = [
   { label: "Next Action date", field: "next_action", sortable: true },
   { label: "SO Case Closed Date", field: "so_delivery_date", sortable: false },
   { label: "Vessel Name", field: "vessel_name", sortable: false },
-  { label: "Agent", field: "agent", sortable: false },
   { label: "Destination Type", field: "destination_type", sortable: false },
   { label: "Destination", field: "destination", sortable: false },
   { label: "Internal remarks", field: "internal_remark", sortable: false },
@@ -1185,7 +1184,6 @@ const SoNumberTab = () => {
         "Next Action date",
         "SO Case Closed Date",
         "Vessel Name",
-        "Agent",
         "Destination Type",
         "Destination",
         "Internal remarks",
@@ -1218,7 +1216,6 @@ const SoNumberTab = () => {
           order.next_action ? formatDate(order.next_action) : "-",
           order.so_delivery_date ? formatDate(order.so_delivery_date) : "-",
           order.vessel_name || "-",
-          getOrderAgentName(order) || "-",
           formatShippingOrderDestinationTypeLabel(order.destination_type) || "-",
           getDestinationDisplay(order),
           order.internal_remark || "-",
@@ -1500,9 +1497,6 @@ const SoNumberTab = () => {
             ) : (
               <Text color="gray.400">—</Text>
             )}
-          </Td>
-          <Td {...tableCellProps}>
-            <TruncatedText value={getOrderAgentName(order)} maxW="200px" />
           </Td>
           <Td {...tableCellProps} whiteSpace="nowrap">
             {formatShippingOrderDestinationTypeLabel(order.destination_type) || "-"}

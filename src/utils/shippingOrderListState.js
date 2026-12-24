@@ -162,7 +162,6 @@ export const SHIPPING_ORDER_EMPTY_FILTER_PARAM_BY_FIELD = {
   next_action: "next_action",
   so_delivery_date: "so_delivery_date",
   vessel_name: "vessel_id",
-  agent: "agent_id",
   destination: "destination",
   internal_remark: "internal_remark",
   vsls_agent_dtls: "vsls_agent_dtls",

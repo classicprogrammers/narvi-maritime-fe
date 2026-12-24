@@ -281,3 +281,6 @@ CI/PL consignee came out garbled. utils/pdfCjkText.js now draws any text the jsP
 
 ## Browser test of the three fixes (2026-12-24, localhost:3000, read-only)
 AP Destination (Add Stock) finds FRA, which the old stock-based source did not return. ADB is NOT in this backend's Locations (all 248 checked). SOA shows the SO ref when remarks are empty; override checked with a remark simulated in the browser (no saved data has one). CI/PL PDF preview renders the Turkish consignee (text injected for the preview only).
+
+## Side task: SO Agent column removed (2026-12-24, uncommitted)
+Client request: Agent column gone from the SO list and its Excel export, Agent field gone from Create SO (and Create MSO). Kept: Agent field on Edit SO, "Search by Agent" filter. Checked in Chrome. Turnover previous-FY comparison: proposed to client, not built (two calls to the existing dashboard/turnover endpoint).

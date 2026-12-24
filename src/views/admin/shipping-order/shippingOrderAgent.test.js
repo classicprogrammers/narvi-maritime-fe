@@ -3,7 +3,7 @@ import { buildPayloadFromForm, getOrderAgentName, normalizeOrder } from "./shipp
 
 describe("shipping order agent", () => {
   it("the Agent column can filter empty / not empty", () => {
-    expect(shippingOrderEmptyFilterParamForField("agent")).toBe("agent_id");
+    expect(shippingOrderEmptyFilterParamForField("agent")).toBeNull();
   });
 
   it("reads agent from an { id, name } relation or agent_name", () => {

@@ -336,40 +336,43 @@ export default function ShippingOrderFormFields({
               size="sm"
             />
           </FormControl>
-          <FormControl flex="1" minW="260px">
-            <FormLabel>Agent</FormLabel>
-            <SearchableSelect
-              value={formData.agent_id == null ? "" : String(formData.agent_id)}
-              onChange={(value) => {
-                const selected = agentSelectOptions.find((a) => String(a.id) === String(value));
-                setFormData((prev) => ({
-                  ...prev,
-                  agent_id: value ? Number(value) : null,
-                  agent_name: selected?.name || "",
-                }));
-              }}
-              options={agentSelectOptions}
-              placeholder="Select agent"
-              displayKey="name"
-              valueKey="id"
-              serverSideSearch
-              onSearchChange={agentOptions.onSearchChange}
-              isLoading={agentOptions.isLoading}
-              fallbackDisplay={formData.agent_name || ""}
-              bg={editFieldBg}
-              color={inputText}
-              borderColor={borderColor}
-              size="sm"
-            />
-            {agentOptions.error ? (
-              <Text fontSize="xs" color="red.500" mt={1}>
-                Could not load agents.{" "}
-                <Button variant="link" size="xs" colorScheme="blue" onClick={agentOptions.retry}>
-                  Retry
-                </Button>
-              </Text>
-            ) : null}
-          </FormControl>
+          {/* Not asked for when creating an SO (client) */}
+          {isEditMode && (
+            <FormControl flex="1" minW="260px">
+              <FormLabel>Agent</FormLabel>
+              <SearchableSelect
+                value={formData.agent_id == null ? "" : String(formData.agent_id)}
+                onChange={(value) => {
+                  const selected = agentSelectOptions.find((a) => String(a.id) === String(value));
+                  setFormData((prev) => ({
+                    ...prev,
+                    agent_id: value ? Number(value) : null,
+                    agent_name: selected?.name || "",
+                  }));
+                }}
+                options={agentSelectOptions}
+                placeholder="Select agent"
+                displayKey="name"
+                valueKey="id"
+                serverSideSearch
+                onSearchChange={agentOptions.onSearchChange}
+                isLoading={agentOptions.isLoading}
+                fallbackDisplay={formData.agent_name || ""}
+                bg={editFieldBg}
+                color={inputText}
+                borderColor={borderColor}
+                size="sm"
+              />
+              {agentOptions.error ? (
+                <Text fontSize="xs" color="red.500" mt={1}>
+                  Could not load agents.{" "}
+                  <Button variant="link" size="xs" colorScheme="blue" onClick={agentOptions.retry}>
+                    Retry
+                  </Button>
+                </Text>
+              ) : null}
+            </FormControl>
+          )}
         </Flex>
         <Flex gap="4" flexWrap="wrap" mt="4">
           <FormControl flex="1" isRequired minW="260px">
