@@ -1,9 +1,10 @@
 // Text pasted from email / Word / chat often holds characters the jsPDF standard fonts cannot draw
 // (they come out as garbage in the PDF). normalizePdfText swaps the ones with a safe plain
 // equivalent; findUnsupportedChars lists what is still left so the user can fix it.
-// Chinese / Japanese / Korean text is fine: pdfCjkText.js draws it with the browser's fonts.
+// Chinese / Japanese / Korean, Turkish, Greek, Cyrillic etc. are fine: pdfCjkText.js draws them with the
+// browser's fonts.
 // Characters are written as code points (not literals) so invisible ones stay readable in source.
-import { hasCjk } from "./pdfCjkText";
+import { needsCanvasText } from "./pdfCjkText";
 
 const ch = (...codes) => String.fromCharCode(...codes);
 
@@ -72,7 +73,7 @@ const isSupportedChar = (char) => {
   if (code >= 0x20 && code <= 0x7e) return true;
   if (code >= 0xa0 && code <= 0xff) return true;
   if (WIN_ANSI_EXTRA.has(char)) return true;
-  return hasCjk(char);
+  return needsCanvasText(char);
 };
 
 // -> unique characters the PDF cannot draw, in order of first appearance

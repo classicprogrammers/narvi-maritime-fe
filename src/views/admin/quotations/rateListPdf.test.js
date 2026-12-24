@@ -1,5 +1,5 @@
 jest.mock("jspdf", () => ({ jsPDF: jest.fn() }));
-jest.mock("utils/pdfCjkText", () => ({ autoTableCjk: jest.fn(), hasCjk: jest.fn(), textCjk: jest.fn(), wrapTextLines: jest.fn() }));
+jest.mock("utils/pdfCjkText", () => ({ autoTableCjk: jest.fn(), hasCjk: jest.fn(), needsCanvasText: jest.fn(), textCjk: jest.fn(), wrapTextLines: jest.fn() }));
 
 import { buildPdfModel, GENERAL_TERMS_NOTICE } from "./rateListPdf";
 

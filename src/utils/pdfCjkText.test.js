@@ -30,3 +30,19 @@ describe("autoTableCjk", () => {
     expect(autoTable).toHaveBeenCalledWith(doc, options);
   });
 });
+
+describe("needsCanvasText", () => {
+  const { needsCanvasText } = require("./pdfCjkText");
+
+  test("catches Turkish, Greek, Cyrillic and Central European letters", () => {
+    ["C/O DIŞ TİCARET LİMİTED ŞİRKETİ", "Dağ", "ı", "Αθήνα", "Москва", "Łódź"].forEach((text) =>
+      expect(needsCanvasText(text)).toBe(true)
+    );
+  });
+
+  test("leaves text the standard PDF fonts can draw", () => {
+    ["Room 106", "Café Zürich Ø", "Œuvre Škoda Žiri €5 – “ok”", "", null].forEach((text) =>
+      expect(needsCanvasText(text)).toBe(false)
+    );
+  });
+});

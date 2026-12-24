@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import { autoTableCjk as autoTable, hasCjk, textCjk, wrapTextLines } from "utils/pdfCjkText"; // autoTable that can print Chinese/Japanese/Korean text
+import { autoTableCjk as autoTable, hasCjk, needsCanvasText, textCjk, wrapTextLines } from "utils/pdfCjkText"; // autoTable that can print Chinese/Japanese/Korean text
 import narviLetterheadPrint from "../../../assets/letterHead/NarviLetterhead.jpeg";
 import { chargeCategoryLabel } from "../../../utils/rateListForm";
 import { formatDateTimeDMYFull } from "utils/dateFormat";
@@ -269,7 +269,7 @@ export async function buildRateListPdf(model) {
     const text = String(block);
     // Chinese / Japanese / Korean text (e.g. in the remarks) cannot be printed with the built-in font: wrap it
     // by hand (a CJK character is one em wide) and draw each line with textCjk.
-    const cjk = hasCjk(text);
+    const cjk = needsCanvasText(text);
     const fontSize = doc.getFontSize();
     const measure = (value) =>
       Array.from(value).reduce((width, char) => width + (hasCjk(char) ? fontSize : doc.getTextWidth(char)), 0);

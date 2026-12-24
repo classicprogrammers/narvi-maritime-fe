@@ -2497,7 +2497,9 @@ export default function ShippingInstructionDetail({ formType = "instruction" }) 
       doc.setFontSize(10);
       doc.setFont(undefined, "bold");
       doc.setTextColor(33, 51, 91);
-      doc.text(refLines, contentLeft, deliveryFooterStartY + 8);
+      refLines.forEach((line, index) =>
+        textCjk(doc, line, contentLeft, deliveryFooterStartY + 8 + index * 12, { bold: true, color: [33, 51, 91] })
+      );
       doc.setFont(undefined, "normal");
       doc.setTextColor(0, 0, 0);
       deliveryFooterStartY += refLines.length * 12 + 10;

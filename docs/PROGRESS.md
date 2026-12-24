@@ -275,3 +275,6 @@ Client: one SO can have several Billing Refs. Staff SOA (screen/PDF/Excel) now s
 
 ## Side task: AP Destination offers every location (done, uncommitted)
 Client could not pick ADB. AP Destination assignment (New Stock, Edit Stock, inline row edit, report modal) now uses useStockHubOptions (Configurations > Locations), like HUB 1/2 in 40b5ac7. Filter dropdowns unchanged. Unit tests pass; browser unverified (needs login).
+
+## Side task: Turkish / Greek / Cyrillic text in PDFs (done, uncommitted)
+CI/PL consignee came out garbled. utils/pdfCjkText.js now draws any text the jsPDF fonts lack (needsCanvasText) with browser fonts, same method as CJK; also the SI client case ref line. Tests pass; consignee block checked in the browser with sample text, not from a real CI/PL record. Such lines are images in the PDF (not selectable).
