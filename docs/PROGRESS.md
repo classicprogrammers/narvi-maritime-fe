@@ -278,3 +278,6 @@ Client could not pick ADB. AP Destination assignment (New Stock, Edit Stock, inl
 
 ## Side task: Turkish / Greek / Cyrillic text in PDFs (done, uncommitted)
 CI/PL consignee came out garbled. utils/pdfCjkText.js now draws any text the jsPDF fonts lack (needsCanvasText) with browser fonts, same method as CJK; also the SI client case ref line. Tests pass; consignee block checked in the browser with sample text, not from a real CI/PL record. Such lines are images in the PDF (not selectable).
+
+## Browser test of the three fixes (2026-12-24, localhost:3000, read-only)
+AP Destination (Add Stock) finds FRA, which the old stock-based source did not return. ADB is NOT in this backend's Locations (all 248 checked). SOA shows the SO ref when remarks are empty; override checked with a remark simulated in the browser (no saved data has one). CI/PL PDF preview renders the Turkish consignee (text injected for the preview only).
