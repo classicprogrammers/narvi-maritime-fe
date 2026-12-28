@@ -26,6 +26,11 @@ import {
     resolveStockAttachmentPreviewUrl,
     downloadStockAttachmentPreview,
 } from "../../utils/stockAttachmentPreview";
+import { isStagingEnvironment, STAGING_BANNER_HEIGHT } from "../StagingBanner";
+
+// The staging banner is fixed above modals, so the full-screen window starts below it
+const BANNER_H = isStagingEnvironment ? STAGING_BANNER_HEIGHT : "0px";
+const VIEW_H = `100vh - ${BANNER_H}`;
 
 const getAttachmentCacheKey = (att, idx) => {
     if (att?.id != null && att.id !== "") return String(att.id);
@@ -166,7 +171,7 @@ export default function StockAttachmentsGalleryModal({
     return (
         <Modal isOpen={isOpen} onClose={handleClose} size="full" scrollBehavior="inside">
             <ModalOverlay bg="rgba(0, 0, 0, 0.75)" />
-            <ModalContent m={0} maxW="100vw" maxH="100vh" bg="gray.900">
+            <ModalContent mx={0} mb={0} mt={BANNER_H} maxW="100vw" minH={`calc(${VIEW_H})`} maxH={`calc(${VIEW_H})`} bg="gray.900">
                 <ModalHeader bg="gray.800" color="white" borderBottom="1px solid" borderColor="gray.700" py={3}>
                     <Flex align="center" justify="space-between" gap={3} pr={10}>
                         <Box minW={0} flex={1}>
@@ -207,7 +212,7 @@ export default function StockAttachmentsGalleryModal({
                 </ModalHeader>
                 <ModalCloseButton color="white" />
                 <ModalBody p={0} bg="gray.900" display="flex" flexDirection="column" minH="0">
-                    <Flex flex={1} align="center" justify="center" minH="calc(100vh - 140px)" position="relative">
+                    <Flex flex={1} align="center" justify="center" minH={`calc(${VIEW_H} - 140px)`} position="relative">
                         {list.length > 1 && (
                             <>
                                 <IconButton
@@ -257,13 +262,13 @@ export default function StockAttachmentsGalleryModal({
                                             alt={preview.filename}
                                             style={{
                                                 maxWidth: "100%",
-                                                maxHeight: "calc(100vh - 160px)",
+                                                maxHeight: `calc(${VIEW_H} - 160px)`,
                                                 objectFit: "contain",
                                             }}
                                         />
                                     </Box>
                                 ) : (
-                                    <Box w="100%" h="calc(100vh - 140px)" px={list.length > 1 ? 16 : 4}>
+                                    <Box w="100%" h={`calc(${VIEW_H} - 140px)`} px={list.length > 1 ? 16 : 4}>
                                         <iframe
                                             src={`${preview.fileUrl}#toolbar=0&navpanes=0`}
                                             title={preview.filename}
