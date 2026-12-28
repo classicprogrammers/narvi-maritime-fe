@@ -38,6 +38,7 @@ import LedgerCostInvoiceFileField from "components/ledger/LedgerCostInvoiceFileF
 import LedgerEditViewToggle from "components/ledger/LedgerEditViewToggle";
 import { buildLedgerEditPath, parseEditIds, writeLedgerEditView } from "utils/ledgerEditNav";
 import { saveDownloadedFile } from "utils/ledgerEconomy";
+import { useCostFilePreview } from "hooks/useLedgerFilePreview";
 import { readCostInvoiceFile, validateCostInvoiceFile } from "utils/ledgerCostInvoiceFile";
 import { getShippingOrders } from "api/shippingOrders";
 import {
@@ -680,6 +681,8 @@ export default function CostFormPage() {
     const record = await getLedgerCostById(recordIdRef.current);
     setEditingRecord(record);
   }, []);
+
+  const { openGallery, galleryModal } = useCostFilePreview();
 
   const handleInvoiceFileUpload = useCallback(
     async (file) => {
@@ -1354,6 +1357,7 @@ export default function CostFormPage() {
                   onUpload={handleInvoiceFileUpload}
                   onDelete={handleInvoiceFileDelete}
                   onDownload={handleInvoiceFileDownload}
+                  onPreview={(file) => openGallery([file], recordIdRef.current)}
                 />
 
                 <FormControl gridColumn={{ md: "span 2", xl: "span 8" }}>
@@ -1419,6 +1423,7 @@ export default function CostFormPage() {
         duplicates={otherAgentDuplicates}
         finalFocusRef={invoicesRef}
       />
+      {galleryModal}
     </Box>
   );
 }

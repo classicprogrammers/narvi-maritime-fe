@@ -56,6 +56,7 @@ import { describeDueRule } from "utils/ledgerAutoFields";
 import { findUsdCurrency } from "utils/defaultCurrency";
 import { isLedgerCancelled, soDoneStatusColor, soDoneStatusLabel } from "utils/ledgerDisplay";
 import { invoiceFilesOf, saveDownloadedFile } from "utils/ledgerEconomy";
+import { useInvoiceFilePreview } from "hooks/useLedgerFilePreview";
 import { filesToShippingAttachments } from "utils/shippingOrderAttachments";
 import InvoiceTableView from "./InvoiceTableView";
 import {
@@ -602,6 +603,8 @@ export default function InvoiceFormPage() {
     const record = await getLedgerInvoiceById(recordIdRef.current);
     setEditingRecord(record);
   }, []);
+
+  const { openGallery, galleryModal } = useInvoiceFilePreview();
 
   const handleInvoiceFilesUpload = useCallback(
     async (fileList) => {
@@ -1379,6 +1382,7 @@ export default function InvoiceFormPage() {
                   onUpload={handleInvoiceFilesUpload}
                   onDelete={handleInvoiceFileDelete}
                   onDownload={handleInvoiceFileDownload}
+                  onPreview={(files, index) => openGallery(files, recordIdRef.current, index)}
                 />
               </SimpleGrid>
 
@@ -1392,6 +1396,7 @@ export default function InvoiceFormPage() {
           )}
         </Box>
       </Box>
+      {galleryModal}
     </Box>
   );
 }

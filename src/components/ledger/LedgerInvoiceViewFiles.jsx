@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Button, Icon, Spinner, Text, VStack, useColorModeValue, useToast } from "@chakra-ui/react";
-import { MdDownload } from "react-icons/md";
+import { Button, HStack, Icon, IconButton, Spinner, Text, VStack, useColorModeValue, useToast } from "@chakra-ui/react";
+import { MdDownload, MdVisibility } from "react-icons/md";
 import { downloadLedgerInvoiceFileApi, getLedgerInvoiceById } from "api/ledgerInvoice";
 import { invoiceFilesOf, saveDownloadedFile } from "utils/ledgerEconomy";
+import { useInvoiceFilePreview } from "hooks/useLedgerFilePreview";
 
 // Read-only "Invoice Files" of one Invoice DB record for the View (eye) window. The list rows may not carry
-// the files, so the record is loaded by id; each file downloads on click.
+// the files, so the record is loaded by id; each file previews on click and can be downloaded.
 export default function LedgerInvoiceViewFiles({ invoiceId }) {
   const toast = useToast();
   const labelColor = useColorModeValue("gray.500", "gray.400");
@@ -13,6 +14,7 @@ export default function LedgerInvoiceViewFiles({ invoiceId }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const { openGallery, galleryModal } = useInvoiceFilePreview();
 
   useEffect(() => {
     let cancelled = false;
@@ -67,25 +69,35 @@ export default function LedgerInvoiceViewFiles({ invoiceId }) {
         <Text fontSize="sm">—</Text>
       ) : (
         <VStack align="flex-start" spacing={1}>
-          {files.map((file) => (
-            <Button
-              key={file.id}
-              size="xs"
-              variant="link"
-              colorScheme="blue"
-              leftIcon={<Icon as={MdDownload} />}
-              isLoading={busyId === file.id}
-              onClick={() => handleDownload(file)}
-              title={file.filename}
-              maxW="100%"
-            >
-              <Text as="span" isTruncated>
-                {file.filename || `File ${file.id}`}
-              </Text>
-            </Button>
+          {files.map((file, index) => (
+            <HStack key={file.id} spacing={1} maxW="100%">
+              <Button
+                size="xs"
+                variant="link"
+                colorScheme="blue"
+                leftIcon={<Icon as={MdVisibility} />}
+                onClick={() => openGallery(files, invoiceId, index)}
+                title={file.filename}
+                minW={0}
+              >
+                <Text as="span" isTruncated>
+                  {file.filename || `File ${file.id}`}
+                </Text>
+              </Button>
+              <IconButton
+                aria-label="Download file"
+                icon={<Icon as={MdDownload} />}
+                size="xs"
+                variant="ghost"
+                colorScheme="green"
+                isLoading={busyId === file.id}
+                onClick={() => handleDownload(file)}
+              />
+            </HStack>
           ))}
         </VStack>
       )}
+      {galleryModal}
     </div>
   );
 }

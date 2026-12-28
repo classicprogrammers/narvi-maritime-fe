@@ -52,6 +52,7 @@ import {
   shouldPrecheckInvoices,
 } from "utils/ledgerInvoiceNumbers";
 import { saveDownloadedFile } from "utils/ledgerEconomy";
+import { useCostFilePreview } from "hooks/useLedgerFilePreview";
 import { readCostInvoiceFile, validateCostInvoiceFile } from "utils/ledgerCostInvoiceFile";
 import {
   buildLedgerEditPath,
@@ -308,6 +309,8 @@ export default function CostEditTablePage() {
     );
   };
 
+  const { openGallery, galleryModal } = useCostFilePreview();
+
   const handleFileUpload = async (row, file) => {
     const problem = validateCostInvoiceFile(file);
     if (problem) {
@@ -475,6 +478,7 @@ export default function CostEditTablePage() {
               onUpload={(picked) => handleFileUpload(row, picked)}
               onDelete={() => handleFileDelete(row)}
               onDownload={(f) => handleFileDownload(row, f)}
+              onPreview={(f) => openGallery([f], row.id)}
             />
           </Box>
         );
@@ -755,6 +759,7 @@ export default function CostEditTablePage() {
           </>
         )}
       </Box>
+      {galleryModal}
     </Box>
   );
 }

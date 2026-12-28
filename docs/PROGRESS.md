@@ -8,6 +8,9 @@ The handoff file. The orchestrator rewrites it after every phase. After `/clear`
 ## Phase
 Implemented T1-T12; verifier PASS (docs/qa/004-ledger-dashboards-review.md), findings 1-5,8,11 fixed; npm run check exit 0. WAITING AT CP4. T13 done (backend answers applied); T14 docs after CP4.
 
+## Side task: Master Ledger invoice file preview (done, uncommitted)
+Client asked to preview uploaded invoices like stock list files. Cost DB (list, form, edit table) and Invoice DB (form, View window, new paperclip button per list row) open the stock list preview window (`hooks/useLedgerFilePreview.js`, `utils/ledgerFilePreview.js` + tests). PDF and images show inline; Word/Excel do not. No new endpoint. npm run check passed. Browser (Chrome, localhost on staging data): pages load and the paperclip and View window work with no files; the preview window itself is still untested because no Cost/Invoice record has a file.
+
 ## Side task: Invoice DB totals (done, uncommitted)
 Client asked for "Totals for all matching records" on Master Ledger InvoiceDB like CostDB. Backend confirmed `POST /api/ledger/invoice/summary` (see API_CONTRACT). Added `getLedgerInvoiceSummary`/`buildInvoiceSummaryBody` (src/api/ledgerInvoice.js + tests), `InvoiceSelectionSummary.jsx`, wired in invoice/index.jsx. Not yet checked in the browser against the live backend.
 

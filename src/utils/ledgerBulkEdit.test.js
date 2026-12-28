@@ -5,6 +5,7 @@ import {
   BULK_FORBIDDEN_KEYS,
   buildBulkUpdatePayload,
   validateBulkSelection,
+  getMissingRequirement,
 } from "./ledgerBulkEdit";
 
 describe("ledgerBulkEdit", () => {
@@ -65,6 +66,22 @@ describe("ledgerBulkEdit", () => {
       date_due_agent: "2026-11-01",
     });
     expect(values).toEqual({ roe_invoice_date: 1.25, agent_id: 12, date_due_agent: "2026-11-01" });
+  });
+
+  test("pay in full sends the flag with the date, never an amount", () => {
+    const { values } = buildBulkUpdatePayload(
+      [1],
+      { date_paid: "2026-12-22", pay_balance: "", client_amount_paid: "10" },
+      INVOICE_BULK_FIELDS
+    );
+    expect(values).toEqual({ date_paid: "2026-12-22", pay_balance: true });
+  });
+
+  test("pay in full needs a paid date", () => {
+    expect(getMissingRequirement({ pay_balance: "" }, INVOICE_BULK_FIELDS)).toMatch(/Paid Date/);
+    expect(getMissingRequirement({ pay_balance: "", date_paid: "" }, INVOICE_BULK_FIELDS)).toMatch(/Paid Date/);
+    expect(getMissingRequirement({ pay_balance: "", date_paid: "2026-12-22" }, INVOICE_BULK_FIELDS)).toBe("");
+    expect(getMissingRequirement({ date_paid: "" }, INVOICE_BULK_FIELDS)).toBe("");
   });
 
   test("validateBulkSelection", () => {

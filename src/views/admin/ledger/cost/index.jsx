@@ -83,6 +83,7 @@ import LedgerSortableHeader from "components/ledger/LedgerSortableHeader";
 import { COST_COLUMNS, arrangeCostColumns, mergeServerColumns, toCostListColumns } from "utils/ledgerColumns";
 import LedgerCostFileCell from "components/ledger/LedgerCostFileCell";
 import { saveDownloadedFile } from "utils/ledgerEconomy";
+import { useCostFilePreview } from "hooks/useLedgerFilePreview";
 import {
   buildLedgerEditPath,
   LEDGER_EDIT_MAX_ROWS,
@@ -929,6 +930,8 @@ export default function LedgerCost() {
     setRecords((prev) => prev.map((r) => (r.id === id ? { ...r, invoice_file: fresh?.invoice_file ?? null } : r)));
   };
 
+  const { openGallery, galleryModal } = useCostFilePreview();
+
   const handleRowFileUpload = async (row, file) => {
     const problem = validateCostInvoiceFile(file);
     if (problem) {
@@ -1108,6 +1111,7 @@ export default function LedgerCost() {
             onUpload={(picked) => handleRowFileUpload(row, picked)}
             onDelete={() => handleRowFileDelete(row)}
             onDownload={(f) => handleRowFileDownload(row, f)}
+            onPreview={(f) => openGallery([f], row.id)}
           />
         );
       }
@@ -1906,6 +1910,7 @@ export default function LedgerCost() {
           </AlertDialogContent>
         </AlertDialogOverlay>
       </AlertDialog>
+      {galleryModal}
     </Box>
   );
 }

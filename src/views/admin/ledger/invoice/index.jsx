@@ -41,6 +41,7 @@ import {
 } from "@chakra-ui/react";
 import {
   MdAdd,
+  MdAttachFile,
   MdClear,
   MdDateRange,
   MdBlock,
@@ -51,7 +52,14 @@ import {
   MdVisibility,
 } from "react-icons/md";
 import { useHistory } from "react-router-dom";
-import { bulkUpdateLedgerInvoices, cancelLedgerInvoice, getLedgerInvoices } from "api/ledgerInvoice";
+import {
+  bulkUpdateLedgerInvoices,
+  cancelLedgerInvoice,
+  getLedgerInvoiceById,
+  getLedgerInvoices,
+} from "api/ledgerInvoice";
+import { useInvoiceFilePreview } from "hooks/useLedgerFilePreview";
+import { invoiceFilesOf } from "utils/ledgerEconomy";
 import InvoiceSelectionSummary from "./InvoiceSelectionSummary";
 import { useMasterData } from "hooks/useMasterData";
 import useLedgerIssuerOptions from "hooks/useLedgerIssuerOptions";
@@ -633,6 +641,29 @@ export default function LedgerInvoice() {
     }
   };
 
+  const { openGallery, galleryModal } = useInvoiceFilePreview();
+  const [previewLoadingId, setPreviewLoadingId] = useState(null);
+
+  // List rows do not carry the files, so the record is loaded first
+  const handlePreviewFiles = async (row) => {
+    setPreviewLoadingId(row.id);
+    try {
+      const files = invoiceFilesOf(await getLedgerInvoiceById(row.id));
+      if (files.length) openGallery(files, row.id);
+      else toast({ title: "No invoice files uploaded", status: "info", duration: 3000, isClosable: true });
+    } catch (error) {
+      toast({
+        title: "Unable to load invoice files",
+        description: error?.message,
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setPreviewLoadingId(null);
+    }
+  };
+
   const handleOpenCreate = () => {
     history.push("/admin/ledger/invoice/form");
   };
@@ -795,7 +826,7 @@ export default function LedgerInvoice() {
   // Table only: short headings, no ROE. The record view keeps every field
   const tableColumns = toInvoiceListColumns(invoiceColumns);
   const tableMinW =
-    SELECT_COL_W + 108 + tableColumns.reduce((sum, column) => sum + (parseInt(column.minW, 10) || 120), 0);
+    SELECT_COL_W + 148 + tableColumns.reduce((sum, column) => sum + (parseInt(column.minW, 10) || 120), 0);
 
   const renderCell = (column, row) => {
     const value = row[column.key];
@@ -1353,7 +1384,7 @@ export default function LedgerInvoice() {
                           </Th>
                         );
                       })}
-                      <Th {...thProps} position="sticky" right={0} zIndex={3} minW="108px" textAlign="center">
+                      <Th {...thProps} position="sticky" right={0} zIndex={3} minW="148px" textAlign="center">
                         Actions
                       </Th>
                     </Tr>
@@ -1417,6 +1448,16 @@ export default function LedgerInvoice() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => setViewRow(row)}
+                                />
+                              </Tooltip>
+                              <Tooltip label="Preview invoice files" hasArrow>
+                                <IconButton
+                                  aria-label="Preview invoice files"
+                                  icon={<MdAttachFile />}
+                                  size="sm"
+                                  variant="outline"
+                                  isLoading={previewLoadingId === row.id}
+                                  onClick={() => handlePreviewFiles(row)}
                                 />
                               </Tooltip>
                               {!isLedgerCancelled(row) && (
@@ -1581,6 +1622,7 @@ export default function LedgerInvoice() {
       >
         {viewRow ? <LedgerInvoiceViewFiles invoiceId={viewRow.id} /> : null}
       </LedgerRecordViewModal>
+      {galleryModal}
     </Box>
   );
 }

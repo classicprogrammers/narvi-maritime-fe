@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { Box, Button, HStack, Icon, IconButton, Input, Text, Tooltip, useColorModeValue } from "@chakra-ui/react";
-import { MdAttachFile, MdDeleteOutline, MdDownload, MdUploadFile } from "react-icons/md";
+import { MdAttachFile, MdDeleteOutline, MdDownload, MdUploadFile, MdVisibility } from "react-icons/md";
 import { formatFileSize } from "utils/ledgerEconomy";
 import { COST_INVOICE_FILE_ACCEPT } from "utils/ledgerCostInvoiceFile";
 
-// Compact Files cell of the Cost DB list: the agent invoice file with download, replace and remove.
-// onUpload(File) / onDelete() / onDownload(file) are async and report their own errors.
-export default function LedgerCostFileCell({ file, inputId, canEdit = true, onUpload, onDelete, onDownload }) {
+// Compact Files cell of the Cost DB list: the agent invoice file with preview, download, replace and remove.
+// onUpload(File) / onDelete() / onDownload(file) are async and report their own errors. onPreview(file) opens it.
+export default function LedgerCostFileCell({ file, inputId, canEdit = true, onUpload, onDelete, onDownload, onPreview }) {
   const [busyKey, setBusyKey] = useState(null);
   const muted = useColorModeValue("gray.500", "gray.400");
 
@@ -73,8 +73,7 @@ export default function LedgerCostFileCell({ file, inputId, canEdit = true, onUp
         fontWeight="600"
         maxW="140px"
         justifyContent="flex-start"
-        isLoading={busyKey === "download"}
-        onClick={() => run("download", () => onDownload(file))}
+        onClick={() => onPreview(file)}
         title={file.filename}
       >
         <Text as="span" isTruncated>
@@ -87,6 +86,16 @@ export default function LedgerCostFileCell({ file, inputId, canEdit = true, onUp
             {size}
           </Text>
         ) : null}
+        <Tooltip label="Preview" hasArrow>
+          <IconButton
+            aria-label="Preview invoice file"
+            icon={<Icon as={MdVisibility} />}
+            size="xs"
+            variant="ghost"
+            colorScheme="blue"
+            onClick={() => onPreview(file)}
+          />
+        </Tooltip>
         <Tooltip label="Download" hasArrow>
           <IconButton
             aria-label="Download invoice file"

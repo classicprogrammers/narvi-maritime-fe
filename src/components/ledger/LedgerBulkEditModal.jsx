@@ -23,7 +23,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { MdCheck } from "react-icons/md";
-import { BULK_MAX_IDS } from "utils/ledgerBulkEdit";
+import { BULK_MAX_IDS, getMissingRequirement } from "utils/ledgerBulkEdit";
 import DateField from "components/forms/DateField";
 
 // fields: COST_BULK_FIELDS / INVOICE_BULK_FIELDS. onSubmit(enabledValues) where enabledValues is
@@ -75,26 +75,28 @@ const LedgerBulkEditModal = ({
   }, [fields, enabled, auto, values]);
   const hasFieldErrors = Object.keys(fieldErrors).length > 0;
 
+  const tickedValues = {};
+  tickedKeys.forEach((key) => {
+    tickedValues[key] = auto[key] ? { auto: true } : values[key] ?? "";
+  });
+
   let reason = "";
   if (overLimit) reason = `Bulk edit supports up to ${maxIds} records.`;
   else if (tickedKeys.length === 0) reason = "Tick at least one field to update.";
   else if (hasFieldErrors) reason = "Fix the highlighted fields.";
+  else reason = getMissingRequirement(tickedValues, fields);
 
   const setValue = (key, v) => setValues((prev) => ({ ...prev, [key]: v }));
 
-  const submit = () => {
-    const out = {};
-    tickedKeys.forEach((key) => {
-      out[key] = auto[key] ? { auto: true } : values[key] ?? "";
-    });
-    onSubmit(out);
-  };
+  const submit = () => onSubmit(tickedValues);
 
   const renderControl = (field) => {
     const disabled = !enabled[field.key] || isSubmitting || Boolean(auto[field.key]);
     const common = { size: "sm", bg: inputBg, borderColor, isDisabled: disabled, "aria-label": field.label };
     const v = values[field.key] ?? "";
     switch (field.type) {
+      case "flag":
+        return null;
       case "select":
         return (
           <Select {...common} placeholder="Select..." value={v} onChange={(e) => setValue(field.key, e.target.value)}>
@@ -169,7 +171,7 @@ const LedgerBulkEditModal = ({
                   Change
                 </Checkbox>
                 <FormControl isInvalid={Boolean(fieldErrors[field.key])} flex="1">
-                  <FormLabel fontSize="sm" mb="1">{field.label}</FormLabel>
+                  <FormLabel fontSize="sm" mb="1" pt={field.type === "flag" ? { md: "7" } : undefined}>{field.label}</FormLabel>
                   {renderControl(field)}
                   {field.auto ? (
                     <Checkbox

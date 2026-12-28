@@ -2,7 +2,9 @@ export const BULK_MAX_IDS = 500;
 
 export const BULK_FORBIDDEN_KEYS = ["sale_order_id", "so_number", "invoices", "invoice_number"];
 
-// type: select | agent | currency | number | date | text | textarea
+// type: select | agent | currency | number | date | text | textarea | flag
+// flag: no value of its own, ticking it sends true. requires: field that must be ticked and filled with it.
+// replaces: keys never sent together with the flag.
 // auto: field can be set back to automatic (number -> null, date -> false)
 export const COST_BULK_FIELDS = [
   {
@@ -43,6 +45,14 @@ export const INVOICE_BULK_FIELDS = [
   { key: "date_sales_invoice", label: "Sales Invoice Date", type: "date" },
   { key: "date_due", label: "Due Date", type: "date", auto: true },
   { key: "date_paid", label: "Paid Date", type: "date" },
+  // The server sets Client Amount Paid to each line's full invoice amount
+  {
+    key: "pay_balance",
+    label: "Amount Paid = Invoice Balance (pay in full)",
+    type: "flag",
+    requires: "date_paid",
+    replaces: ["client_amount_paid"],
+  },
   { key: "gst_output_tax", label: "GST Output Tax %", type: "number" },
   { key: "invoice_soa", label: "Invoice SOA", type: "text" },
   { key: "customer_billing_remarks", label: "Customer Billing Remarks", type: "textarea" },
@@ -66,6 +76,7 @@ const coerceId = (v) => {
 // Value to send for one enabled field. Automatic or empty -> clear value for its type.
 const valueForField = (field, raw) => {
   const type = field?.type;
+  if (type === "flag") return true;
   const wantsAuto = raw && typeof raw === "object" && raw.auto === true;
   const value = raw && typeof raw === "object" ? raw.value : raw;
   if (field?.boolean) return value === true || value === "true";
@@ -101,7 +112,17 @@ export const buildBulkUpdatePayload = (ids, enabledValues, fields) => {
     }
     values[key] = valueForField(lookup[key], enabledValues[key]);
   });
+  Object.keys(values).forEach((key) => (lookup[key]?.replaces || []).forEach((other) => delete values[other]));
   return { ids: (ids || []).map(coerceId), values };
+};
+
+// Message when a ticked field lacks the field it must be sent with, else "".
+// enabledValues as for buildBulkUpdatePayload.
+export const getMissingRequirement = (enabledValues, fields) => {
+  const field = fields.find((f) => f.requires && f.key in enabledValues && !enabledValues[f.requires]);
+  if (!field) return "";
+  const needed = fields.find((f) => f.key === field.requires);
+  return `Tick and fill ${needed?.label || field.requires} to use "${field.label}".`;
 };
 
 // Returns an error message or null

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Button, Flex, FormControl, FormLabel, HStack, Icon, IconButton, Input, Text, VStack } from "@chakra-ui/react";
-import { MdAttachFile, MdClose, MdDownload } from "react-icons/md";
+import { MdAttachFile, MdClose, MdDownload, MdVisibility } from "react-icons/md";
 import { formatFileSize } from "utils/ledgerEconomy";
 
 // Files of one Invoice DB record. Uploads need a saved record, so the hint shows until it exists.
@@ -12,6 +12,7 @@ export default function LedgerInvoiceFilesField({
   onUpload,
   onDelete,
   onDownload,
+  onPreview,
   labelProps,
 }) {
   const [busyKey, setBusyKey] = useState(null);
@@ -58,7 +59,7 @@ export default function LedgerInvoiceFilesField({
             Upload invoice files
           </Button>
         </label>
-        {files.map((file) => (
+        {files.map((file, index) => (
           <Flex key={file.id} align="center" justify="space-between" gap={2} fontSize="sm">
             <Text flex={1} isTruncated title={file.filename || file.name}>
               {file.filename || file.name || `File ${file.id}`}
@@ -67,6 +68,14 @@ export default function LedgerInvoiceFilesField({
               ) : null}
             </Text>
             <HStack spacing={0}>
+              <IconButton
+                aria-label="Preview file"
+                icon={<Icon as={MdVisibility} />}
+                size="xs"
+                variant="ghost"
+                colorScheme="blue"
+                onClick={() => onPreview(files, index)}
+              />
               <IconButton
                 aria-label="Download file"
                 icon={<Icon as={MdDownload} />}

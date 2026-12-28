@@ -19,6 +19,7 @@ import {
   MdInsertDriveFile,
   MdPictureAsPdf,
   MdUploadFile,
+  MdVisibility,
 } from "react-icons/md";
 import { formatFileSize } from "utils/ledgerEconomy";
 import { COST_INVOICE_FILE_ACCEPT } from "utils/ledgerCostInvoiceFile";
@@ -40,6 +41,7 @@ export default function LedgerCostInvoiceFileField({
   onUpload,
   onDelete,
   onDownload,
+  onPreview,
   labelProps,
   gridColumn,
 }) {
@@ -128,6 +130,15 @@ export default function LedgerCostInvoiceFileField({
               ) : null}
             </Box>
             <HStack spacing={2} flexShrink={0}>
+              <Button
+                size="sm"
+                variant="outline"
+                colorScheme="blue"
+                leftIcon={<Icon as={MdVisibility} />}
+                onClick={() => onPreview(file)}
+              >
+                Preview
+              </Button>
               <Button
                 size="sm"
                 variant="outline"

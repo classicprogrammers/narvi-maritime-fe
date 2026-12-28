@@ -186,3 +186,4 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 
 - `GET /api/shipping/orders?destination_type=` (backend confirmed): `port_country` | `city_country` | `airport_country` | `country` | `empty` | `not_empty`, comma lists allowed; works with all filters and pagination; invalid value = 400. On staging with the next backend deploy.
 - `GET /api/shipping/orders?exclude_done=cancelled` (backend confirmed 2026-12-23): comma list, applied before pagination, combines with all filters; orders with an empty status are still returned; unknown value = 400. To show cancelled send `done=cancelled` without it (both together return nothing). The SO list and its export send it by default.
+- Invoice pay in full (backend confirmed): `POST /api/ledger/invoice/bulk-update` accepts `values.pay_balance: true` with `date_paid` and sets Client Amount Paid to the full invoice amount of each line. Never sent with `client_amount_paid`.
