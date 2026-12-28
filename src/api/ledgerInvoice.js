@@ -218,6 +218,7 @@ export const getLedgerInvoiceSummary = async ({ filters, ids } = {}) => {
     by_currency: Array.isArray(payload.by_currency) ? payload.by_currency : [],
     total_usd_amount: Number(payload.total_usd_amount) || 0,
     total_usd_balance: Number(payload.total_usd_balance) || 0,
+    total_bank_change_usd: Number(payload.total_bank_change_usd) || 0,
     mixed_currencies: Boolean(payload.mixed_currencies),
   };
 };

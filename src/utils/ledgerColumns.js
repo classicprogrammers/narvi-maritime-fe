@@ -66,6 +66,16 @@ export const withRequiredColumns = (columns, localColumns, requiredKeys) => {
   return result;
 };
 
+// Put column `key` straight after the first of `afterKeys` present, wherever the server sent it.
+// Unchanged when the column or every anchor is missing.
+export const placeColumnAfter = (columns, key, afterKeys) => {
+  const moved = columns.find((col) => col.key === key);
+  const rest = columns.filter((col) => col.key !== key);
+  const at = rest.findIndex((col) => afterKeys.includes(col.key));
+  if (!moved || at === -1) return columns;
+  return [...rest.slice(0, at + 1), moved, ...rest.slice(at + 1)];
+};
+
 // Cost DB list order requested by the client. Columns the server sends that are not listed here keep their relative
 // order and go after "Invoice File". SO Agent and the second "SO Created" column are not shown.
 export const COST_LIST_ORDER = [
@@ -165,8 +175,8 @@ export const INVOICE_COLUMNS = [
   { key: "client_amount_paid", label: "Client Amount Paid", sortKey: "client_amount_paid", type: "number", minW: "130px" },
   { key: "invoice_balance", label: "Invoice Balance", sortKey: "invoice_balance", type: "number", minW: "120px" },
   { key: "invoice_balance_usd", label: "Invoice Balance USD", type: "number", minW: "130px" },
-  { key: "bank_change_usd", label: "Bank Change USD", type: "number", minW: "120px" },
   { key: "payment_status", label: "Payment Status", sortKey: "payment_status", type: "badge", minW: "110px", covers: ["payment_status_label"] },
+  { key: "bank_change_usd", label: "Bank Charges USD", type: "number", minW: "120px" },
   { key: "gst_output_tax", label: "GST Output Tax", type: "text", minW: "110px" },
   { key: "gst_out_amount", label: "GST Out Amount", type: "number", minW: "120px" },
   { key: "invoice_soa", label: "Invoice SOA", type: "bool", minW: "100px" },
@@ -197,8 +207,8 @@ const INVOICE_LIST_COMPACT = {
   client_amount_paid: { label: "Amt Paid", minW: "90px" },
   invoice_balance: { label: "Balance", minW: "90px" },
   invoice_balance_usd: { label: "Balance USD", minW: "90px" },
-  bank_change_usd: { label: "Bank Chg USD", minW: "90px" },
   payment_status: { label: "Pay Status", minW: "90px" },
+  bank_change_usd: { label: "Bank Charges", minW: "110px" },
   gst_output_tax: { label: "GST Tax", minW: "80px" },
   gst_out_amount: { label: "GST", minW: "70px" },
   invoice_soa: { label: "SOA", minW: "60px" },
@@ -244,7 +254,7 @@ export const INVOICE_TABLE_ENTRY_COLUMNS = [
   { key: "date_due", label: "Date Due", type: "due", minW: "140px" },
   { key: "date_paid", label: "Date Paid", type: "date", minW: "140px" },
   { key: "client_amount_paid", label: "Client Amount Paid", type: "number", minW: "130px" },
-  { key: "bank_change_usd", label: "Bank Change USD", type: "number", minW: "120px" },
+  { key: "bank_change_usd", label: "Bank Charges USD", type: "number", minW: "120px" },
   { key: "gst_output_tax", label: "GST Output Tax", type: "gst", minW: "130px" },
   { key: "gst_out_amount", label: "GST Out Amount", type: "number", minW: "120px" },
   { key: "invoice_soa", label: "Invoice SOA", type: "bool", minW: "100px" },

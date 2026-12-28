@@ -1273,7 +1273,7 @@ export default function InvoiceFormPage() {
                 </FormControl>
 
                 <FormControl>
-                  <FormLabel {...fieldLabelProps}>Bank Change USD</FormLabel>
+                  <FormLabel {...fieldLabelProps}>Bank Charges USD</FormLabel>
                   <Input
                     type="number"
                     step="any"

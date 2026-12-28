@@ -5,6 +5,7 @@ import { formatCostNumber } from "../cost/ledgerCostUtils";
 
 // Totals for the Invoice DB list filters (narrowed to the ticked rows when there are any): invoice count,
 // total USD amount and balance, plus one line per currency (paid is only stored in the invoice currency).
+// Bank Charges get their own column only when the matching invoices have any.
 // Reloads whenever the filters or the selection change.
 export default function InvoiceSelectionSummary({ ids, filters, hasFilters, borderColor }) {
   const [summary, setSummary] = useState(null);
@@ -41,6 +42,8 @@ export default function InvoiceSelectionSummary({ ids, filters, hasFilters, bord
 
   if (!isActive) return null;
 
+  const hasBankCharges = Boolean(summary?.total_bank_change_usd);
+
   return (
     <Box px={4} py={3} borderBottom="1px" borderColor={borderColor} fontSize="sm">
       <Flex align="center" gap={2} mb={1}>
@@ -61,6 +64,7 @@ export default function InvoiceSelectionSummary({ ids, filters, hasFilters, bord
                   <Th isNumeric>Balance</Th>
                   <Th isNumeric>USD amount</Th>
                   <Th isNumeric>USD balance</Th>
+                  {hasBankCharges && <Th isNumeric>Bank Charges USD</Th>}
                 </Tr>
               </Thead>
               <Tbody>
@@ -75,6 +79,7 @@ export default function InvoiceSelectionSummary({ ids, filters, hasFilters, bord
                     <Td isNumeric>{formatCostNumber(line.invoice_balance, 2)}</Td>
                     <Td isNumeric>{formatCostNumber(line.usd_amount, 2)}</Td>
                     <Td isNumeric>{formatCostNumber(line.usd_balance, 2)}</Td>
+                    {hasBankCharges && <Td isNumeric>{formatCostNumber(line.bank_change_usd, 2)}</Td>}
                   </Tr>
                 ))}
               </Tbody>
@@ -94,6 +99,11 @@ export default function InvoiceSelectionSummary({ ids, filters, hasFilters, bord
                   <Td isNumeric fontWeight="700">
                     {formatCostNumber(summary.total_usd_balance, 2)}
                   </Td>
+                  {hasBankCharges && (
+                    <Td isNumeric fontWeight="700">
+                      {formatCostNumber(summary.total_bank_change_usd, 2)}
+                    </Td>
+                  )}
                 </Tr>
               </Tfoot>
             </Table>

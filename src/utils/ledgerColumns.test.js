@@ -1,4 +1,5 @@
 import {
+  placeColumnAfter,
   withRequiredColumns,
   COST_COLUMNS,
   INVOICE_COLUMNS,
@@ -218,5 +219,29 @@ describe("withRequiredColumns", () => {
   test("leaves a column the server sent where it is", () => {
     const server = [{ key: "c", label: "Server label" }, { key: "a" }];
     expect(withRequiredColumns(server, local, ["c"])).toEqual(server);
+  });
+});
+
+describe("placeColumnAfter", () => {
+  const keys = (columns) => columns.map((col) => col.key);
+
+  test("moves the column straight after the anchor", () => {
+    const columns = [{ key: "bank" }, { key: "status" }, { key: "remarks" }];
+    expect(keys(placeColumnAfter(columns, "bank", ["status"]))).toEqual(["status", "bank", "remarks"]);
+  });
+
+  test("uses whichever anchor the list has", () => {
+    const columns = [{ key: "bank" }, { key: "status_label" }, { key: "remarks" }];
+    expect(keys(placeColumnAfter(columns, "bank", ["status", "status_label"]))).toEqual([
+      "status_label",
+      "bank",
+      "remarks",
+    ]);
+  });
+
+  test("leaves the list alone when a column is missing", () => {
+    const columns = [{ key: "status" }, { key: "remarks" }];
+    expect(placeColumnAfter(columns, "bank", ["status"])).toBe(columns);
+    expect(placeColumnAfter(columns, "remarks", ["bank"])).toBe(columns);
   });
 });

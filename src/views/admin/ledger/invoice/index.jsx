@@ -41,7 +41,6 @@ import {
 } from "@chakra-ui/react";
 import {
   MdAdd,
-  MdAttachFile,
   MdClear,
   MdDateRange,
   MdBlock,
@@ -56,10 +55,14 @@ import {
   bulkUpdateLedgerInvoices,
   cancelLedgerInvoice,
   getLedgerInvoiceById,
+  downloadLedgerInvoiceFileApi,
   getLedgerInvoices,
+  uploadLedgerInvoiceFiles,
 } from "api/ledgerInvoice";
+import LedgerInvoiceFilesCell from "components/ledger/LedgerInvoiceFilesCell";
+import { filesToShippingAttachments } from "utils/shippingOrderAttachments";
 import { useInvoiceFilePreview } from "hooks/useLedgerFilePreview";
-import { invoiceFilesOf } from "utils/ledgerEconomy";
+import { invoiceFilesOf, saveDownloadedFile } from "utils/ledgerEconomy";
 import InvoiceSelectionSummary from "./InvoiceSelectionSummary";
 import { useMasterData } from "hooks/useMasterData";
 import useLedgerIssuerOptions from "hooks/useLedgerIssuerOptions";
@@ -86,7 +89,7 @@ import {
   readLedgerEditView,
   validateEditSelection,
 } from "utils/ledgerEditNav";
-import { INVOICE_COLUMNS, mergeServerColumns, toInvoiceListColumns, withRequiredColumns } from "utils/ledgerColumns";
+import { INVOICE_COLUMNS, mergeServerColumns, placeColumnAfter, toInvoiceListColumns, withRequiredColumns } from "utils/ledgerColumns";
 import { isLedgerCancelled, SO_DONE_STATUS_OPTIONS, soDoneStatusColor, soDoneStatusLabel } from "utils/ledgerDisplay";
 import {
   buildDateRangeParams,
@@ -642,25 +645,28 @@ export default function LedgerInvoice() {
   };
 
   const { openGallery, galleryModal } = useInvoiceFilePreview();
-  const [previewLoadingId, setPreviewLoadingId] = useState(null);
 
-  // List rows do not carry the files, so the record is loaded first
-  const handlePreviewFiles = async (row) => {
-    setPreviewLoadingId(row.id);
+  const showFileError = (title, description) =>
+    toast({ title, description, status: "error", duration: 5000, isClosable: true });
+
+  const handleRowFileDownload = async (row, file) => {
     try {
-      const files = invoiceFilesOf(await getLedgerInvoiceById(row.id));
-      if (files.length) openGallery(files, row.id);
-      else toast({ title: "No invoice files uploaded", status: "info", duration: 3000, isClosable: true });
+      saveDownloadedFile(await downloadLedgerInvoiceFileApi(file, row.id), file);
     } catch (error) {
-      toast({
-        title: "Unable to load invoice files",
-        description: error?.message,
-        status: "error",
-        duration: 5000,
-        isClosable: true,
-      });
-    } finally {
-      setPreviewLoadingId(null);
+      showFileError("Download failed", error?.message || "Unable to download file.");
+    }
+  };
+
+  const handleRowFileUpload = async (row, picked) => {
+    try {
+      const attachments = await filesToShippingAttachments(picked);
+      const fileErrors = await uploadLedgerInvoiceFiles(row.id, attachments);
+      if (fileErrors.length) showFileError("Some files were not saved", fileErrors.join(" "));
+      // Only this row changes; the rest of the list stays as it is
+      const record = await getLedgerInvoiceById(row.id);
+      setRecords((prev) => prev.map((r) => (r.id === row.id ? { ...r, files: invoiceFilesOf(record) } : r)));
+    } catch (error) {
+      showFileError("Upload failed", error?.message || "Unable to upload file.");
     }
   };
 
@@ -818,19 +824,41 @@ export default function LedgerInvoice() {
   };
 
   // Grid order and labels come from the server `columns`; SO Number stays the sticky column
-  const invoiceColumns = withRequiredColumns(
-    mergeServerColumns(serverColumns, INVOICE_COLUMNS),
-    INVOICE_COLUMNS,
-    ["customer_billing_remarks"]
+  const invoiceColumns = placeColumnAfter(
+    withRequiredColumns(mergeServerColumns(serverColumns, INVOICE_COLUMNS), INVOICE_COLUMNS, [
+      "bank_change_usd",
+      "customer_billing_remarks",
+    ]),
+    "bank_change_usd",
+    // The server list names it payment_status_label, the local list payment_status
+    ["payment_status", "payment_status_label"]
   );
   // Table only: short headings, no ROE. The record view keeps every field
-  const tableColumns = toInvoiceListColumns(invoiceColumns);
+  // Invoice Files is a list-only column (the View window has its own files section)
+  const tableColumns = placeColumnAfter(
+    [...toInvoiceListColumns(invoiceColumns), { key: "files", label: "Invoice Files", type: "files", minW: "180px" }],
+    "files",
+    ["invoice_number"]
+  );
   const tableMinW =
-    SELECT_COL_W + 148 + tableColumns.reduce((sum, column) => sum + (parseInt(column.minW, 10) || 120), 0);
+    SELECT_COL_W + 108 + tableColumns.reduce((sum, column) => sum + (parseInt(column.minW, 10) || 120), 0);
 
   const renderCell = (column, row) => {
     const value = row[column.key];
     switch (column.key) {
+      case "files": {
+        const files = invoiceFilesOf(row);
+        return (
+          <LedgerInvoiceFilesCell
+            files={files}
+            inputId={`invoice-files-${row.id}`}
+            canEdit={!isLedgerCancelled(row)}
+            onPreview={(index) => openGallery(files, row.id, index)}
+            onDownload={(file) => handleRowFileDownload(row, file)}
+            onUpload={(picked) => handleRowFileUpload(row, picked)}
+          />
+        );
+      }
       case "so_number":
         return (
           <HStack spacing={2}>
@@ -1384,7 +1412,7 @@ export default function LedgerInvoice() {
                           </Th>
                         );
                       })}
-                      <Th {...thProps} position="sticky" right={0} zIndex={3} minW="148px" textAlign="center">
+                      <Th {...thProps} position="sticky" right={0} zIndex={3} minW="108px" textAlign="center">
                         Actions
                       </Th>
                     </Tr>
@@ -1448,16 +1476,6 @@ export default function LedgerInvoice() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => setViewRow(row)}
-                                />
-                              </Tooltip>
-                              <Tooltip label="Preview invoice files" hasArrow>
-                                <IconButton
-                                  aria-label="Preview invoice files"
-                                  icon={<MdAttachFile />}
-                                  size="sm"
-                                  variant="outline"
-                                  isLoading={previewLoadingId === row.id}
-                                  onClick={() => handlePreviewFiles(row)}
                                 />
                               </Tooltip>
                               {!isLedgerCancelled(row) && (

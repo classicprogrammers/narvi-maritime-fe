@@ -143,6 +143,7 @@ describe("invoice summary", () => {
         by_currency: [{ currency: "USD", count: 2, usd_amount: 10, usd_balance: 4 }],
         total_usd_amount: 10,
         total_usd_balance: 4,
+        total_bank_change_usd: 3.5,
         mixed_currencies: false,
       },
     });
@@ -151,6 +152,7 @@ describe("invoice summary", () => {
     expect(res.count).toBe(2);
     expect(res.total_usd_amount).toBe(10);
     expect(res.total_usd_balance).toBe(4);
+    expect(res.total_bank_change_usd).toBe(3.5);
     expect(res.by_currency).toHaveLength(1);
   });
 
