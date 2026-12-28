@@ -89,7 +89,7 @@ import {
   readLedgerEditView,
   validateEditSelection,
 } from "utils/ledgerEditNav";
-import { INVOICE_COLUMNS, mergeServerColumns, placeColumnAfter, toInvoiceListColumns, withRequiredColumns } from "utils/ledgerColumns";
+import { INVOICE_COLUMNS, mergeServerColumns, moveColumnsToEnd, placeColumnAfter, toInvoiceListColumns, withRequiredColumns } from "utils/ledgerColumns";
 import { isLedgerCancelled, SO_DONE_STATUS_OPTIONS, soDoneStatusColor, soDoneStatusLabel } from "utils/ledgerDisplay";
 import {
   buildDateRangeParams,
@@ -834,11 +834,11 @@ export default function LedgerInvoice() {
     ["payment_status", "payment_status_label"]
   );
   // Table only: short headings, no ROE. The record view keeps every field
-  // Invoice Files is a list-only column (the View window has its own files section)
-  const tableColumns = placeColumnAfter(
+  // Invoice Files is a list-only column (the View window has its own files section). It and Issued By go last,
+  // as on Cost DB
+  const tableColumns = moveColumnsToEnd(
     [...toInvoiceListColumns(invoiceColumns), { key: "files", label: "Invoice Files", type: "files", minW: "180px" }],
-    "files",
-    ["invoice_number"]
+    ["files", "issued_by"]
   );
   const tableMinW =
     SELECT_COL_W + 108 + tableColumns.reduce((sum, column) => sum + (parseInt(column.minW, 10) || 120), 0);

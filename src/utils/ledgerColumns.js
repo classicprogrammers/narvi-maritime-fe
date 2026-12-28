@@ -76,6 +76,12 @@ export const placeColumnAfter = (columns, key, afterKeys) => {
   return [...rest.slice(0, at + 1), moved, ...rest.slice(at + 1)];
 };
 
+// Put the columns named in `keys` last, in that order; missing ones are skipped
+export const moveColumnsToEnd = (columns, keys) => [
+  ...columns.filter((col) => !keys.includes(col.key)),
+  ...keys.map((key) => columns.find((col) => col.key === key)).filter(Boolean),
+];
+
 // Cost DB list order requested by the client. Columns the server sends that are not listed here keep their relative
 // order and go after "Invoice File". SO Agent and the second "SO Created" column are not shown.
 export const COST_LIST_ORDER = [

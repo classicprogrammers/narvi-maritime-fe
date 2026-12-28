@@ -1,4 +1,5 @@
 import {
+  moveColumnsToEnd,
   placeColumnAfter,
   withRequiredColumns,
   COST_COLUMNS,
@@ -243,5 +244,17 @@ describe("placeColumnAfter", () => {
     const columns = [{ key: "status" }, { key: "remarks" }];
     expect(placeColumnAfter(columns, "bank", ["status"])).toBe(columns);
     expect(placeColumnAfter(columns, "remarks", ["bank"])).toBe(columns);
+  });
+});
+
+describe("moveColumnsToEnd", () => {
+  test("puts the named columns last in the given order and skips missing ones", () => {
+    const columns = [{ key: "issued_by" }, { key: "a" }, { key: "files" }, { key: "b" }];
+    expect(moveColumnsToEnd(columns, ["files", "issued_by", "none"]).map((col) => col.key)).toEqual([
+      "a",
+      "b",
+      "files",
+      "issued_by",
+    ]);
   });
 });
