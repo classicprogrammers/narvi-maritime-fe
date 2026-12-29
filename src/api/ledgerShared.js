@@ -50,8 +50,9 @@ export const previewLedgerDueDate = async ({ partner_id, date }) => {
   };
 };
 
-export const getLedgerAgentOptions = async ({ q = "", limit = 30 } = {}) => {
-  const response = await api.post("/api/ledger/agent/options", { q, limit });
+export const getLedgerAgentOptions = async ({ q = "", limit = 30, costDbOnly = false } = {}) => {
+  const body = { q, limit, ...(costDbOnly && { cost_db_only: true }) };
+  const response = await api.post("/api/ledger/agent/options", body);
   const data = response.data || response;
   unwrapError(data, "Failed to load agents");
   const list = [

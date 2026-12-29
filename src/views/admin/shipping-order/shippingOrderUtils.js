@@ -382,6 +382,9 @@ export function buildPayloadFromForm(data, isUpdate = false, originalData = {}, 
       return dateValue;
     };
 
+    // Unticking service boat also clears paid-by and the cost confirmation
+    const serviceBoat = getServiceBoatFormPayload(data);
+
     const fields = [
       { key: "client_id", value: data.client_id || false, originalValue: originalData.client_id || null },
       { key: "vessel_id", value: data.vessel_id || false, originalValue: originalData.vessel_id || null },
@@ -458,20 +461,20 @@ export function buildPayloadFromForm(data, isUpdate = false, originalData = {}, 
       },
       {
         key: "delivery_via_service_boat",
-        value: isDeliveryViaServiceBoat(data.delivery_via_service_boat),
+        value: serviceBoat.delivery_via_service_boat,
         originalValue: isDeliveryViaServiceBoat(originalData.delivery_via_service_boat),
       },
       {
         key: "service_boat_paid_by",
-        value: normalizeServiceBoatPaidBy(data.service_boat_paid_by) || false,
+        value: serviceBoat.service_boat_paid_by,
         originalValue: normalizeServiceBoatPaidBy(originalData.service_boat_paid_by) || null,
-        compareValue: normalizeServiceBoatPaidBy(data.service_boat_paid_by) || null,
+        compareValue: serviceBoat.service_boat_paid_by || null,
       },
       {
         key: "cost_confirmed_to_client",
-        value: isCostConfirmedToClient(data.cost_confirmed_to_client) ? "yes" : false,
+        value: serviceBoat.cost_confirmed_to_client,
         originalValue: isCostConfirmedToClient(originalData.cost_confirmed_to_client) ? "yes" : null,
-        compareValue: isCostConfirmedToClient(data.cost_confirmed_to_client) ? "yes" : null,
+        compareValue: serviceBoat.cost_confirmed_to_client || null,
       },
       {
         key: "so_delivery_date",

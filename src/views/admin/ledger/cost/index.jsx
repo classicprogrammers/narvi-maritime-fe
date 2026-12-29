@@ -98,6 +98,8 @@ import {
 } from "utils/ledgerBulkEdit";
 import {
   agentOptionLabel,
+  agentPickerLabel,
+  withAgentDbId,
   agentOptionSecondary,
   isLedgerCancelled,
   ledgerAgentLabel,
@@ -235,7 +237,7 @@ export default function LedgerCost() {
   const { refreshClients, refreshVessels, refreshDestinations, refreshCurrencies } = useMasterData();
   const savedState = useRef(readPersistedCostListState()).current;
   const agentPicker = useLedgerAgentOptions({ limit: 100 });
-  const bulkAgentPicker = useLedgerAgentOptions();
+  const bulkAgentPicker = useLedgerAgentOptions({ costDbOnly: true });
   const [clients, setClients] = useState(() => getCached(MASTER_KEYS.CLIENTS) ?? []);
   const [vessels, setVessels] = useState(() => getCached(MASTER_KEYS.VESSELS) ?? []);
   const [destinations, setDestinations] = useState(() => getCached(MASTER_KEYS.DESTINATIONS) ?? []);
@@ -764,7 +766,7 @@ export default function LedgerCost() {
       serverSideSearch
       onSearchChange={bulkAgentPicker.onSearchChange}
       isLoading={bulkAgentPicker.isLoading}
-      formatOption={agentOptionLabel}
+      formatOption={agentPickerLabel}
       renderOption={renderAgentOption}
       isDisabled={disabled}
       size="sm"
@@ -776,7 +778,7 @@ export default function LedgerCost() {
     return (
       <Box>
         <Text fontSize="sm" fontWeight="600" color={labelColor}>
-          {agentOptionLabel(option)}
+          {agentPickerLabel(option)}
         </Text>
         {agentOptionSecondary(option) ? (
           <Text fontSize="xs" color={mutedColor} noOfLines={1}>
@@ -1357,9 +1359,9 @@ export default function LedgerCost() {
                     serverSideSearch
                     onSearchChange={agentPicker.onSearchChange}
                     isLoading={agentPicker.isLoading}
-                    formatOption={agentOptionLabel}
+                    formatOption={agentPickerLabel}
                     renderOption={renderAgentOption}
-                    fallbackDisplay={agentLabel}
+                    fallbackDisplay={withAgentDbId(agentLabel, agentId)}
                     {...controlProps}
                   />
                 </FormControl>

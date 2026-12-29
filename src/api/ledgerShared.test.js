@@ -59,3 +59,11 @@ describe("formatIdsParam", () => {
     expect(formatIdsParam([])).toBe("");
   });
 });
+
+describe("getLedgerAgentOptions cost_db_only", () => {
+  test("is sent only for Cost DB pickers", async () => {
+    api.post.mockResolvedValue({ data: { status: "success", data: [] } });
+    await getLedgerAgentOptions({ q: "jady", costDbOnly: true });
+    expect(api.post).toHaveBeenLastCalledWith("/api/ledger/agent/options", { q: "jady", limit: 30, cost_db_only: true });
+  });
+});

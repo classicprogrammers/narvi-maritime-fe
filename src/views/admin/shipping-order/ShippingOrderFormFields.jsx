@@ -560,6 +560,7 @@ export default function ShippingOrderFormFields({
               setFormData((prev) => ({
                 ...prev,
                 delivery_via_service_boat: e.target.checked,
+                ...(e.target.checked ? null : { service_boat_paid_by: "", cost_confirmed_to_client: "" }),
               }));
             }}
           >

@@ -39,6 +39,8 @@ import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import { COST_TABLE_EDIT_COLUMNS } from "utils/ledgerColumns";
 import {
   agentOptionLabel,
+  agentPickerLabel,
+  withAgentDbId,
   agentOptionSecondary,
   isLedgerCancelled,
   ledgerAgentLabel,
@@ -131,7 +133,7 @@ export default function CostEditTablePage() {
   const history = useHistory();
   const location = useLocation();
   const { refreshCurrencies } = useMasterData();
-  const agents = useLedgerAgentOptions();
+  const agents = useLedgerAgentOptions({ costDbOnly: true });
   const issuers = useLedgerIssuerOptions();
   const { pin: pinIssuer } = issuers;
   const [{ ids, truncated }] = useState(() => parseEditIds(location.search));
@@ -282,7 +284,9 @@ export default function CostEditTablePage() {
 
   const agentLabelFor = (row) => {
     const match = agents.options.find((a) => String(a.id) === String(row.values.agent_id));
-    return match ? agentOptionLabel(match) : ledgerAgentLabel(row.record) || getMany2oneName(row.record?.agent_id);
+    return match
+      ? agentPickerLabel(match)
+      : withAgentDbId(ledgerAgentLabel(row.record) || getMany2oneName(row.record?.agent_id), row.values.agent_id);
   };
 
   const currencyLabelFor = (id) => {
@@ -404,12 +408,12 @@ export default function CostEditTablePage() {
             serverSideSearch
             onSearchChange={agents.onSearchChange}
             isLoading={agents.isLoading}
-            formatOption={agentOptionLabel}
+            formatOption={agentPickerLabel}
             fallbackDisplay={agentLabelFor(row)}
             renderOption={(opt) => (
               <Box>
                 <Text fontSize="sm" fontWeight="600" color={labelColor}>
-                  {agentOptionLabel(opt)}
+                  {agentPickerLabel(opt)}
                 </Text>
                 {agentOptionSecondary(opt) ? (
                   <Text fontSize="xs" color={muted} noOfLines={1}>

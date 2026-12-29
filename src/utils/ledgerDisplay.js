@@ -35,6 +35,14 @@ export const agentOptionLabel = (opt) =>
   clean(opt?.name) ||
   (opt?.id != null ? `Agent ${opt.id}` : "");
 
+// Cost DB pickers add the DB ID, so records of the same agent can be told apart
+export const withAgentDbId = (label, id) => {
+  const text = clean(label);
+  return text && clean(id) ? `${text} · DB ${clean(id)}` : text;
+};
+
+export const agentPickerLabel = (opt) => withAgentDbId(agentOptionLabel(opt), opt?.id);
+
 // Smaller second line: the agent code when it differs from the label (company name is not shown)
 export const agentOptionSecondary = (opt) => {
   const code = clean(opt?.agent_code);

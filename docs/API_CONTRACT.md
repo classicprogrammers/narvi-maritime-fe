@@ -187,3 +187,9 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 - `GET /api/shipping/orders?destination_type=` (backend confirmed): `port_country` | `city_country` | `airport_country` | `country` | `empty` | `not_empty`, comma lists allowed; works with all filters and pagination; invalid value = 400. On staging with the next backend deploy.
 - `GET /api/shipping/orders?exclude_done=cancelled` (backend confirmed 2026-12-23): comma list, applied before pagination, combines with all filters; orders with an empty status are still returned; unknown value = 400. To show cancelled send `done=cancelled` without it (both together return nothing). The SO list and its export send it by default.
 - Invoice pay in full (backend confirmed): `POST /api/ledger/invoice/bulk-update` accepts `values.pay_balance: true` with `date_paid` and sets Client Amount Paid to the full invoice amount of each line. Never sent with `client_amount_paid`.
+
+## Cost DB agents: `use_in_cost_db` (confirmed by backend 2026-12-29)
+- Agents have a yes/no field `use_in_cost_db` (default true): accepted by `/api/agent/register` and `/api/agent/update`, returned by `/api/agent/get`, `/api/agents` and `POST /api/ledger/agent/options`.
+- `POST /api/ledger/agent/options` accepts optional `cost_db_only: true` (ticked agents only). Sent by the Cost DB booking pickers only, not the Shipping Order picker or list filters.
+- Cost create, update and bulk update return an error message (shown as is) when the agent is not ticked. A cost already on an unticked agent can still be edited if its agent is unchanged.
+- The options search is a "starts with" match on Agent ID and name, not on the database id.

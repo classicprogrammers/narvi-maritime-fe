@@ -6,7 +6,8 @@ const DEBOUNCE_MS = 250;
 
 // Agent picker data for the ledger screens. Use with SearchableSelect serverSideSearch.
 // pin(option): keep the current value in the list even when a search does not return it.
-export default function useLedgerAgentOptions({ limit = 30 } = {}) {
+// costDbOnly: only agents ticked "Use in Cost DB" (pickers that book a cost, not filters).
+export default function useLedgerAgentOptions({ limit = 30, costDbOnly = false } = {}) {
   const [fetched, setFetched] = useState([]);
   const [pinned, setPinned] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -20,7 +21,7 @@ export default function useLedgerAgentOptions({ limit = 30 } = {}) {
     setIsLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const list = await getLedgerAgentOptions({ q: query.trim(), limit });
+        const list = await getLedgerAgentOptions({ q: query.trim(), limit, costDbOnly });
         if (requestId !== requestIdRef.current) return;
         setFetched(rankAgentOptionsByPrefix(list, query));
         setError(null);
@@ -32,7 +33,7 @@ export default function useLedgerAgentOptions({ limit = 30 } = {}) {
       }
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [query, limit, retryTick]);
+  }, [query, limit, costDbOnly, retryTick]);
 
   const onSearchChange = useCallback((text) => setQuery(String(text ?? "")), []);
   const retry = useCallback(() => setRetryTick((n) => n + 1), []);

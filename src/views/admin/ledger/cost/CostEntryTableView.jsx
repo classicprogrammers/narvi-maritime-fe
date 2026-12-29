@@ -12,6 +12,7 @@ import useLedgerIssuerOptions from "hooks/useLedgerIssuerOptions";
 import { COST_TABLE_ENTRY_COLUMNS } from "utils/ledgerColumns";
 import {
   agentOptionLabel,
+  agentPickerLabel,
   agentOptionSecondary,
   soDoneStatusColor,
   soDoneStatusLabel,
@@ -153,7 +154,7 @@ export default function CostEntryTableView({ currencies }) {
   const [isLoadingSo, setIsLoadingSo] = useState(false);
   const soGenRef = useRef(0);
   const soTimerRef = useRef(null);
-  const agents = useLedgerAgentOptions();
+  const agents = useLedgerAgentOptions({ costDbOnly: true });
   const issuers = useLedgerIssuerOptions();
   const inputBg = useColorModeValue("white", "gray.700");
   const muted = useColorModeValue("gray.500", "gray.400");
@@ -240,7 +241,7 @@ export default function CostEntryTableView({ currencies }) {
 
   const agentLabelFor = (id) => {
     const match = agents.options.find((a) => String(a.id) === String(id));
-    return match ? agentOptionLabel(match) : "";
+    return match ? agentPickerLabel(match) : "";
   };
 
   const currencyLabelFor = (id) => {
@@ -297,11 +298,11 @@ export default function CostEntryTableView({ currencies }) {
             serverSideSearch
             onSearchChange={agents.onSearchChange}
             isLoading={agents.isLoading}
-            formatOption={agentOptionLabel}
+            formatOption={agentPickerLabel}
             renderOption={(opt) => (
               <Box>
                 <Text fontSize="sm" fontWeight="600" color={labelColor}>
-                  {agentOptionLabel(opt)}
+                  {agentPickerLabel(opt)}
                 </Text>
                 {agentOptionSecondary(opt) ? (
                   <Text fontSize="xs" color={muted} noOfLines={1}>

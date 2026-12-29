@@ -112,6 +112,7 @@ const INITIAL_FORM_DATA = {
     payment_term: "",
     type_client: "",
     currency_id: "",
+    use_in_cost_db: true,
     attachments: [], // Array of { filename, mimetype, datas } for new uploads
     attachment_to_delete: [], // Array of attachment IDs to delete (for updates)
     existingAttachments: [], // Array of existing attachments from API { id, filename, mimetype }
@@ -667,6 +668,7 @@ function VendorRegistration() {
                 payment_term: vendorData.payment_term || "",
                 type_client: vendorData.type_client || "",
                 currency_id: vendorData.currency_id?.id ?? (vendorData.currency_id || ""),
+                use_in_cost_db: vendorData.use_in_cost_db !== false,
                 attachments: [], // New uploads
                 attachment_to_delete: [], // IDs to delete
                 existingAttachments: Array.isArray(vendorData.attachments) ? vendorData.attachments.map(att => ({
@@ -1865,6 +1867,20 @@ function VendorRegistration() {
                                                 displayKey="name"
                                                 valueKey="id"
                                                 bg={isEditMode ? editModeBg : undefined}
+                                            />
+                                        </Box>
+                                    </Box>
+
+                                    {/* LEFT empty / RIGHT: Use in Cost DB */}
+                                    <Box px={4} py={2} borderColor={borderLight} borderRight={{ base: "none", md: `1px solid ${borderLight}` }}></Box>
+                                    <Box px={4} py={2} borderColor={borderLight} display="flex" justifyContent="space-between" alignItems="center" gap={2}>
+                                        <Text fontSize="sm" fontWeight="600" textTransform="uppercase" color={textColorSecondary}>Use in Cost DB</Text>
+                                        <Box w={gridInputWidth}>
+                                            <Checkbox
+                                                aria-label="Use in Cost DB"
+                                                isChecked={formData.use_in_cost_db !== false}
+                                                onChange={(e) => handleInputChange("use_in_cost_db", e.target.checked)}
+                                                colorScheme="blue"
                                             />
                                         </Box>
                                     </Box>
