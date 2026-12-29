@@ -112,12 +112,6 @@ export const getSoAgent = (source) => {
   return { id, name: getMany2oneName(raw) || source?.so_agent || "" };
 };
 
-// True only when the SO and the cost both have an agent and they differ.
-export const isSoAgentMismatch = (soAgent, costAgentId) => {
-  if (!soAgent || costAgentId == null || costAgentId === "") return false;
-  return String(soAgent.id) !== String(costAgentId);
-};
-
 export const toDateOnly = (value) => {
   if (value == null || value === false || value === "") return "";
   const text = String(value).trim();

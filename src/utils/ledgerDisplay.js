@@ -43,6 +43,10 @@ export const withAgentDbId = (label, id) => {
 
 export const agentPickerLabel = (opt) => withAgentDbId(agentOptionLabel(opt), opt?.id);
 
+// Shown by the Cost DB booking pickers when a search finds no approved agent
+export const COST_AGENT_NOT_FOUND =
+  'Not found. Add the Agent in Contacts > Agents and tick "Use in Cost DB".';
+
 // Smaller second line: the agent code when it differs from the label (company name is not shown)
 export const agentOptionSecondary = (opt) => {
   const code = clean(opt?.agent_code);

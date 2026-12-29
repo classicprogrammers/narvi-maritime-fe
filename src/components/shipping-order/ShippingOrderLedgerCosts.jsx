@@ -97,11 +97,6 @@ export default function ShippingOrderLedgerCosts({ soId, title = "Booked cost (M
                   {columns.map((c) => (
                     <Td key={c.key} isNumeric={c.type === "number"}>
                       {ledgerViewValue(c, r) || "-"}
-                      {c.key === "agent_label" && r.so_agent_mismatch === true ? (
-                        <Badge ml={2} colorScheme="orange" variant="subtle" textTransform="none">
-                          Differs from SO agent
-                        </Badge>
-                      ) : null}
                     </Td>
                   ))}
                 </Tr>

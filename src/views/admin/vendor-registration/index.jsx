@@ -112,7 +112,7 @@ const INITIAL_FORM_DATA = {
     payment_term: "",
     type_client: "",
     currency_id: "",
-    use_in_cost_db: true,
+    use_in_cost_db: false, // ticked by hand for each approved agent (client)
     attachments: [], // Array of { filename, mimetype, datas } for new uploads
     attachment_to_delete: [], // Array of attachment IDs to delete (for updates)
     existingAttachments: [], // Array of existing attachments from API { id, filename, mimetype }
@@ -668,7 +668,7 @@ function VendorRegistration() {
                 payment_term: vendorData.payment_term || "",
                 type_client: vendorData.type_client || "",
                 currency_id: vendorData.currency_id?.id ?? (vendorData.currency_id || ""),
-                use_in_cost_db: vendorData.use_in_cost_db !== false,
+                use_in_cost_db: vendorData.use_in_cost_db === true,
                 attachments: [], // New uploads
                 attachment_to_delete: [], // IDs to delete
                 existingAttachments: Array.isArray(vendorData.attachments) ? vendorData.attachments.map(att => ({
@@ -1878,7 +1878,7 @@ function VendorRegistration() {
                                         <Box w={gridInputWidth}>
                                             <Checkbox
                                                 aria-label="Use in Cost DB"
-                                                isChecked={formData.use_in_cost_db !== false}
+                                                isChecked={!!formData.use_in_cost_db}
                                                 onChange={(e) => handleInputChange("use_in_cost_db", e.target.checked)}
                                                 colorScheme="blue"
                                             />

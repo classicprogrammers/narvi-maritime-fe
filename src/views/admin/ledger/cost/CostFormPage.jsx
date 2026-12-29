@@ -58,6 +58,7 @@ import { getCached, MASTER_KEYS } from "utils/masterDataCache";
 import {
   agentOptionLabel,
   agentPickerLabel,
+  COST_AGENT_NOT_FOUND,
   withAgentDbId,
   agentOptionSecondary,
   ledgerAgentLabel,
@@ -85,16 +86,13 @@ import {
   formatCostNumber,
   formatSoLabel,
   getMany2oneName,
-  getSoAgent,
   getWritableCostSignature,
   isProbablyUrl,
   isShippingStatusOrder,
-  isSoAgentMismatch,
   recordToForm,
   validateCostForm,
 } from "./ledgerCostUtils";
 import DateField from "components/forms/DateField";
-import { getLedgerAgentOptions } from "api/ledgerShared";
 import { agentCurrencyPatch } from "utils/ledgerAgentCurrency";
 
 const SO_PAGE_SIZE = 50;
@@ -190,8 +188,6 @@ export default function CostFormPage() {
   const { refreshCurrencies } = useMasterData();
   const agents = useLedgerAgentOptions({ costDbOnly: true });
   const { pin: pinAgent } = agents;
-  // The SO's agent when it is not ticked "Use in Cost DB": not pre-filled, not offered
-  const [untickedSoAgent, setUntickedSoAgent] = useState(null);
   const issuers = useLedgerIssuerOptions();
   const { pin: pinIssuer } = issuers;
   const [duplicateKey, setDuplicateKey] = useState("");
@@ -475,34 +471,14 @@ export default function CostFormPage() {
       }
       setField("sale_order_id", value);
       // Show the SO-derived read-only fields right away (the server refreshes them after save)
-      setUntickedSoAgent(null);
       if (order) {
-        // Pre-fill the cost agent from the SO's agent only when it is still empty
-        const soAgentOfOrder = getSoAgent(order);
-        if (soAgentOfOrder) pinAgent({ id: soAgentOfOrder.id, label: soAgentOfOrder.name });
         setForm((prev) => ({
           ...prev,
           ...fillCostFromShippingOrder(order),
-          ...(soAgentOfOrder && prev.agent_id === "" ? { agent_id: soAgentOfOrder.id } : null),
         }));
-        // The SO carries no currency: look the agent up to fill it
-        if (soAgentOfOrder && form.agent_id === "") {
-          getLedgerAgentOptions({ q: soAgentOfOrder.name })
-            .then((list) => {
-              const agent = list.find((a) => String(a.id) === String(soAgentOfOrder.id));
-              const unticked = agent?.use_in_cost_db === false;
-              if (unticked) setUntickedSoAgent(soAgentOfOrder);
-              setForm((prev) => {
-                if (String(prev.agent_id) !== String(soAgentOfOrder.id)) return prev;
-                if (unticked) return { ...prev, agent_id: "" };
-                return { ...prev, ...agentCurrencyPatch(prev, agent) };
-              });
-            })
-            .catch(() => {});
-        }
       }
     },
-    [setField, shippingOrders, pinAgent, form.agent_id]
+    [setField, shippingOrders]
   );
 
   const handleCurrencyChange = useCallback((value) => {
@@ -648,18 +624,11 @@ export default function CostFormPage() {
 
   const agentOptions = useMemo(
     () =>
-      agents.options
-        .filter((agent) => String(agent.id) !== String(untickedSoAgent?.id))
-        .map((agent) => ({ ...agent, name: agentOptionLabel(agent) })),
-    [agents.options, untickedSoAgent]
+      agents.options.map((agent) => ({ ...agent, name: agentOptionLabel(agent) })),
+    [agents.options]
   );
 
   // The selected SO's agent; the cost agent should normally match it (warning only, the server accepts both)
-  const soAgent = useMemo(() => {
-    const order = shippingOrders.find((item) => String(item.id) === String(form.sale_order_id));
-    return getSoAgent(order);
-  }, [shippingOrders, form.sale_order_id]);
-  const soAgentMismatch = isSoAgentMismatch(soAgent, form.agent_id);
 
   const selectedSoFallback = editingRecord
     ? getMany2oneName(editingRecord.sale_order_id) ||
@@ -1086,6 +1055,7 @@ export default function CostFormPage() {
                     serverSideSearch
                     onSearchChange={agents.onSearchChange}
                     isLoading={agents.isLoading}
+                    noOptionsText={COST_AGENT_NOT_FOUND}
                     formatOption={agentPickerLabel}
                     renderOption={(option) => (
                       <Box>
@@ -1105,31 +1075,6 @@ export default function CostFormPage() {
                   <Text fontSize="xs" color={mutedColor} mt={1}>
                     Type the start of the Agent ID or name.
                   </Text>
-                  {untickedSoAgent && form.agent_id === "" ? (
-                    <Text fontSize="xs" color="orange.500" mt={1}>
-                      This shipping order's agent {untickedSoAgent.name} is not ticked for the Cost
-                      DB. Select another agent.
-                    </Text>
-                  ) : null}
-                  {soAgentMismatch ? (
-                    <Text fontSize="xs" color="orange.500" mt={1}>
-                      This shipping order's agent is {soAgent.name || `Agent ${soAgent.id}`}, which
-                      differs from the selected agent.{" "}
-                      {String(soAgent.id) !== String(untickedSoAgent?.id) ? (
-                        <Button
-                          variant="link"
-                          size="xs"
-                          colorScheme="blue"
-                          onClick={() => {
-                            pinAgent({ id: soAgent.id, label: soAgent.name });
-                            handleAgentChange(String(soAgent.id));
-                          }}
-                        >
-                          Use SO agent
-                        </Button>
-                      ) : null}
-                    </Text>
-                  ) : null}
                   {agents.error ? (
                     <Text fontSize="xs" color="red.500" mt={1}>
                       Could not load agents.{" "}

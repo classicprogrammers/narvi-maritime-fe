@@ -46,9 +46,11 @@ export default function useLedgerAgentOptions({ limit = 30, costDbOnly = false }
   }, []);
 
   const options = useMemo(() => {
+    // While searching Cost DB agents, show only what the server found, so "not found" can appear
+    if (costDbOnly && query.trim()) return fetched;
     const ids = new Set(fetched.map((o) => String(o.id)));
     return [...fetched, ...pinned.filter((o) => !ids.has(String(o.id)))];
-  }, [fetched, pinned]);
+  }, [fetched, pinned, costDbOnly, query]);
 
   return { options, isLoading, error, onSearchChange, pin, retry };
 }

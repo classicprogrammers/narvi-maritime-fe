@@ -193,3 +193,5 @@ Per-module overrides in `draftModules.js` (`isFailure(apiName, result)`): most c
 - `POST /api/ledger/agent/options` accepts optional `cost_db_only: true` (ticked agents only). Sent by the Cost DB booking pickers only, not the Shipping Order picker or list filters.
 - Cost create, update and bulk update return an error message (shown as is) when the agent is not ticked. A cost already on an unticked agent can still be edited if its agent is unchanged.
 - The options search is a "starts with" match on Agent ID and name, not on the database id.
+- Client decision 2026-12-29: agents are NOT ticked by default (new Agent form sends `false`). Backend must still set the default and existing agents to `false`.
+- Client decision 2026-12-29: a Shipping Order has no single agent in the UI (form, detail, list filter, Cost pre-fill and mismatch notes removed). `agent_id` on the shipping order and `so_agent*` on cost rows remain in the API, unused on screen. `vsls_agent_dtls` (destination agent) stays.

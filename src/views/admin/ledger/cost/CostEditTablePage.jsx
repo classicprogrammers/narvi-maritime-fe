@@ -40,6 +40,7 @@ import { COST_TABLE_EDIT_COLUMNS } from "utils/ledgerColumns";
 import {
   agentOptionLabel,
   agentPickerLabel,
+  COST_AGENT_NOT_FOUND,
   withAgentDbId,
   agentOptionSecondary,
   isLedgerCancelled,
@@ -408,6 +409,7 @@ export default function CostEditTablePage() {
             serverSideSearch
             onSearchChange={agents.onSearchChange}
             isLoading={agents.isLoading}
+            noOptionsText={COST_AGENT_NOT_FOUND}
             formatOption={agentPickerLabel}
             fallbackDisplay={agentLabelFor(row)}
             renderOption={(opt) => (

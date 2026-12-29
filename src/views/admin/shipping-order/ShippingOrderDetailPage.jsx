@@ -443,7 +443,6 @@ export default function ShippingOrderDetailPage() {
           <DetailField label="Client">{prettyValue(order.client)}</DetailField>
           <DetailField label="Client Code">{prettyValue(order.client_code)}</DetailField>
           <DetailField label="Vessel">{prettyValue(order.vessel_name)}</DetailField>
-          <DetailField label="Agent">{prettyValue(order.agent_name)}</DetailField>
           <DetailField label="Destination type">
             {prettyValue(formatShippingOrderDestinationTypeLabel(order.destination_type))}
           </DetailField>

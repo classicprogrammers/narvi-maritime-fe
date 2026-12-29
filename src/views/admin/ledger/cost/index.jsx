@@ -99,6 +99,7 @@ import {
 import {
   agentOptionLabel,
   agentPickerLabel,
+  COST_AGENT_NOT_FOUND,
   withAgentDbId,
   agentOptionSecondary,
   isLedgerCancelled,
@@ -766,6 +767,7 @@ export default function LedgerCost() {
       serverSideSearch
       onSearchChange={bulkAgentPicker.onSearchChange}
       isLoading={bulkAgentPicker.isLoading}
+      noOptionsText={COST_AGENT_NOT_FOUND}
       formatOption={agentPickerLabel}
       renderOption={renderAgentOption}
       isDisabled={disabled}

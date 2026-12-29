@@ -13,6 +13,7 @@ import { COST_TABLE_ENTRY_COLUMNS } from "utils/ledgerColumns";
 import {
   agentOptionLabel,
   agentPickerLabel,
+  COST_AGENT_NOT_FOUND,
   agentOptionSecondary,
   soDoneStatusColor,
   soDoneStatusLabel,
@@ -298,6 +299,7 @@ export default function CostEntryTableView({ currencies }) {
             serverSideSearch
             onSearchChange={agents.onSearchChange}
             isLoading={agents.isLoading}
+            noOptionsText={COST_AGENT_NOT_FOUND}
             formatOption={agentPickerLabel}
             renderOption={(opt) => (
               <Box>
