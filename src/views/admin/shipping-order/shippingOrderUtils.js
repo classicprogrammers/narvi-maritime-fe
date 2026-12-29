@@ -290,13 +290,21 @@ export function validateShippingOrderRequiredFields(data) {
   return null;
 }
 
-/** When delivery via service boat is yes, paid-by and client cost confirmation are required. */
+/** The client cost confirmation is not asked when the service boat / launch is paid by Others. */
+export function isCostConfirmationNeeded(paidBy) {
+  return normalizeServiceBoatPaidBy(paidBy) !== "others";
+}
+
+/**
+ * When delivery via service boat is yes, paid-by is required, and so is the client
+ * cost confirmation unless paid by Others.
+ */
 export function validateShippingOrderServiceBoat(data) {
   if (!isDeliveryViaServiceBoat(data?.delivery_via_service_boat)) return null;
   if (!normalizeServiceBoatPaidBy(data?.service_boat_paid_by)) {
     return "Select whether the service boat / launch is paid by Others or Narvi.";
   }
-  if (!isCostConfirmedToClient(data?.cost_confirmed_to_client)) {
+  if (isCostConfirmationNeeded(data.service_boat_paid_by) && !isCostConfirmedToClient(data.cost_confirmed_to_client)) {
     return "Tick that the cost has been confirmed to the client.";
   }
   return null;

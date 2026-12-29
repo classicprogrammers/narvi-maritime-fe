@@ -25,7 +25,7 @@ import ShippingOrderCiplFilesField from "../../../components/shipping-order/Ship
 import { useClientVesselFilterOptions } from "../../../hooks/useClientVesselFilterOptions";
 import useLedgerAgentOptions from "../../../hooks/useLedgerAgentOptions";
 import { agentOptionLabel } from "../../../utils/ledgerDisplay";
-import { isDeliveryViaServiceBoat, resolveRelationId } from "./shippingOrderUtils";
+import { isCostConfirmationNeeded, isDeliveryViaServiceBoat, resolveRelationId } from "./shippingOrderUtils";
 import DateField from "components/forms/DateField";
 
 const DESTINATION_TYPE_OPTIONS = [
@@ -592,27 +592,29 @@ export default function ShippingOrderFormFields({
               <option value="narvi">Narvi</option>
             </Select>
           </FormControl>
-          <FormControl
-            flex="1"
-            minW="240px"
-            isRequired={isDeliveryViaServiceBoat(formData.delivery_via_service_boat)}
-            isDisabled={!isDeliveryViaServiceBoat(formData.delivery_via_service_boat)}
-            alignSelf="flex-end"
-            pb="1"
-          >
-            <Checkbox
-              isChecked={formData.cost_confirmed_to_client === "yes"}
+          {isCostConfirmationNeeded(formData.service_boat_paid_by) && (
+            <FormControl
+              flex="1"
+              minW="240px"
+              isRequired={isDeliveryViaServiceBoat(formData.delivery_via_service_boat)}
               isDisabled={!isDeliveryViaServiceBoat(formData.delivery_via_service_boat)}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  cost_confirmed_to_client: e.target.checked ? "yes" : "",
-                }))
-              }
+              alignSelf="flex-end"
+              pb="1"
             >
-              Cost been confirmed to the client
-            </Checkbox>
-          </FormControl>
+              <Checkbox
+                isChecked={formData.cost_confirmed_to_client === "yes"}
+                isDisabled={!isDeliveryViaServiceBoat(formData.delivery_via_service_boat)}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    cost_confirmed_to_client: e.target.checked ? "yes" : "",
+                  }))
+                }
+              >
+                Cost been confirmed to the client
+              </Checkbox>
+            </FormControl>
+          )}
         </Flex>
       </Box>
 

@@ -61,6 +61,7 @@ import {
   formatShippingOrderDisplayDate,
   formatShippingOrderStatusColor,
   formatShippingOrderStatusLabel,
+  isCostConfirmationNeeded,
   isCostConfirmedToClient,
   isDeliveryViaServiceBoat,
   normalizeOrder,
@@ -464,9 +465,11 @@ export default function ShippingOrderDetailPage() {
           <DetailField label="Service boat / launch paid by">
             {prettyValue(formatServiceBoatPaidByLabel(order.service_boat_paid_by))}
           </DetailField>
-          <DetailField label="Cost confirmed to the client">
-            {isCostConfirmedToClient(order.cost_confirmed_to_client) ? "Yes" : "No"}
-          </DetailField>
+          {isCostConfirmationNeeded(order.service_boat_paid_by) && (
+            <DetailField label="Cost confirmed to the client">
+              {isCostConfirmedToClient(order.cost_confirmed_to_client) ? "Yes" : "No"}
+            </DetailField>
+          )}
           <DetailField label="Package link">
             {packageUrl ? (
               <Link href={packageUrl} isExternal color="blue.500">

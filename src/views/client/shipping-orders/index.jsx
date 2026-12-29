@@ -44,7 +44,7 @@ import { readQuotations } from "utils/soQuotations";
 import ShippingOrderLedgerInvoices from "components/shipping-order/ShippingOrderLedgerInvoices";
 import { readEconomy } from "utils/ledgerEconomy";
 import { useStockAttachmentsGallery } from "hooks/useStockAttachmentsGallery";
-import { formatShippingOrderDestinationDisplay, formatServiceBoatPaidByLabel, isDeliveryViaServiceBoat, isCostConfirmedToClient, normalizeOrder, toDateOnly } from "views/admin/shipping-order/shippingOrderUtils";
+import { formatShippingOrderDestinationDisplay, formatServiceBoatPaidByLabel, isDeliveryViaServiceBoat, isCostConfirmationNeeded, isCostConfirmedToClient, normalizeOrder, toDateOnly } from "views/admin/shipping-order/shippingOrderUtils";
 import { getRowClientName } from "utils/portalClients";
 import { usePortalClient } from "views/client/PortalClientContext";
 import { resolveShippingOrderDownloadFilename } from "utils/shippingOrderAttachments";
@@ -1332,9 +1332,11 @@ function ClientShippingOrders() {
                   <ReadOnlyDetailField label="Service boat / Launch paid by">
                     {formatServiceBoatPaidByLabel(stockModal.order.service_boat_paid_by) || "—"}
                   </ReadOnlyDetailField>
-                  <ReadOnlyDetailField label="Cost been confirmed to the client">
-                    {isCostConfirmedToClient(stockModal.order.cost_confirmed_to_client) ? "Yes" : "—"}
-                  </ReadOnlyDetailField>
+                  {isCostConfirmationNeeded(stockModal.order.service_boat_paid_by) && (
+                    <ReadOnlyDetailField label="Cost been confirmed to the client">
+                      {isCostConfirmedToClient(stockModal.order.cost_confirmed_to_client) ? "Yes" : "—"}
+                    </ReadOnlyDetailField>
+                  )}
                   <ReadOnlyDetailField label="SO Delivery Date">
                     {formatDate(stockModal.order.so_delivery_date)}
                   </ReadOnlyDetailField>
