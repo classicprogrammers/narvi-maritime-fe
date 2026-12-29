@@ -2,11 +2,13 @@ import React, { useMemo } from "react";
 import { Box, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr, useColorModeValue } from "@chakra-ui/react";
 import DashboardPanel from "components/ledger/dashboards/DashboardPanel";
 import DashboardChart from "components/ledger/dashboards/DashboardChart";
+import RegionClientTable from "components/ledger/dashboards/RegionClientTable";
 import useLedgerDashboard from "hooks/useLedgerDashboard";
 import { getDashboardRegionSales } from "api/ledgerDashboard";
 import { formatDashboardMoney } from "views/admin/default/dashboardUtils";
 import { fyLabel, fyMonthKeys } from "utils/ledgerDashboardPeriod";
 import { buildRegionLineOptions, fillBuckets } from "utils/ledgerDashboardData";
+import { buildClientPivot } from "utils/ledgerRegionClients";
 import { buildUnassignedNote, buildUndatedNote, teamMemberLine } from "utils/ledgerDashboardTeams";
 
 const MONTH_LABELS = ["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb"];
@@ -15,7 +17,21 @@ const REGION_TITLES = { singapore: "Team Singapore", greece: "Team Greece", toge
 const RULE_CAPTION =
   "Sales invoices by Invoice date, grouped by the PIC on the shipping order. Cancelled and Bunker invoices are not included.";
 
-// One region -> { fys: [{ fy, label, values[12], total }], monthTotals[12], grandTotal }
+// One or more regions (added together) -> one client x month pivot per FY that has the breakdown.
+const buildClientViews = (regions, fys) =>
+  fys.flatMap((fy) => {
+    const years = regions
+      .map((region) => (region?.years || []).find((item) => Number(item.fy) === Number(fy)))
+      .filter((year) => year?.clients);
+    if (!years.length) return [];
+    const pivot = buildClientPivot(
+      years.map((year) => year.clients),
+      fyMonthKeys(fy)
+    );
+    return [{ fy, label: years[0].label || fyLabel(fy), ...pivot }];
+  });
+
+// One region -> { columns: [{ fy, label, values[12] }] }
 const buildRegionView = (region, fys) => {
   const years = Array.isArray(region?.years) ? region.years : [];
   const columns = fys.map((fy) => {
@@ -47,7 +63,7 @@ const combineRegions = (regions) => {
   };
 };
 
-function RegionBlock({ title, memberLine, view }) {
+function RegionBlock({ title, memberLine, view, clientViews }) {
   const muted = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const border = useColorModeValue("gray.200", "gray.700");
   const headBg = useColorModeValue("gray.50", "gray.700");
@@ -110,6 +126,9 @@ function RegionBlock({ title, memberLine, view }) {
           </Tbody>
         </Table>
       </TableContainer>
+      {clientViews.map((pivot) => (
+        <RegionClientTable key={pivot.fy} pivot={pivot} />
+      ))}
     </DashboardPanel>
   );
 }
@@ -126,11 +145,11 @@ export default function RegionSalesTab({ regionFys = [], currencyId }) {
   const views = useMemo(() => {
     const regions = Array.isArray(data?.regions) ? data.regions : [];
     return REGION_ORDER.map((key) => {
-      const region =
-        key === "together"
-          ? combineRegions(regions.filter((item) => item.key === "singapore" || item.key === "greece"))
-          : regions.find((item) => item.key === key);
-      return { key, view: buildRegionView(region, fys) };
+      const parts = regions.filter((item) =>
+        key === "together" ? item.key === "singapore" || item.key === "greece" : item.key === key
+      );
+      const region = key === "together" ? combineRegions(parts) : parts[0];
+      return { key, view: buildRegionView(region, fys), clientViews: buildClientViews(parts, fys) };
     });
   }, [data, fys]);
 
@@ -164,12 +183,13 @@ export default function RegionSalesTab({ regionFys = [], currencyId }) {
       <Text fontSize="sm" color={muted} mb={4}>
         {RULE_CAPTION}
       </Text>
-      {views.map(({ key, view }) => (
+      {views.map(({ key, view, clientViews }) => (
         <RegionBlock
           key={key}
           title={REGION_TITLES[key]}
           memberLine={teamMemberLine(key, data?.teams)}
           view={view}
+          clientViews={clientViews}
         />
       ))}
       {unassignedNote ? (

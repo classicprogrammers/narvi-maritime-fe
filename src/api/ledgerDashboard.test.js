@@ -295,6 +295,30 @@ describe("ledgerDashboard api", () => {
     expect(await getDashboardRegionSales()).toEqual({ regions: [], unassigned: { total_usd: 0 }, available_fy: null });
   });
 
+  test("region sales reads the per-client breakdown of each team, only when sent", async () => {
+    api.get.mockResolvedValue({
+      data: {
+        regions: ["singapore", "greece"],
+        fys: [
+          {
+            fy: 2026,
+            months: [{ key: "2026-03", singapore_usd: 5, greece_usd: 0 }],
+            clients: {
+              singapore: [{ client_id: 7, client: "ACME", months: [{ key: "2026-03", usd: "5" }], total_usd: 5 }],
+              greece: [],
+              unassigned: [{ client_id: 8, client: "Other", months: [], total_usd: 0 }],
+            },
+          },
+        ],
+      },
+    });
+    const [singapore, greece] = (await getDashboardRegionSales()).regions;
+    expect(singapore.years[0].clients).toEqual([{ client_id: 7, client: "ACME", months: [{ key: "2026-03", usd: 5 }] }]);
+    expect(greece.years[0].clients).toEqual([]);
+    api.get.mockResolvedValue({ data: { fys: [{ fy: 2026, months: [{ key: "2026-03", singapore_usd: 5 }] }] } });
+    expect((await getDashboardRegionSales()).regions[0].years[0]).not.toHaveProperty("clients");
+  });
+
   test("cash real response: agent / client names, false due date, agent_count / client_count", async () => {
     api.get.mockResolvedValue({
       data: {

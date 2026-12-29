@@ -293,3 +293,8 @@ Client request: Agent column gone from the SO list and its Excel export, Agent f
 
 ## Side task: Turnover previous FY shadow (2026-12-24, uncommitted)
 Client confirmed. Turnover shows last year's Sales as pale bars behind the current ones, plus previous amount and Change % (totals compare the same months). Sales only; Cost/Profit not compared. Existing dashboard/turnover endpoint (utils/ledgerDashboardCompare.js). Checked in Chrome with sample figures (this backend holds only $10).
+
+## Singapore / Greece sales by client (client, 2026-12-29, uncommitted)
+- Client x Month tables with Grand Total row/column for Singapore, Greece and both together, one per selected FY (`fys[].clients`, utils/ledgerRegionClients.js, RegionClientTable.jsx).
+- Checked in Chrome (2026-12-29) on local data: only one $10 invoice (Singapore), totals match; Greece shows the empty text.
+- Open: client's sheet is headed FirstInvDate; we use each invoice's own date. Ask which they want.

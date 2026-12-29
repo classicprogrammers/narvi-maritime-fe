@@ -415,6 +415,19 @@ const REGION_MONTH_FIELDS = [
   ["greece", "Greece", "greece_usd"],
 ];
 
+// Confirmed by backend: fys[].clients = { singapore: [...], greece: [...], unassigned: [...] }, each
+// { client_id, client, months: [{ key, usd }] (Mar..Feb), total_usd }.
+const normalizeTeamClients = (rows) =>
+  list(rows)
+    .filter(isPlainObject)
+    .map((row) => ({
+      client_id: idOrNull(row.client_id),
+      client: str(row.client),
+      months: list(row.months)
+        .filter(isPlainObject)
+        .map((m) => ({ key: str(m.key), usd: num(m.usd) })),
+    }));
+
 // Tolerant reader for the implemented shape: FY entries under `years` or `fys` (or the payload itself when it has
 // `months`), each holding months with singapore_usd / greece_usd / unassigned_usd / total_usd. The exact nesting
 // is not confirmed: an unrecognised payload gives empty regions instead of throwing.
@@ -433,6 +446,7 @@ const normalizeRegionSalesByMonth = (payload) => {
       months,
       totals: isPlainObject(entry.totals) ? entry.totals : null,
       other_pics: entry.other_pics,
+      clients: isPlainObject(entry.clients) ? entry.clients : null,
     };
   });
   const recognised = fyEntries.some((e) =>
@@ -450,6 +464,7 @@ const normalizeRegionSalesByMonth = (payload) => {
         label: e.label,
         total_usd: fyTotal ?? months.reduce((s, m) => s + m.sale_usd, 0),
         months,
+        ...(e.clients ? { clients: normalizeTeamClients(e.clients[key]) } : {}),
       };
     }),
   }));
