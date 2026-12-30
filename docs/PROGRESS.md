@@ -304,3 +304,7 @@ Client confirmed. Turnover shows last year's Sales as pale bars behind the curre
 - Backend goes first and needs a module upgrade (not just a restart). Merge staging into main only after the backend confirms live.
 - Covers invoice_soa default true, destination_type filters, region-sales clients, total_bank_change_usd, use_in_cost_db, exclude_done.
 - Confirmed: Hub 1, Hub 2 and AP Destination ids match /api/stock/list/locations.
+
+## Use in Cost DB ticked on all agents (client complaint, 2026-12-30)
+- Cause: backend field default is true, so existing agents are stored ticked. Frontend shows the tick only for true and sends false for new agents (858daa9).
+- Backend confirmed: default false, existing agents set false once at the next module upgrade (not live yet). Client had not unticked any. Frontend: empty picker message reworded.

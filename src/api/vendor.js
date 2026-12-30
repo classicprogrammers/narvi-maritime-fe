@@ -197,7 +197,7 @@ const buildAgentPayload = (agentData = {}, userId) => {
     payment_term: normalizeString(agentData.payment_term),
     type_client: normalizeString(agentData.type_client),
     is_agent: agentData.is_agent ?? true,
-    // Not sent = the server keeps it (new agents default to true)
+    // Not sent = the server keeps it (new agents default to false)
     ...(agentData.use_in_cost_db !== undefined && {
       use_in_cost_db: Boolean(agentData.use_in_cost_db),
     }),
