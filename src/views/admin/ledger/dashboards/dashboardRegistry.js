@@ -3,7 +3,7 @@ import ClientStatsTab from "./tabs/ClientStatsTab";
 import AgentsTab from "./tabs/AgentsTab";
 import { SoDestinationsTab, SoOriginsTab } from "./tabs/SoVolumeTab";
 import TurnoverTab from "./tabs/TurnoverTab";
-import RegionSalesTab from "./tabs/RegionSalesTab";
+import RegionSalesTab, { RegionClientsTab } from "./tabs/RegionSalesTab";
 import ClientTurnoverTab from "./tabs/ClientTurnoverTab";
 import SoDoneTab from "./tabs/SoDoneTab";
 import ActiveItemsTab from "./tabs/ActiveItemsTab";
@@ -18,7 +18,8 @@ export const DASHBOARD_TABS = [
   { key: "so-destinations", label: "Destinations", filter: "period", showInterval: false, needsClient: false, Component: SoDestinationsTab },
   { key: "so-origins", label: "Origins", filter: "period", showInterval: false, needsClient: false, Component: SoOriginsTab },
   { key: "turnover", supportsCurrency: true, label: "Turnover", filter: "period", supportsBasis: true, needsClient: false, Component: TurnoverTab },
-  { key: "regions", supportsCurrency: true, label: "Singapore / Greece", filter: "fyMulti", needsClient: false, Component: RegionSalesTab },
+  { key: "regions", supportsCurrency: true, label: "Singapore / Greece 1", filter: "fyMulti", needsClient: false, Component: RegionSalesTab },
+  { key: "regions-clients", supportsCurrency: true, label: "Singapore / Greece 2", filter: "fyMulti", needsClient: false, Component: RegionClientsTab },
   {
     key: "client-turnover", supportsCurrency: true,
     label: "Client Turnover",

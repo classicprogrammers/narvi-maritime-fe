@@ -297,4 +297,10 @@ Client confirmed. Turnover shows last year's Sales as pale bars behind the curre
 ## Singapore / Greece sales by client (client, 2026-12-29, uncommitted)
 - Client x Month tables with Grand Total row/column for Singapore, Greece and both together, one per selected FY (`fys[].clients`, utils/ledgerRegionClients.js, RegionClientTable.jsx).
 - Checked in Chrome (2026-12-29) on local data: only one $10 invoice (Singapore), totals match; Greece shows the empty text.
-- Open: client's sheet is headed FirstInvDate; we use each invoice's own date. Ask which they want.
+- Client asked for two tabs: Singapore / Greece 1 (monthly team totals) and 2 (client tables, `?tab=regions-clients`).
+- Client confirmed (2026-12-29): turnover counts by each invoice's own date, as built. No change needed; SO-level figures stay in SO case Done.
+
+## LIVE release order (backend, 2026-12-30)
+- Backend goes first and needs a module upgrade (not just a restart). Merge staging into main only after the backend confirms live.
+- Covers invoice_soa default true, destination_type filters, region-sales clients, total_bank_change_usd, use_in_cost_db, exclude_done.
+- Confirmed: Hub 1, Hub 2 and AP Destination ids match /api/stock/list/locations.

@@ -63,7 +63,7 @@ const combineRegions = (regions) => {
   };
 };
 
-function RegionBlock({ title, memberLine, view, clientViews }) {
+function RegionBlock({ title, memberLine, view }) {
   const muted = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const border = useColorModeValue("gray.200", "gray.700");
   const headBg = useColorModeValue("gray.50", "gray.700");
@@ -126,15 +126,35 @@ function RegionBlock({ title, memberLine, view, clientViews }) {
           </Tbody>
         </Table>
       </TableContainer>
-      {clientViews.map((pivot) => (
-        <RegionClientTable key={pivot.fy} pivot={pivot} />
-      ))}
+    </DashboardPanel>
+  );
+}
+
+// Singapore / Greece 2: the client x month tables of one team.
+function RegionClientBlock({ title, memberLine, clientViews }) {
+  const muted = useColorModeValue("secondaryGray.600", "secondaryGray.400");
+
+  return (
+    <DashboardPanel title={title} mb={6}>
+      {memberLine ? (
+        <Text fontSize="sm" color={muted}>
+          {memberLine}
+        </Text>
+      ) : null}
+      {clientViews.length ? (
+        clientViews.map((pivot) => <RegionClientTable key={pivot.fy} pivot={pivot} />)
+      ) : (
+        <Text fontSize="sm" color={muted} mt={3}>
+          The client breakdown is not available on the server yet.
+        </Text>
+      )}
     </DashboardPanel>
   );
 }
 
 // Props from the page: { period, interval, clientId, clientLabel, regionFys }. Only regionFys is used.
-export default function RegionSalesTab({ regionFys = [], currencyId }) {
+// showClients: the client tables (tab 2) instead of the monthly team charts and tables (tab 1).
+export default function RegionSalesTab({ regionFys = [], currencyId, showClients = false }) {
   const muted = useColorModeValue("secondaryGray.600", "secondaryGray.400");
   const fys = useMemo(() => [...new Set((regionFys || []).map(Number))].sort((a, b) => a - b), [regionFys]);
   const params = useMemo(() => ({ fys, currency_id: currencyId }), [fys, currencyId]);
@@ -183,15 +203,14 @@ export default function RegionSalesTab({ regionFys = [], currencyId }) {
       <Text fontSize="sm" color={muted} mb={4}>
         {RULE_CAPTION}
       </Text>
-      {views.map(({ key, view, clientViews }) => (
-        <RegionBlock
-          key={key}
-          title={REGION_TITLES[key]}
-          memberLine={teamMemberLine(key, data?.teams)}
-          view={view}
-          clientViews={clientViews}
-        />
-      ))}
+      {views.map(({ key, view, clientViews }) => {
+        const blockProps = { title: REGION_TITLES[key], memberLine: teamMemberLine(key, data?.teams) };
+        return showClients ? (
+          <RegionClientBlock key={key} {...blockProps} clientViews={clientViews} />
+        ) : (
+          <RegionBlock key={key} {...blockProps} view={view} />
+        );
+      })}
       {unassignedNote ? (
         <Text fontSize="sm" color={muted}>
           {unassignedNote}
@@ -204,4 +223,8 @@ export default function RegionSalesTab({ regionFys = [], currencyId }) {
       ) : null}
     </Box>
   );
+}
+
+export function RegionClientsTab(props) {
+  return <RegionSalesTab {...props} showClients />;
 }
