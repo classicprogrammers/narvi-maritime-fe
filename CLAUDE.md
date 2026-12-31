@@ -29,6 +29,11 @@ Create React App (react-scripts 5), JavaScript (JSX), no TypeScript. Absolute im
 - Only two branches: `staging` (all work is committed and pushed here for testing) and `main` (updated from `staging` after testing). Do not create `feature/*` or other branches.
 - Do not commit unless the user asks, or the active workflow step says to (developer commits per task on `staging`).
 
+## Reading large files
+- Search first, then read only the matching lines. Never read a whole file over about 1,000 lines (e.g. `Stocks.jsx`, `CiPlDetail.jsx`, `NewStockItem.jsx`, `ShippingInstructionDetail.jsx`).
+- The same applies to docs/API_CONTRACT.md and docs/PROGRESS_ARCHIVE.md: find the relevant section and read only that.
+- Keep docs/PROGRESS.md short: only open work. Move finished entries to docs/PROGRESS_ARCHIVE.md.
+
 ## Workflow
 Features go through `/feature`: spec -> plan -> code -> QA -> review -> human approval.
 Read docs/PROGRESS.md first in every session; update it before ending a phase.
