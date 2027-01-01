@@ -1904,7 +1904,7 @@ function ClientStockReportView() {
                         <Text fontSize="sm"><b>L x W x H:</b> {lwhText}</Text>
                         <Text fontSize="sm"><b>CBM:</b> {dim?.cbm ?? dim?.volume_cbm ?? dim?.volume_dim ?? "-"}</Text>
                         <Text fontSize="sm"><b>VW:</b> {dim?.vw ?? dim?.cw_air_freight ?? "-"}</Text>
-                        <Text fontSize="sm"><b>Weight (kg):</b> {dim?.weight ?? dim?.weight_kg ?? "-"}</Text>
+                        <Text fontSize="sm"><b>Actual weight (kg):</b> {dim?.weight ?? dim?.weight_kg ?? "-"}</Text>
                       </Grid>
                     </Box>
                   );
@@ -1915,7 +1915,7 @@ function ClientStockReportView() {
                     <Grid templateColumns={{ base: "1fr", md: "repeat(3, 1fr)" }} gap={2}>
                       <Text fontSize="sm"><b>Total CBM:</b> {getDimensionTotal(["cbm", "volume_cbm", "volume_dim"])}</Text>
                       <Text fontSize="sm"><b>Total VW:</b> {getDimensionTotal(["vw", "cw_air_freight"])}</Text>
-                      <Text fontSize="sm"><b>Total Weight (kg):</b> {getDimensionTotal(["weight_kg", "weight"], 2)}</Text>
+                      <Text fontSize="sm"><b>Total actual weight (kg):</b> {getDimensionTotal(["weight_kg", "weight"], 2)}</Text>
                     </Grid>
                   </Box>
                 ) : null}

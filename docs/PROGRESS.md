@@ -41,7 +41,6 @@ Keep it short: only open work. Full history up to 2026-12-30 is in `docs/PROGRES
 
 ## Lines 61/62/66.5: open review findings (2027-01-01)
 
-- Still "Weight": ShippingOrderStockList, dimension popups, stock list PDF export.
-- SL PDF: Total Summary can split across pages; actual weight not forced to 1 decimal.
-- Selected totals: value saved as 0 may not count as missing.
-- Details: docs/qa/client-lines-61-62-66-2027-01-01.md
+- Fixed, uncommitted: remaining "Weight" labels (SO stock table, dimension popups) and SL PDF Total Summary page split.
+- Open: actual weight not forced to 1 decimal; value saved as 0 may not count as missing; stock list headings/exports still say "KG"; CI/PL documents say "WEIGHT".
+- Backend 2027-01-01: lost archived CI/PL items are not restored automatically (send list of forms for a one-off restore). Slow forms: send LIVE timings (endpoint, seconds).

@@ -1,7 +1,10 @@
 ---
-description: Prepare the current feature branch for a PR into staging (never pushes without approval)
+description: Get finished work on staging ready to push (I push it myself)
 ---
+Work only on `staging`: no feature branches and no pull request.
+
 1. Confirm `npm run check` passes and docs/PROGRESS.md shows CP4 approved. If not, stop.
-2. Show `git log staging..HEAD --oneline` and `git diff staging...HEAD --stat`. Tidy commits only if I ask.
-3. Draft the PR title and description (summary, acceptance criteria met, QA evidence, risks) and show it to me.
-4. Only after my explicit OK: push the branch and open the PR into `staging` with `gh pr create`.
+2. Show `git status`, `git log origin/staging..staging --oneline` and `git diff origin/staging --stat`.
+3. If there are uncommitted changes, propose a commit message and commit only after my explicit OK.
+4. Give me the command `git push origin staging` to run myself. Do not push.
+5. `main` is updated from `staging` only after I have tested and ask for it.

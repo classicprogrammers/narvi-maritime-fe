@@ -8023,7 +8023,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                             </Box>
                                             <Box>
                                                 <Text fontSize="xs" color={tableTextColorSecondary} mb={1}>
-                                                    Weight (kg)
+                                                    Actual weight (kg)
                                                 </Text>
                                                 <Text fontSize="md" fontWeight="semibold" color="orange.500">
                                                     {renderText(dim.weight_kg) || "-"}
@@ -8089,7 +8089,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                                 </Box>
                                                 <Box>
                                                     <Text fontSize="xs" color={dimSummaryLabelColor} mb={1}>
-                                                        Total Weight (kg)
+                                                        Total actual weight (kg)
                                                     </Text>
                                                     <Text fontSize="lg" fontWeight="bold" color={dimSummaryTitleColor}>
                                                         {selectedDimensions.reduce((sum, dim) => sum + (parseFloat(dim.weight_kg) || 0), 0).toFixed(2)}

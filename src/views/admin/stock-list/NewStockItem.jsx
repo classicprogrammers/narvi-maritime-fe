@@ -4264,7 +4264,7 @@ export default function StockForm() {
                                             </Text>
                                         </FormControl>
                                         <FormControl flex="1" minW="150px">
-                                            <FormLabel fontSize="sm">Weight (kg)</FormLabel>
+                                            <FormLabel fontSize="sm">Actual weight (kg)</FormLabel>
                                             <NumberInput
                                                 value={dim.weight_kg || ""}
                                                 onChange={(value) => {
@@ -4338,7 +4338,7 @@ export default function StockForm() {
                             </Button>
                             {sumDimensionsWeightKg(dimensionsList) > 0 ? (
                                 <Text fontSize="sm" color={inputText}>
-                                    Total weight: <b>{sumDimensionsWeightKg(dimensionsList).toFixed(2)} kg</b> (applied to Actual weight on save)
+                                    Total actual weight: <b>{sumDimensionsWeightKg(dimensionsList).toFixed(2)} kg</b> (applied to Actual weight on save)
                                 </Text>
                             ) : null}
                         </VStack>

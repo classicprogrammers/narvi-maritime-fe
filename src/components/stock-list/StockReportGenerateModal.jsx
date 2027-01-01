@@ -96,7 +96,7 @@ const DIMENSION_COLUMNS = [
     { key: "height_cm", label: "Height (cm)", editable: true },
     { key: "volume_cbm", label: "CBM", editable: false },
     { key: "cw_air_freight", label: "VW", editable: true },
-    { key: "weight_kg", label: "Weight (kg)", editable: true },
+    { key: "weight_kg", label: "Actual weight (kg)", editable: true },
 ];
 
 function Field({ label, children, span = 1 }) {

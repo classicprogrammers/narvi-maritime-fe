@@ -416,11 +416,14 @@ export async function buildStockReportPdfDocument(row) {
     });
 
     cursorY = (doc.lastAutoTable?.finalY || cursorY) + 10;
-    cursorY = drawSectionHeader("Total Summary", cursorY);
     const cwTotals = row.cwTotals || {};
     const cwDisplay = (value) => clean(toFixedOrDash(value, 1));
     autoTable(doc, {
         startY: cursorY,
+        // Heading and rows in one table so a page break cannot separate them.
+        pageBreak: "avoid",
+        head: [[{ content: "Total Summary", colSpan: 4 }]],
+        headStyles: { fillColor: [236, 238, 241], textColor: [33, 33, 33], fontStyle: "bold", fontSize: 10 },
         body: [
             ["Total volume (CBM)", totalCbmDisplay, "Total CW Air Freight", cwDisplay(cwTotals.air)],
             ["Total CW Courier", cwDisplay(cwTotals.courier), "Total CW Road", cwDisplay(cwTotals.road)],
