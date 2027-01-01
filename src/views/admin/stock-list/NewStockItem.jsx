@@ -163,7 +163,7 @@ const STOCK_FORM_SORT_COLUMNS = [
     { label: "Shipped Date", sortKey: "shippedDate", type: "date", minW: "140px" },
     { label: "Delivered Date", sortKey: "deliveredDate", type: "date", minW: "140px" },
     { label: "PCS", sortKey: "item", type: "number", minW: "100px" },
-    { label: "Weight kgs", sortKey: "weightKgs", type: "number", minW: "100px" },
+    { label: "Actual weight", sortKey: "weightKgs", type: "number", minW: "100px" },
     { label: "Dimension", sortKey: "dimensions", type: "dimensions", minW: "150px" },
     { label: "LWH Text Details", sortKey: "lwhText", type: "text", minW: "200px" },
     { label: STOCK_T1_HEADING, sortKey: "t1", type: "text", minW: "80px" },
@@ -4338,7 +4338,7 @@ export default function StockForm() {
                             </Button>
                             {sumDimensionsWeightKg(dimensionsList) > 0 ? (
                                 <Text fontSize="sm" color={inputText}>
-                                    Total weight: <b>{sumDimensionsWeightKg(dimensionsList).toFixed(2)} kg</b> (applied to Weight kgs on save)
+                                    Total weight: <b>{sumDimensionsWeightKg(dimensionsList).toFixed(2)} kg</b> (applied to Actual weight on save)
                                 </Text>
                             ) : null}
                         </VStack>

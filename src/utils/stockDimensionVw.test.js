@@ -1,4 +1,4 @@
-import { findSavedDimensions, mergeSavedDimensionVw } from "./stockDimensionVw";
+import { findSavedDimensions, mergeSavedDimensionVw, resolveStockCwTotals } from "./stockDimensionVw";
 
 describe("mergeSavedDimensionVw", () => {
   it("takes the backend-calculated VW when the form still has 0", () => {
@@ -33,5 +33,22 @@ describe("findSavedDimensions", () => {
     const dims = [{ id: 9, cw_air_freight: 0.5 }];
     const response = { stock_list: [{ id: 1, dimensions: [] }, { id: 27471, dimensions: dims }] };
     expect(findSavedDimensions(response, 27471)).toBe(dims);
+  });
+});
+
+describe("resolveStockCwTotals", () => {
+  it("sums the pieces before using the item totals", () => {
+    const dims = [{ cw_air_freight: 2, cw_courier: 3 }, { cw_air_freight: "1.5", cw_courier: 4 }];
+    expect(resolveStockCwTotals(dims, { total_cw_air_freight: 99, total_cw_road: "8" })).toEqual({
+      air: 3.5,
+      courier: 7,
+      road: 8,
+      lcl: null,
+    });
+  });
+
+  it("takes every saved chargeable weight when merging", () => {
+    const merged = mergeSavedDimensionVw([{ id: 1, cw_road: 0 }], [{ id: 1, cw_road: 6, cw_lcl: 9 }]);
+    expect(merged[0]).toEqual({ id: 1, cw_road: 6, cw_lcl: 9 });
   });
 });

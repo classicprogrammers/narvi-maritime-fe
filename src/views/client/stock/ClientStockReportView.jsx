@@ -438,7 +438,7 @@ const CLIENT_STOCK_EXPORT_COLUMNS = [
   { header: "Days On Stock", value: (row) => row.daysOnStock || "-" },
   { header: "Warehouse ID", value: (row) => row.warehouseId || "-" },
   { header: "Boxes", value: (row) => row.boxes || "-" },
-  { header: "Weight", value: (row) => row.weight || "-" },
+  { header: "Actual Weight", value: (row) => row.weight || "-" },
   { header: "Total Volume CBM", value: (row) => row.totalVolumeCbm || "-" },
   { header: "Origin", value: (row) => row.origin || "-" },
   { header: "Via Hub 1", value: (row) => row.viaHub1 || "-" },
@@ -1629,7 +1629,7 @@ function ClientStockReportView() {
               <Th>DAYS ON STOCK</Th>
               <Th>WAREHOUSE ID</Th>
               <Th>BOXES</Th>
-              <Th>WEIGHT</Th>
+              <Th>ACTUAL WEIGHT</Th>
               <Th>TOTAL VOLUME CBM</Th>
               <Th>ORIGIN</Th>
               <Th>VIA HUB 1</Th>

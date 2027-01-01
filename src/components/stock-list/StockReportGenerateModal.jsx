@@ -896,7 +896,7 @@ function StockReportPreview({
                                         </Field>
                                     ) : null}
                                     {shown("weightKgs") ? (
-                                        <Field label="Total weight (kg)">
+                                        <Field label="Actual weight (kg)">
                                             <Input
                                                 {...fieldInputProps}
                                                 value={resolveTotalWeightKg(row.weightKgs || "", dimensions)}

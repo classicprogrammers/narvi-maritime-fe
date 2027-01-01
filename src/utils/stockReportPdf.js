@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import { autoTableCjk as autoTable } from "utils/pdfCjkText"; // autoTable that can print Chinese/Japanese/Korean text
 import narviLetterheadPrint from "../assets/letterHead/NarviLetterhead.jpeg";
 import { createStockItemApi, getStockListApi, updateStockItemApi } from "../api/stock";
-import { findSavedDimensions, mergeSavedDimensionVw } from "./stockDimensionVw";
+import { findSavedDimensions, mergeSavedDimensionVw, resolveStockCwTotals } from "./stockDimensionVw";
 import {
   buildStockSoIdM2O,
   getShippingOrderDisplayLabel,
@@ -211,6 +211,7 @@ export function mapAdminStockItemToPdfRow(item, helpers) {
         weight: clean(item.weight_kg ?? item.weight_kgs ?? item.weight),
         totalVolumeCbm: clean(totalVolumeCbmValue),
         totalCwAirFreight: clean(item.total_cw_air_freight ?? item.cw_air_freight_new),
+        cwTotals: resolveStockCwTotals(dims, item),
         lwhText: formatMultilinePdf(item.lwh_text ?? item.lwhText),
         origin: clean(firstEntryLocation),
         location: clean(firstEntryLocation),
@@ -377,7 +378,7 @@ export async function buildStockReportPdfDocument(row) {
         toFixedOrDash(row.totalVolumeCbm, 3) !== "-"
             ? toFixedOrDash(row.totalVolumeCbm, 3)
             : clean(row.totalVolumeCbm);
-    const pcsSectionTitle = `Pcs (${pcsCountDisplay}) — Total weight: ${totalWeightDisplay} — Total volume (CBM): ${totalCbmDisplay}`;
+    const pcsSectionTitle = `Pcs (${pcsCountDisplay}) — Actual weight: ${totalWeightDisplay} — Total volume (CBM): ${totalCbmDisplay}`;
     cursorY = drawSectionHeader(pcsSectionTitle, cursorY);
 
     const pcsRows = pcsLines.length
@@ -392,17 +393,39 @@ export async function buildStockReportPdfDocument(row) {
             return [
                 [`Piece ${idx}`, "", "L x W x H", lwhStr],
                 ["CBM", clean(toFixedOrDash(line.cbm, 3)), "VW", clean(toFixedOrDash(line.vw, 2))],
-                ["Weight", clean(toFixedOrDash(line.weight ?? line.weight_kg, 2)), "", ""],
+                ["Actual weight", clean(toFixedOrDash(line.weight ?? line.weight_kg, 2)), "", ""],
             ];
         })
         : [
             ["L x W x H", "-", "CBM", clean(row.totalVolumeCbm)],
-            ["VW", "-", "Weight", clean(row.weight)],
+            ["VW", "-", "Actual weight", clean(row.weight)],
         ];
 
     autoTable(doc, {
         startY: cursorY,
         body: pcsRows,
+        theme: "plain",
+        styles: { fontSize: 9, cellPadding: 5 },
+        margin: { left: contentLeft, right: 24, bottom: 24 },
+        columnStyles: {
+            0: { fontStyle: "bold", cellWidth: 110 },
+            1: { cellWidth: 150 },
+            2: { fontStyle: "bold", cellWidth: 110 },
+            3: { cellWidth: 150 },
+        },
+    });
+
+    cursorY = (doc.lastAutoTable?.finalY || cursorY) + 10;
+    cursorY = drawSectionHeader("Total Summary", cursorY);
+    const cwTotals = row.cwTotals || {};
+    const cwDisplay = (value) => clean(toFixedOrDash(value, 1));
+    autoTable(doc, {
+        startY: cursorY,
+        body: [
+            ["Total volume (CBM)", totalCbmDisplay, "Total CW Air Freight", cwDisplay(cwTotals.air)],
+            ["Total CW Courier", cwDisplay(cwTotals.courier), "Total CW Road", cwDisplay(cwTotals.road)],
+            ["Total CW LCL", cwDisplay(cwTotals.lcl), "Actual weight", totalWeightDisplay],
+        ],
         theme: "plain",
         styles: { fontSize: 9, cellPadding: 5 },
         margin: { left: contentLeft, right: 24, bottom: 24 },

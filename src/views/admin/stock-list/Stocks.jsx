@@ -162,6 +162,7 @@ import {
     formatStockValueDisplay,
     normalizeStockValueForForm,
     normalizeStockValueForSave,
+    sumStockValuesByCurrency,
 } from "../../../utils/stockValue";
 import narviLetterheadPrint from "../../../assets/letterHead/NarviLetterhead.jpeg";
 import * as XLSX from "xlsx";
@@ -2536,6 +2537,10 @@ export default function Stocks({ variant = "stocks" } = {}) {
         () => getSelectedStockTotals(clientViewSelectedItems),
         [clientViewSelectedItems]
     );
+    const selectedValueTotals = useMemo(
+        () => sumStockValuesByCurrency(clientViewSelectedItems),
+        [clientViewSelectedItems]
+    );
 
     // Handle status checkbox toggle for By Vessel view
     const handleVesselViewStatusToggle = (status) => {
@@ -2872,7 +2877,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                 "PO#",
                 "DG/UN NUMBER",
                 "BOXES",
-                "WEIGHT",
+                "ACTUAL WEIGHT",
                 "TOTAL VOLUME CBN (THE EYE)",
                 "ORIGIN",
                 "VIA HUB 1",
@@ -7639,7 +7644,7 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                                     <Th {...headerProps}>DG/UN NUMBER</Th>
                                                     <Th {...headerProps}>REMARKS</Th>
                                                     <Th {...headerProps}>BOXES</Th>
-                                                    <Th {...headerProps}>WEIGHT KGS</Th>
+                                                    <Th {...headerProps}>ACTUAL WEIGHT</Th>
                                                     <Th {...headerProps}>LWH TEXT</Th>
                                                     <Th {...headerProps}>TOTAL VOLUME CBM</Th>
                                                     <Th {...headerProps}>TOTAL CW AIR FREIGHT</Th>
@@ -7838,6 +7843,27 @@ export default function Stocks({ variant = "stocks" } = {}) {
                                 </Tr>
                             </Tbody>
                         </Table>
+                        <Table variant="simple" size="sm" mt={6}>
+                            <Thead>
+                                <Tr>
+                                    <Th borderColor={borderColor}>CURRENCY</Th>
+                                    <Th borderColor={borderColor} isNumeric>TOTAL VALUE</Th>
+                                </Tr>
+                            </Thead>
+                            <Tbody>
+                                {selectedValueTotals.rows.map((row) => (
+                                    <Tr key={row.currency}>
+                                        <Td borderColor={borderColor} fontWeight="700">{row.currency}</Td>
+                                        <Td borderColor={borderColor} fontWeight="700" isNumeric>{formatStockValueDisplay(row.total)}</Td>
+                                    </Tr>
+                                ))}
+                            </Tbody>
+                        </Table>
+                        {selectedValueTotals.missingCount > 0 && (
+                            <Text mt={2} fontSize="sm" color="orange.500">
+                                {selectedValueTotals.missingCount} selected {selectedValueTotals.missingCount === 1 ? "item has" : "items have"} no value and {selectedValueTotals.missingCount === 1 ? "is" : "are"} not included.
+                            </Text>
+                        )}
                     </ModalBody>
                     <ModalFooter borderTop="1px" borderColor={borderColor}>
                         <Button variant="ghost" mr={3} onClick={onSelectedTotalsModalClose}>

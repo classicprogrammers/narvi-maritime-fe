@@ -32,3 +32,25 @@ export const normalizeStockValueForSave = (value) => {
     const num = roundStockValue(value);
     return num == null ? 0 : num;
 };
+
+/**
+ * Total value of stock items, one line per currency (amounts in different currencies are never
+ * added together). missingCount = items without a value, which are in no total.
+ */
+export const sumStockValuesByCurrency = (items = []) => {
+    const totals = new Map();
+    let missingCount = 0;
+    (Array.isArray(items) ? items : []).forEach((item) => {
+        const value = parseStockValue(item?.value);
+        if (value == null) {
+            missingCount += 1;
+            return;
+        }
+        const raw = item.currency_id || item.currency;
+        const currency = String((typeof raw === "object" && raw ? raw.name : raw) || "No currency");
+        totals.set(currency, (totals.get(currency) || 0) + value);
+    });
+    const rows = Array.from(totals, ([currency, total]) => ({ currency, total: roundStockValue(total) }))
+        .sort((a, b) => a.currency.localeCompare(b.currency));
+    return { rows, missingCount };
+};

@@ -694,7 +694,7 @@ const STOCK_VIEW_HEADER_COLUMNS = [
     { label: "DELIVERED DATE" },
     { label: "REMARKS", width: "340px" },
     { label: "BOXES" },
-    { label: "WEIGHT KGS" },
+    { label: "ACTUAL WEIGHT" },
     { label: "LWH TEXT" },
     { label: STOCK_T1_HEADING },
     { label: STOCK_BRAND_ISSUE_HEADING },

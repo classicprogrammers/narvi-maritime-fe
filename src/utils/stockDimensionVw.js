@@ -22,8 +22,11 @@ export function findSavedDimensions(response, stockId = null) {
   return [];
 }
 
+/** Chargeable weights the backend calculates per piece on save. */
+const CW_FIELDS = ["cw_air_freight", "cw_courier", "cw_road", "cw_lcl"];
+
 /**
- * VW (cw_air_freight) is calculated by the backend on save, so form dimensions still hold the
+ * VW (cw_air_freight) and the other chargeable weights are calculated by the backend on save, so form dimensions still hold the
  * pre-save value (0). Take the saved value per piece, matched by id or else by position.
  */
 export function mergeSavedDimensionVw(dimensions = [], savedDimensions = []) {
@@ -34,8 +37,31 @@ export function mergeSavedDimensionVw(dimensions = [], savedDimensions = []) {
     const saved =
       (dim?.id != null && savedDimensions.find((s) => s?.id != null && String(s.id) === String(dim.id))) ||
       savedDimensions[index];
-    const vw = Number(saved?.cw_air_freight);
-    if (!Number.isFinite(vw) || vw <= 0) return dim;
-    return { ...dim, cw_air_freight: vw };
+    const calculated = {};
+    CW_FIELDS.forEach((field) => {
+      const value = Number(saved?.[field]);
+      if (Number.isFinite(value) && value > 0) calculated[field] = value;
+    });
+    return Object.keys(calculated).length ? { ...dim, ...calculated } : dim;
   });
+}
+
+/**
+ * Chargeable weight totals of a stock item: the sum of its pieces, else the total sent by the
+ * backend. null when neither has a value.
+ */
+export function resolveStockCwTotals(dimensions = [], item = {}) {
+  const dims = Array.isArray(dimensions) ? dimensions : [];
+  const total = (field, ...fallbacks) => {
+    const summed = dims.reduce((sum, dim) => sum + (Number(dim?.[field]) || 0), 0);
+    if (summed > 0) return summed;
+    const fallback = fallbacks.map(Number).find((value) => Number.isFinite(value) && value > 0);
+    return fallback ?? null;
+  };
+  return {
+    air: total("cw_air_freight", item.total_cw_air_freight, item.cw_air_freight_new),
+    courier: total("cw_courier", item.total_cw_courier),
+    road: total("cw_road", item.total_cw_road),
+    lcl: total("cw_lcl", item.total_cw_lcl),
+  };
 }

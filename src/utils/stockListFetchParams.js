@@ -40,7 +40,7 @@ export const STOCK_EMPTY_FILTER_PARAM_BY_LABEL = {
   "T-1 ❌": "t_1",
   REMARKS: "remarks",
   BOXES: "item",
-  "WEIGHT KGS": "weight_kg",
+  "ACTUAL WEIGHT": "weight_kg",
   "LWH TEXT": "lwh_text",
   "TOTAL VOLUME CBM": "volume_cbm",
   "TOTAL CW AIR FREIGHT": "cw_air_freight_new",
